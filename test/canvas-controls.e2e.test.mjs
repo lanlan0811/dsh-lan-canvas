@@ -51,7 +51,7 @@ test('画布工具条：自动排布 / 单页预览 / 总预览', { skip: !brows
     await sleep(1000)
 
     const toolLabels = await page.$$eval('.topbar__tools .topbar__btn', (els) => els.map((el) => el.getAttribute('aria-label')))
-    assert.deepEqual(toolLabels, ['切换页面列表', '适应视图', '自动排布页面', '预览全部页面'])
+    assert.deepEqual(toolLabels, ['切换页面列表', '自动排布页面', '预览全部页面'])
 
     // 1) 未选中时总预览从第一页开始。
     await page.click('.topbar__btn[aria-label="预览全部页面"]')
@@ -121,7 +121,7 @@ test('画布工具条：自动排布 / 单页预览 / 总预览', { skip: !brows
   }
 })
 
-test('空画布：自动排布与预览按钮禁用', { skip: !browserPath && '未找到浏览器' }, async () => {
+test('空画布：自动排布、预览与导出按钮禁用', { skip: !browserPath && '未找到浏览器' }, async () => {
   const { tools, api } = await loadBundle(pathToFileURL(join(root, 'dist', 'index.mjs')).href)
   const puppeteer = (await import('puppeteer-core')).default
   const cwd = mkdtempSync(join(tmpdir(), 'dshc-controls-empty-'))
@@ -136,7 +136,8 @@ test('空画布：自动排布与预览按钮禁用', { skip: !browserPath && '�
     await page.waitForSelector('.topbar__tools .topbar__btn', { timeout: 15000 })
     assert.equal(await page.$eval('.topbar__btn[aria-label="自动排布页面"]', (el) => el.hasAttribute('disabled')), true)
     assert.equal(await page.$eval('.topbar__btn[aria-label="预览全部页面"]', (el) => el.hasAttribute('disabled')), true)
-    console.log('OK 空画布：自动排布与预览按钮禁用')
+    assert.equal(await page.$eval('.export-menu__trigger', (el) => el.hasAttribute('disabled')), true)
+    console.log('OK 空画布：自动排布、预览与导出按钮禁用')
   } finally {
     if (browser) await browser.close().catch(() => {})
     await api.dispose().catch(() => {})

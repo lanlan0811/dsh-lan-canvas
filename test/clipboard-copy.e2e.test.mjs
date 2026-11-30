@@ -113,7 +113,7 @@ test('跨源 iframe：复制修改请求的三条路径与 allow 委派', {
     await page.goto(`${parentOrigin}/`, { waitUntil: 'domcontentloaded', timeout: TIMEOUT })
     const canvasFrame = await page.waitForFrame((frame) => frame.url().includes('/w/'), { timeout: TIMEOUT })
     await canvasFrame.waitForSelector('.selection-panel', { timeout: TIMEOUT })
-    assert.match(await canvasFrame.$eval('.selection-panel__head', (el) => el.textContent), /选中：页面内元素/)
+    assert.match(await canvasFrame.$eval('.selection-panel__head', (el) => el.textContent), /元素/)
 
     const featurePolicyAllows = (frame) => frame.evaluate(() => {
       const policy = document.permissionsPolicy ?? document.featurePolicy
@@ -131,14 +131,14 @@ test('跨源 iframe：复制修改请求的三条路径与 allow 委派', {
       '',
       '期望的修改：',
     ].join('\n')
-    const label = () => canvasFrame.$eval('.selection-panel__head .btn', (el) => el.textContent.trim())
+    const label = () => canvasFrame.$eval('.selection-panel__copy', (el) => el.textContent.trim())
     const clickCopy = async () => {
-      await canvasFrame.click('.selection-panel__head .btn')
+      await canvasFrame.click('.selection-panel__copy')
       await new Promise((resolveWait) => setTimeout(resolveWait, 300))
     }
     const waitLabel = async (expected) => {
       await canvasFrame.waitForFunction(
-        (value) => document.querySelector('.selection-panel__head .btn')?.textContent?.trim() === value,
+        (value) => document.querySelector('.selection-panel__copy')?.textContent?.trim() === value,
         { timeout: 5000 },
         expected,
       )

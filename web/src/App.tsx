@@ -5,7 +5,6 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import {
   MarkerType,
-  MiniMap,
   ReactFlow,
   ReactFlowProvider,
   useEdgesState,
@@ -63,7 +62,7 @@ const pageFilter = params.get('page') ?? ''
 const edgeTypes = { ink: InkEdge, nav: NavEdge }
 const defaultEdgeOptions = {
   type: 'ink',
-  markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, color: '#2b2b2b' },
+  markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: '#71717a' },
 }
 
 /** iframe 传来的链接文本不可信；只做纯文本展示，限制长度并去掉控制符。 */
@@ -140,7 +139,7 @@ function toFlowEdges(project: ApiProject, visibleIds: Set<string>): Edge[] {
       selectable: false,
       deletable: false,
       focusable: false,
-      markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: '#b85a24' },
+      markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, color: '#71717a' },
     })
   }
   return [...manual, ...derived]
@@ -156,7 +155,8 @@ function Canvas() {
   const [mutationError, setMutationError] = useState<string | null>(null)
   const [selection, setSelection] = useState<ApiSelection | null>(null)
   const [comments, setComments] = useState<ApiComment[]>([])
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  // 桌面默认展开页面列表；窄屏默认收起，避免侧栏盖住画布（与设计稿一致）。
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth > 900)
   const [menu, setMenu] = useState<ContextMenuState | null>(null)
   const [preview, setPreview] = useState<{ pageId: string } | null>(null)
   const [previewDevice, setPreviewDevice] = useState<PreviewDevice>('desktop')
@@ -177,6 +177,12 @@ function Canvas() {
   const restoreMisses = useRef(new Map<string, { count: number; at: number }>())
 
   const { setViewport, getViewport, fitView } = useReactFlow()
+
+  /** 侧栏改变画布可用宽度：切换后重新适应，避免节点被侧栏遮住或跑出视口。 */
+  const toggleSidebar = useCallback(() => {
+    setSidebarOpen((value) => !value)
+    window.setTimeout(() => void fitView({ padding: 0.3, maxZoom: 1, duration: 300 }), 80)
+  }, [fitView])
 
   const showToast = useCallback((message: string) => {
     setToast(message)
@@ -551,53 +557,44 @@ function Canvas() {
   }, [exporting, nodes.length, fitView])
 
   const selectedNode = selection ? nodes.find((n) => n.id === selection.pageId) : null
+  // 页面被删除后服务端选中项可能短暂残留：以节点是否存在为准，避免检查器悬空。
+  const activeSelection = selectedNode ? selection : null
   const pageTitle = selectedNode ? selectedNode.data.title : null
-  const pageComments = selection
-    ? comments.filter((c) => c.pageId === selection.pageId).sort((a, b) => a.createdAt - b.createdAt)
+  const pageComments = activeSelection
+    ? comments.filter((c) => c.pageId === activeSelection.pageId).sort((a, b) => a.createdAt - b.createdAt)
     : []
 
-  // 待机态（等原型出现前的空态）：空态时隐藏左下角 .hint，避免与空态里的快捷键重复
+  // 待机态（等原型出现前的空态）：快捷键只在空态展示一次，不再有常驻提示条。
   const showIdle = ready && !error && nodes.length === 0
 
   return (
     <CanvasActionsProvider value={actions}>
-      <div className={`app${exporting ? ' app--exporting' : ''}`}>
+      <div className={`app${exporting ? ' app--exporting' : ''}${sidebarOpen && !exporting ? ' app--sidebar-open' : ''}`}>
         <GridLayer />
         <SketchDefs />
-        {initialViewport !== undefined && (
-        <ReactFlow<PageFlowNode, Edge>
-          {...canvasConfig}
-          nodes={nodes}
-          edges={edges}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          onNodeClick={onNodeClick}
-          onNodeContextMenu={onNodeContextMenu}
-          onPaneContextMenu={onPaneContextMenu}
-          onPaneClick={() => setMenu(null)}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          defaultEdgeOptions={defaultEdgeOptions}
-          onMove={onMove}
-          defaultViewport={initialViewport ?? undefined}
-          fitView={initialViewport === null}
-          fitViewOptions={{ padding: FIT_VIEW_PADDING, maxZoom: 1 }}
-        >
-          <MiniMap
-            pannable
-            zoomable
-            position="bottom-right"
-            className="minimap"
-            bgColor="var(--paper-2)"
-            maskColor="rgba(43, 43, 43, 0.08)"
-            nodeColor="var(--amber)"
-            nodeStrokeColor="#2b2b2b"
-            nodeStrokeWidth={2}
-            nodeBorderRadius={3}
-          />
-        </ReactFlow>
-        )}
+        <div className="canvas-viewport">
+          {initialViewport !== undefined && (
+            <ReactFlow<PageFlowNode, Edge>
+              {...canvasConfig}
+              nodes={nodes}
+              edges={edges}
+              onNodesChange={onNodesChange}
+              onEdgesChange={onEdgesChange}
+              onConnect={onConnect}
+              onNodeClick={onNodeClick}
+              onNodeContextMenu={onNodeContextMenu}
+              onPaneContextMenu={onPaneContextMenu}
+              onPaneClick={() => setMenu(null)}
+              nodeTypes={nodeTypes}
+              edgeTypes={edgeTypes}
+              defaultEdgeOptions={defaultEdgeOptions}
+              onMove={onMove}
+              defaultViewport={initialViewport ?? undefined}
+              fitView={initialViewport === null}
+              fitViewOptions={{ padding: FIT_VIEW_PADDING, maxZoom: 1 }}
+            />
+          )}
+        </div>
         {showIdle && <EmptyState />}
         {(mutationError || error) && (
           <div className="app-error" role="alert">
@@ -608,7 +605,7 @@ function Canvas() {
         {!exporting && (
           <TopBar
             sidebarOpen={sidebarOpen}
-            onToggleSidebar={() => setSidebarOpen((v) => !v)}
+            onToggleSidebar={toggleSidebar}
             onLayout={() => void doLayout()}
             onPreview={openPreviewAll}
             canLayout={nodes.length > 0}
@@ -616,8 +613,7 @@ function Canvas() {
             layoutBusy={layoutBusy}
             onExport={doExport}
             busy={exportingNow}
-            catalog={catalog}
-            design={design}
+            disabled={nodes.length === 0}
           />
         )}
         {!exporting && toast && (
@@ -626,17 +622,16 @@ function Canvas() {
         {!exporting && sidebarOpen && (
           <PageListSidebar
             nodes={nodes}
-            selectedId={selection?.pageId ?? null}
+            selectedId={activeSelection?.pageId ?? null}
             onPick={selectAndFit}
+            catalog={catalog}
+            design={design}
           />
         )}
         {!exporting && <ZoomControls />}
-        {!exporting && !showIdle && (
-          <div className="hint">空格/中键拖拽 平移 · Ctrl+滚轮 缩放 · 点击选中元素（Ctrl 点击选最内层） · 悬停可点击元素有描边 · 顶部可自动排布/总预览</div>
-        )}
         {!exporting && (
           <SelectionPanel
-            selection={selection}
+            selection={activeSelection}
             pageTitle={pageTitle}
             comments={pageComments}
             onAddComment={addComment}
