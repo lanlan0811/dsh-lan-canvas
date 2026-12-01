@@ -140,10 +140,22 @@ async function readDevToolsEndpoint(userDataDir: string, proc: ChildProcess, tim
       throw new Error(`浏览器进程已退出（exit code ${exitCode}）${stderr ? `：${stderr.trim()}` : ''}`)
     }
     if (existsSync(portFile)) {
-      const lines = readFileSync(portFile, 'utf8').split('\n')
-      const port = lines[0]?.trim()
-      const wsPath = lines[1]?.trim()
-      if (port && wsPath) return `ws://127.0.0.1:${port}${wsPath}`
+      // Windows 上 Chrome 刚写出该文件时可能仍被独占锁住（EBUSY/EPERM/EACCES）。
+      // 这属于「端点暂时读不到」而不是「启动失败」：继续轮询即可，否则一次偶发
+      // 占用就会让整次截图/视觉评审失败（重试只会换 profile 从头再来）。
+      let content: string | null = null
+      try {
+        content = readFileSync(portFile, 'utf8')
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException).code
+        if (code !== 'EBUSY' && code !== 'EPERM' && code !== 'EACCES') throw err
+      }
+      if (content !== null) {
+        const lines = content.split('\n')
+        const port = lines[0]?.trim()
+        const wsPath = lines[1]?.trim()
+        if (port && wsPath) return `ws://127.0.0.1:${port}${wsPath}`
+      }
     }
     await new Promise((r) => setTimeout(r, 100))
   }

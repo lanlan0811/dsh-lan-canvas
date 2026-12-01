@@ -300,6 +300,26 @@ function Canvas() {
     }
   }, [loadProject, loadSelection, setViewport])
 
+  /**
+   * 选中写盘串行化。
+   *
+   * 一次页面内点击会连着发两条选中写盘：探针先报「元素选中」，紧接着报「请求跳转」，
+   * 画布再为跳转目标写一次「页面选中」。两条是各自独立的 POST，并发到达服务端时
+   * 落盘顺序没有保证——元素那条后到就会把刚完成的跳转覆盖回源页的元素选中
+   * （画布已经跳到目标页，inspector 却显示源页元素，selection.json 也不一致）。
+   * 用一条链把写盘顺序锁成请求顺序，最后落盘的必然是用户最后意图的那一条。
+   */
+  const selectionWrites = useRef<Promise<void>>(Promise.resolve())
+  const writeSelection = useCallback(
+    (pageId: string, kind: 'page' | 'element', payload?: Record<string, unknown>): void => {
+      const write = selectionWrites.current.then(() => postSelection(ws, pageId, kind, payload))
+      // 失败不阻塞后续写盘；错误提示与重读由 runMutation 负责。
+      selectionWrites.current = write.catch(() => {})
+      void runMutation(() => write)
+    },
+    [runMutation],
+  )
+
   function markElementSelected(sel: ApiSelection | null): void {
     setNodes((nds) =>
       nds.map((n) => ({
@@ -330,10 +350,10 @@ function Canvas() {
       const sel: ApiSelection = { pageId: id, kind: 'page', at: Date.now() }
       setSelection(sel)
       markElementSelected(sel)
-      void runMutation(() => postSelection(ws, id, 'page'))
+      void writeSelection(id, 'page')
       void fitView({ nodes: [{ id }], padding: 0.5, maxZoom: 1, duration: 600 })
     },
-    [fitView, runMutation],
+    [fitView, writeSelection],
   )
 
   // 探针桥
@@ -356,7 +376,7 @@ function Canvas() {
       }
       setSelection(sel)
       markElementSelected(sel)
-      void runMutation(() => postSelection(ws, pageId, 'element', { ...payload } as Record<string, unknown>))
+      void writeSelection(pageId, 'element', { ...payload } as Record<string, unknown>)
     },
     onHeight: (pageId, height) => {
       if (height <= 0) return
@@ -400,9 +420,9 @@ function Canvas() {
       const sel: ApiSelection = { pageId: node.id, kind: 'page', at: Date.now() }
       setSelection(sel)
       markElementSelected(sel)
-      void runMutation(() => postSelection(ws, node.id, 'page'))
+      void writeSelection(node.id, 'page')
     },
-    [runMutation],
+    [writeSelection],
   )
 
   // 右键菜单：节点 / 空白

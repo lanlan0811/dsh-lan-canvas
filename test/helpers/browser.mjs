@@ -27,3 +27,28 @@ export function resolveTestBrowser({ env = process.env, exists = existsSync } = 
   }
   return browser
 }
+
+/**
+ * 启动测试用浏览器：只有「启动期资源竞争」才重试。
+ *
+ * Windows 上 puppeteer 每次都会在 %TEMP% 建一个 profile；整轮 E2E 刚结束（大量
+ * Chromium 进程还在退出、杀软还在扫）时，新建 profile 的 DevToolsActivePort 可能
+ * 被独占锁住（EBUSY/EPERM/EACCES），表现为 `Failed to launch the browser process`。
+ * 这属于环境抖动而非被测行为，重试即可；浏览器路径错误等确定性失败不重试，
+ * 避免把真问题盖成「重试就好了」。
+ */
+export async function launchTestBrowser(puppeteer, options, attempts = 3) {
+  let lastError
+  for (let attempt = 0; attempt < attempts; attempt++) {
+    try {
+      return await puppeteer.launch(options)
+    } catch (error) {
+      lastError = error
+      const message = error instanceof Error ? error.message : String(error)
+      if (!/EBUSY|EPERM|EACCES|Failed to launch|DevToolsActivePort/.test(message)) throw error
+      if (attempt === attempts - 1) break
+      await new Promise((done) => setTimeout(done, 500 * (attempt + 1)))
+    }
+  }
+  throw lastError
+}

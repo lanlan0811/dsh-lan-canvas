@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import test from 'node:test'
 import { loadBundle } from './helpers/dsh.mjs'
-import { resolveTestBrowser } from './helpers/browser.mjs'
+import { launchTestBrowser, resolveTestBrowser } from './helpers/browser.mjs'
 
 const root = resolve(import.meta.dirname, '..')
 const browserPath = resolveTestBrowser()
@@ -55,7 +55,7 @@ test('跳转 e2e：issue 7 嵌套链接、修饰键与原生控件', { skip: !br
     await add({ id: idA, title: '首页', x: 0, y: 0, width: 640, height: 700, html: fixture })
     const htmlPath = join(cwd, '.dsh-canvas', 'pages', idA + '.html')
     const savedHtml = readFileSync(htmlPath, 'utf8')
-    browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'] })
+    browser = await launchTestBrowser(puppeteer, { executablePath: browserPath, headless: true, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'] })
     let page
     const failures = [], pageErrors = [], consoleErrors = [], popups = []
     const readSelection = () => {

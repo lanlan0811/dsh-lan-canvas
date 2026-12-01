@@ -67244,10 +67244,19 @@ async function readDevToolsEndpoint(userDataDir, proc, timeoutMs) {
       throw new Error(`\u6D4F\u89C8\u5668\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF08exit code ${exitCode}\uFF09${stderr ? `\uFF1A${stderr.trim()}` : ""}`);
     }
     if (existsSync9(portFile)) {
-      const lines = readFileSync12(portFile, "utf8").split("\n");
-      const port = lines[0]?.trim();
-      const wsPath = lines[1]?.trim();
-      if (port && wsPath) return `ws://127.0.0.1:${port}${wsPath}`;
+      let content2 = null;
+      try {
+        content2 = readFileSync12(portFile, "utf8");
+      } catch (err) {
+        const code = err.code;
+        if (code !== "EBUSY" && code !== "EPERM" && code !== "EACCES") throw err;
+      }
+      if (content2 !== null) {
+        const lines = content2.split("\n");
+        const port = lines[0]?.trim();
+        const wsPath = lines[1]?.trim();
+        if (port && wsPath) return `ws://127.0.0.1:${port}${wsPath}`;
+      }
     }
     await new Promise((r) => setTimeout(r, 100));
   }

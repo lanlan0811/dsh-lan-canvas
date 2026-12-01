@@ -164,6 +164,7 @@ bundle 列表，不动工作区 `.dsh-canvas/` 数据。详见 [docs/INSTALL.md]
 - 页面 iframe 的 `GET /page/*` 支持 `secret` 查询参数（仅此路径），响应带 `Referrer-Policy: no-referrer`；页面在 `sandbox` 中渲染，CSP 限制外链。
 - 所有工作区写入经过路径边界检查（拒绝符号链接/目录联接逃逸）。
 - 不发送遥测；不访问工作区外文件。
+- 发现安全问题请走私密漏洞报告，见 [SECURITY.md](SECURITY.md)（不要用公开 Issue）。
 
 ## 开发
 
@@ -176,7 +177,7 @@ npm run verify         # typecheck + build + notices + test
 npm run check:bundle   # 清单/patch/locale/icon/SKILL/9 工具 + 技能 + 4 路由
 npm run check:pack     # npm pack 真实发行清单（含 cordis.patch.yml，不得含 .map）
 npm run verify:codegen # 代码生成快照
-npm run verify:prototypes  # 38 个原型真实浏览器评审
+npm run verify:prototypes  # 真实浏览器评审：32 个原型 + 3 个方向 × 2 示例 = 38 个任务，每个出 1440/768/390 三张截图
 ```
 
 要求：CI 全绿；只在 `main` 分支提交；中文提交信息；发布前更新 `release/release-<版本>.md`。**npm 包统一在本机发布**：先执行 `npm publish --access public --ignore-scripts`，再推送 tag；`release.yml` 会校验该版本已存在于 npm，随后创建 GitHub Release 并附带 `.tgz`（不再由 workflow 执行 `npm publish`）。
@@ -212,6 +213,7 @@ test/               # 单元/契约/E2E
 
 - [docs/INSTALL.md](docs/INSTALL.md) — 安装、恢复、自检
 - [docs/DETAIL.md](docs/DETAIL.md) — 架构、数据、安全、工具细节
+- [SECURITY.md](SECURITY.md) — 安全策略与漏洞报告方式
 - [skills/SKILL.md](skills/SKILL.md) — 代理使用画布的技能说明
 - [release/](release/) — 版本发布说明
 - [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md) — 第三方组件清单
