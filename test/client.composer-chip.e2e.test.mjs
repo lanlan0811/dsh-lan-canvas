@@ -157,6 +157,13 @@ test('设计 chip：常驻入口、选设计系统直接进入、可退出与降
     await page.waitForSelector('.dshc-menu')
     assert.equal(await page.$eval('.dshc-chip', (element) => element.getAttribute('aria-expanded')), 'true')
     assert.match(await page.$eval('.dshc-menu', (element) => element.textContent), /选择设计系统/)
+    // 风格列表是异步拉取的：菜单先出现（「自由探索」+ 加载提示），内置风格随后填入。
+    // 直接读 DOM 会和 fetch 的 microtask 抢跑——CI 上就因此假红过一次（只读到「自由探索」）。
+    // 因此先等到内置风格真正渲染，再断言；真回归（列表永不到达）会在 5 秒后明确失败。
+    await page.waitForFunction(
+      () => [...document.querySelectorAll('.dshc-item__name')].some((node) => node.textContent === 'NERV 风'),
+      { timeout: 5000 },
+    )
     const itemNames = await page.$$eval('.dshc-item__name', (nodes) => nodes.map((node) => node.textContent ?? ''))
     assert.ok(itemNames.includes('自由探索'), '菜单必须包含「自由探索」')
     assert.ok(itemNames.includes('NERV 风'), '菜单必须包含内置设计系统')
