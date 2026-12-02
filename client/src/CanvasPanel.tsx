@@ -3,9 +3,13 @@
  *
  * iframe 承载既有的画布 SPA（独立端口、独立 CSP），状态由服务端
  * `.dsh-canvas/project.json` 恢复；切换回对话时 iframe 卸载。
+ *
+ * Issue #12 起悬浮球不再切回对话：点它开/收左侧的画布内对话面板，
+ * 直接在画布页里继续对话；切回完整对话保留为面板里的次要入口。
  */
 import * as React from 'react'
 import { canvasLaunchUrl, postDesignMode } from './api.js'
+import { CanvasChat } from './CanvasChat.js'
 import { activeDesignForCwd, anyActiveDesign, setDesignView, subscribe, snapshot } from './store.js'
 import { Styles, ChatIcon, ExternalIcon, RefreshIcon } from './ui.js'
 import type { ClientContext, SelectorHook, SlotProps, Translate } from './types.js'
@@ -17,6 +21,24 @@ interface Props extends SlotProps {
 
 /** 首帧慢于该时间就给出「可能被拦截」的提示（不阻塞使用）。 */
 const SLOW_MS = 12_000
+const CHAT_OPEN_KEY = 'dsh-canvas:chat-open'
+
+/** 画布内对话的展开状态只存在浏览器里；读不到（SSR/隐私模式）按收起处理。 */
+function readChatOpen(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.localStorage.getItem(CHAT_OPEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeChatOpen(open: boolean): void {
+  try {
+    window.localStorage.setItem(CHAT_OPEN_KEY, open ? '1' : '0')
+  } catch {
+    /* 隐私模式下不持久化也不影响本次使用 */
+  }
+}
 
 export function CanvasPanel({ ctx, t, useSessions, useSessionStatus }: Props): React.ReactElement {
   useSync()
@@ -30,7 +52,9 @@ export function CanvasPanel({ ctx, t, useSessions, useSessionStatus }: Props): R
   const [slow, setSlow] = React.useState(false)
   const [loaded, setLoaded] = React.useState(false)
   const [exiting, setExiting] = React.useState(false)
+  const [chatOpen, setChatOpen] = React.useState<boolean>(readChatOpen)
   const frameRef = React.useRef<HTMLIFrameElement | null>(null)
+  const ballRef = React.useRef<HTMLButtonElement | null>(null)
   const lastRelaunch = React.useRef(0)
   const relaunches = React.useRef(0)
   const src = canvasLaunchUrl(cwd, revision)
@@ -97,6 +121,21 @@ export function CanvasPanel({ ctx, t, useSessions, useSessionStatus }: Props): R
     }
   }
 
+  /** 悬浮球：只开/收画布内对话，不再切走当前面板（Issue #12）。 */
+  const toggleChat = (): void => {
+    setChatOpen((open) => {
+      const next = !open
+      writeChatOpen(next)
+      return next
+    })
+  }
+
+  const closeChat = (): void => {
+    setChatOpen(false)
+    writeChatOpen(false)
+    window.requestAnimationFrame(() => { ballRef.current?.focus() })
+  }
+
   const state = status?.pendingInteraction !== undefined
     ? 'pending'
     : status?.running === true
@@ -126,33 +165,47 @@ export function CanvasPanel({ ctx, t, useSessions, useSessionStatus }: Props): R
             type: 'button', className: 'dshc-btn', onClick: exitDesign, disabled: exiting,
           }, t('panel.exitDesign')))),
       React.createElement('div', { className: 'dshc-body' },
-        // 画布与 DSH 页面跨源（画布服务独立端口）。Chromium 的 clipboard-write
-        // Permissions Policy 默认只给同源文档；不委派时选中面板的「复制修改请求」
-        // 调用 navigator.clipboard 会抛 NotAllowedError。只委派写入，不申请读取。
-        React.createElement('iframe', {
-          key: src,
-          ref: frameRef,
-          className: 'dshc-frame',
-          title: t('panel.title'),
-          src,
-          allow: 'clipboard-write',
-          onLoad: () => { setLoaded(true); setSlow(false) },
+        chatOpen && React.createElement(CanvasChat, {
+          ctx,
+          t,
+          sessionId: currentSessionId,
+          useSessions,
+          useSessionStatus,
+          onClose: closeChat,
+          onOpenConversation: backToChat,
         }),
-        !loaded && !slow && React.createElement('div', { className: 'dshc-overlay' }, t('panel.loading')),
-        slow && React.createElement('div', { className: 'dshc-overlay' },
-          React.createElement('div', null, t('panel.slow')),
-          React.createElement('div', { style: { display: 'flex', gap: 8 } },
-            React.createElement('button', { type: 'button', className: 'dshc-btn', onClick: refresh }, t('panel.retry')),
-            React.createElement('button', { type: 'button', className: 'dshc-btn', onClick: openExternal }, t('panel.openExternal')))),
-        React.createElement('button', {
-          type: 'button',
-          className: 'dshc-ball',
-          title: `${t('panel.backToChat')} · ${statusTitle}`,
-          'aria-label': `${t('panel.backToChat')} · ${statusTitle}`,
-          onClick: backToChat,
-        },
-        React.createElement(ChatIcon, { size: 19 }),
-        React.createElement('span', { className: 'dshc-ball__dot', 'data-state': state, 'aria-hidden': true })))))
+        React.createElement('div', { className: 'dshc-stage' },
+          // 画布与 DSH 页面跨源（画布服务独立端口）。Chromium 的 clipboard-write
+          // Permissions Policy 默认只给同源文档；不委派时选中面板的「复制修改请求」
+          // 调用 navigator.clipboard 会抛 NotAllowedError。只委派写入，不申请读取。
+          React.createElement('iframe', {
+            key: src,
+            ref: frameRef,
+            className: 'dshc-frame',
+            title: t('panel.title'),
+            src,
+            allow: 'clipboard-write',
+            onLoad: () => { setLoaded(true); setSlow(false) },
+          }),
+          !loaded && !slow && React.createElement('div', { className: 'dshc-overlay' }, t('panel.loading')),
+          slow && React.createElement('div', { className: 'dshc-overlay' },
+            React.createElement('div', null, t('panel.slow')),
+            React.createElement('div', { style: { display: 'flex', gap: 8 } },
+              React.createElement('button', { type: 'button', className: 'dshc-btn', onClick: refresh }, t('panel.retry')),
+              React.createElement('button', { type: 'button', className: 'dshc-btn', onClick: openExternal }, t('panel.openExternal')))),
+          React.createElement('button', {
+            type: 'button',
+            ref: ballRef,
+            className: 'dshc-ball',
+            'data-open': chatOpen ? 'true' : 'false',
+            'aria-expanded': chatOpen,
+            'aria-controls': chatOpen ? 'dsh-canvas-chat' : undefined,
+            title: chatOpen ? t('panel.chatClose') : `${t('panel.chatOpen')} · ${statusTitle}`,
+            'aria-label': chatOpen ? t('panel.chatClose') : `${t('panel.chatOpen')} · ${statusTitle}`,
+            onClick: toggleChat,
+          },
+          React.createElement(ChatIcon, { size: 19 }),
+          React.createElement('span', { className: 'dshc-ball__dot', 'data-state': state, 'aria-hidden': true }))))))
 }
 
 /** 订阅浏览器内的设计状态镜像。 */

@@ -135,12 +135,12 @@ test('设计 chip 常驻输入区：未进入设计模式时是入口，不显�
   assert.deepEqual(warnings, [])
 })
 
-test('主面板画布 iframe 委派 clipboard-write（Issue #6）', () => {
+test('主面板画布 iframe 委派 clipboard-write（Issue #6）；悬浮球默认收起画布内对话（Issue #12）', () => {
   const { registrations, warnings } = mount()
   const panel = registrations.find((entry) => entry.name === 'main')
   assert.ok(panel, '必须注册 main 主面板')
   const html = renderToStaticMarkup(panel.render({
-    ctx: { logger: { debug() {}, warn() {} }, layout: { selectPanel() {} } },
+    ctx: { logger: { debug() {}, warn() {} }, layout: { selectPanel() {} }, get() { return undefined } },
     t: (key) => key,
     useSessions: (selector) => selector({
       byId: { 's-canvas': { id: 's-canvas', cwd: '/tmp/dsh-canvas-panel', retainedBy: { mainView: 1 } } },
@@ -150,6 +150,12 @@ test('主面板画布 iframe 委派 clipboard-write（Issue #6）', () => {
   assert.match(html, /<iframe[^>]*\ballow="clipboard-write"/,
     '画布 iframe 必须委派 clipboard-write，否则跨源异步剪贴板会被 Permissions Policy 拦截')
   assert.doesNotMatch(html, /allow="[^"]*clipboard-read/, '不应申请剪贴板读取权限')
+  const ball = /<button[^>]*class="[^"]*dshc-ball[^"]*"[^>]*>/.exec(html)?.[0] ?? ''
+  assert.match(ball, /data-open="false"/, '悬浮球默认收起画布内对话')
+  assert.match(ball, /aria-expanded="false"/, '悬浮球必须暴露展开状态')
+  assert.match(ball, /panel\.chatOpen/, '悬浮球的标题应是「在画布内对话」而不是「回到对话」')
+  assert.doesNotMatch(ball, /panel\.backToChat/, '点悬浮球不再直接切回对话')
+  assert.doesNotMatch(html, /dshc-chat"/, '默认不渲染画布内对话面板')
   assert.deepEqual(warnings, [])
 })
 

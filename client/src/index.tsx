@@ -42,7 +42,7 @@ export function apply(ctx: ClientContext): void {
     label: () => t('panel.icon'),
   }, (props: SlotProps) => React.createElement(PanelIcon, props))), 'dsh-canvas: 左侧栏入口')
 
-  // 主面板画布：顶部工具条 + iframe + 悬浮球。
+  // 主面板画布：顶部工具条 + iframe + 悬浮球（点开为画布内对话）。
   ctx.effect(() => ctx.slots.inject('main', () => ctx.slots.register({
     name: 'main',
     key: PANEL_ID,
