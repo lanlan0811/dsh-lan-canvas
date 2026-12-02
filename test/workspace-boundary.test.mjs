@@ -13,7 +13,7 @@
  * 避免在受限环境下变成假绿。
  */
 import assert from 'node:assert/strict'
-import { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -283,6 +283,83 @@ test('父目录为链接时，深层写入一并被拒（叶子不存在也拦�
     assert.equal(res.isError, true)
     assert.match(res.content, /符号链接|工作区外/)
     assert.deepEqual(readdirSafe(outside).filter((f) => f.endsWith('.html')), [])
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('审计产物 review 目录是目录联接：clean 拒绝，工作区外不删任何东西', { skip: skipIfNoSymlink }, async () => {
+  const { base, ws, outside } = workspace()
+  try {
+    writeFileSync(join(outside, 'keep.txt'), 'ORIGINAL')
+    mkdirSync(join(ws, '.dsh-canvas', 'audit'), { recursive: true })
+    symlinkSync(outside, join(ws, '.dsh-canvas', 'audit', 'review'), 'junction')
+    const res = await tools.dsh_canvas_audit.execute({ input: { action: 'clean', dry_run: false }, cwd: ws })
+    assert.equal(res.isError, true, 'review 根目录为联接时必须拒绝清理')
+    assert.match(res.content, /符号链接|工作区外/)
+    assert.equal(res.content.includes(ws) || res.content.includes(outside), false, '拒绝响应不得泄露绝对路径')
+    assert.deepEqual(readdirSafe(outside), ['keep.txt'], '工作区外不得被删除')
+    assert.equal(readFileSync(join(outside, 'keep.txt'), 'utf8'), 'ORIGINAL')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('单个 review 运行目录是联接：clean 跳过该项，联接目标保持原样', { skip: skipIfNoSymlink }, async () => {
+  const { base, ws, outside } = workspace()
+  try {
+    writeFileSync(join(outside, 'victim.png'), 'OUTSIDE-RUN')
+    const reviewRoot = join(ws, '.dsh-canvas', 'audit', 'review')
+    mkdirSync(reviewRoot, { recursive: true })
+    symlinkSync(outside, join(reviewRoot, 'home-1764700000000-abcdef123456'), 'junction')
+    const realRun = join(reviewRoot, 'home-1764700001000-abcdef123456')
+    mkdirSync(realRun)
+    writeFileSync(join(realRun, 'home-1440.png'), 'LOCAL')
+
+    const res = await tools.dsh_canvas_audit.execute({ input: { action: 'clean', scope: 'review', dry_run: false }, cwd: ws })
+    assert.equal(res.isError, undefined, res.content)
+    assert.equal(existsSync(realRun), false, '普通运行目录应被清理')
+    assert.deepEqual(readdirSafe(outside), ['victim.png'], '联接目标不得被删除')
+    assert.equal(readFileSync(join(outside, 'victim.png'), 'utf8'), 'OUTSIDE-RUN')
+    assert.deepEqual(readdirSafe(reviewRoot), ['home-1764700000000-abcdef123456'], '联接条目应被跳过而不是删除')
+    assert.match(res.content, /跳过 1 项/)
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('运行目录内的文件符号链接不跟随：清理该目录后工作区外文件保持原值', { skip: skipIfNoSymlink }, async (t) => {
+  const { base, ws, outside } = workspace()
+  try {
+    writeFileSync(join(outside, 'secret.png'), 'SECRET-OUTSIDE')
+    const run = join(ws, '.dsh-canvas', 'audit', 'review', 'home-1764700000000-abcdef123456')
+    mkdirSync(run, { recursive: true })
+    if (!trySymlink(join(outside, 'secret.png'), join(run, 'home-1440.png'), 'file')) {
+      t.skip('当前环境不允许创建文件符号链接（junction 探针不足以证明）')
+      return
+    }
+    const res = await tools.dsh_canvas_audit.execute({ input: { action: 'clean', scope: 'review', dry_run: false }, cwd: ws })
+    assert.equal(res.isError, undefined, res.content)
+    assert.equal(existsSync(run), false)
+    assert.equal(readFileSync(join(outside, 'secret.png'), 'utf8'), 'SECRET-OUTSIDE', '删除目录不得跟随文件链接')
+  } finally {
+    rmSync(base, { recursive: true, force: true })
+  }
+})
+
+test('clean 的 baseline_dir 在工作区外：拒绝清理且外部保持原样', async () => {
+  const { base, ws, outside } = workspace()
+  try {
+    writeFileSync(join(outside, 'base.png'), 'OUTSIDE-BASELINE')
+    const res = await tools.dsh_canvas_audit.execute({
+      input: { action: 'clean', scope: 'baseline', baseline_dir: outside, dry_run: false },
+      cwd: ws,
+    })
+    assert.equal(res.isError, true, '工作区外基线目录必须拒绝')
+    assert.match(res.content, /工作区|符号链接/)
+    assert.equal(res.content.includes(ws) || res.content.includes(outside), false, '拒绝响应不得泄露绝对路径')
+    assert.deepEqual(readdirSafe(outside), ['base.png'])
+    assert.equal(readFileSync(join(outside, 'base.png'), 'utf8'), 'OUTSIDE-BASELINE')
   } finally {
     rmSync(base, { recursive: true, force: true })
   }

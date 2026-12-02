@@ -46,7 +46,7 @@ PNG/ZIP 导出与生产代码生成。
 | `dsh_canvas_style` | 列出/查看/锁定/切换风格，取模板、交互骨架，或导出生产代码 |
 | `dsh_canvas_check_style` | 只读检查页面是否符合当前风格 |
 | `dsh_canvas_design_system` | 自定义设计系统：创建/查看/删除、反抽取、仓库主题导入、品牌包 |
-| `dsh_canvas_audit` | 设计契约、可访问性、视觉回归、设计漂移与截图评审 |
+| `dsh_canvas_audit` | 设计契约、可访问性、视觉回归、设计漂移、截图评审与审计产物清理 |
 | `dsh_canvas_comments` | 读取/处理画布元素批注 |
 
 ## 数据与安全
@@ -59,6 +59,9 @@ PNG/ZIP 导出与生产代码生成。
   查询参数（仅此路径），响应带 `Referrer-Policy: no-referrer`。
 - DSH 侧 4 条路由（`/dsh-canvas/*`）通过 `ctx.inject(['webServer'])` 等服务就绪后注册，全部经 `ctx.connection` 的 Host/Origin 检查与浏览器认证；工具/技能不依赖 webServer，先注册。
 - 所有文件读写经 `src/paths.ts` 的边界校验：工作区内路径拒绝越界、符号链接与目录联接。
+- 审计产物（review 截图、drift 快照、`exports/audit` 契约产物）可用 `dsh_canvas_audit action=clean` 显式清理：
+  默认 `dry_run` 只预览，`dry_run=false` 才删除；可用 `keep_latest` / `max_age_days` / `max_total_mb` 收窄范围。
+  视觉基线默认不在清理范围，需显式 `scope=baseline`；删除前按真实路径复核，不跟随符号链接。
 - 工具错误经 `reportError` 脱敏，不泄露绝对路径与 URL 凭证；插件运行期不依赖任何 `@deepseek-ai/*` 包。
 
 ## 已知边界

@@ -44,7 +44,7 @@ function caseFold(p: string): string {
 }
 
 /** 目标（或其父目录）是否落在根目录内。两侧都应是绝对路径。 */
-function isInside(rootAbs: string, targetAbs: string): boolean {
+export function isPathInside(rootAbs: string, targetAbs: string): boolean {
   const rel = relative(caseFold(rootAbs), caseFold(targetAbs))
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
 }
@@ -86,7 +86,7 @@ export function assertInsideWorkspace(cwd: string, abs: string, label = '路径'
   const root = realRoot(cwd)
   const target = resolve(abs)
   // 词法上就不在 cwd 内：直接按越界处理（`..` 拼接在这里被挡）。
-  if (!isInside(root, target)) {
+  if (!isPathInside(root, target)) {
     throw new PathBoundaryError(`${label}越出工作区：${target}`)
   }
   // 最深已存在祖先：链接父目录会让它的真实路径落在工作区外。
@@ -102,7 +102,7 @@ export function assertInsideWorkspace(cwd: string, abs: string, label = '路径'
   } catch {
     throw new PathBoundaryError(`${label}无法解析真实路径：${probe}`)
   }
-  if (!isInside(root, probeReal)) {
+  if (!isPathInside(root, probeReal)) {
     throw new PathBoundaryError(`${label}经符号链接指向工作区外：${probe} -> ${probeReal}`)
   }
   // 叶子已是链接（这时 existsSync 为真，probeReal 即其真实目标）——上面已拦；
@@ -158,11 +158,11 @@ export function confineToWorkspace(cwd: string, abs: string): string | null {
   } catch {
     return null
   }
-  if (!isInside(realRoot(cwd), probeReal)) return null
+  if (!isPathInside(realRoot(cwd), probeReal)) return null
   if (existsSync(target)) {
     if (isLink(target)) return null
     try {
-      if (!isInside(realRoot(cwd), realpathSync(target))) return null
+      if (!isPathInside(realRoot(cwd), realpathSync(target))) return null
     } catch {
       return null
     }
@@ -330,5 +330,5 @@ export function writeFileInWorkspace(cwd: string, dest: string, data: string | B
  * 符号链接（macOS `/var` → `/private/var`）时把工作区内的路径误判成工作区外。
  */
 function insideLexically(cwd: string, targetAbs: string): boolean {
-  return isInside(resolve(cwd), resolve(targetAbs))
+  return isPathInside(resolve(cwd), resolve(targetAbs))
 }

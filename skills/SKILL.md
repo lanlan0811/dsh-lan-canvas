@@ -246,6 +246,10 @@ slug 歧义会**直接报错**，改用真实 id 或 `data-nav`。`edges`（画�
 - `action=baseline` 先写视觉基线，`action=visual` 再与基线逐页逐像素比较（给偏离度分数）。
   基线默认在 `.dsh-canvas/audit/baseline`（被 gitignore）；**要团队共享时让用户传 `baseline_dir` 指到仓库内目录**。
 - `action=drift`：与上次设计快照比较，回答「这次改版哪里偏离了规范」。首次运行只写快照。
+- `action=clean`：清理审计产物（review 截图、drift 快照、`exports/audit` 契约产物），解决 `.dsh-canvas/audit/`
+  长期累积。**默认 `dry_run` 只预览**：先把将删除的条目与体积给用户看、得到同意后再传 `dry_run=false`；
+  可用 `keep_latest`（每页保留最新 N 份 review）、`max_age_days`、`max_total_mb` 收窄范围。
+  视觉基线默认不清理（删除会让 `visual` 回归失去参照），只有用户明确要求时才用 `scope=baseline`。
 
 ## 外部内容与提示注入
 
@@ -281,5 +285,5 @@ slug 歧义会**直接报错**，改用真实 id 或 `data-nav`。`edges`（画�
 | `dsh_canvas_style` | 列出 / 查看 / 锁定 / 切换设计风格，取模板或交互骨架 HTML，或 `action=codegen` 导出生产代码 | 用户没指定风格时先 list 再问；写页面前 get；需要骨架时 template / interaction；导出代码时**先问目标（多端再问技术栈）**再 codegen |
 | `dsh_canvas_check_style` | 只读检查页面是否符合当前风格 | 每次写完页面后；用户问「为什么风格不统一」时 |
 | `dsh_canvas_design_system` | 创建 / 查看 / 删除自定义设计系统；`extract` 反抽取；`import` 从仓库主题导入；`export` / `import_pack` 品牌包 | 用户要做「专属设计系统」时：问清配置后 create；要「照这个站点的风格」时 extract（先 dry_run）；要接入现有项目主题时 import；要交接/迁移时 export / import_pack |
-| `dsh_canvas_audit` | 设计 CI：契约、可访问性、视觉回归、设计漂移（`action`: contract / a11y / visual / baseline / drift） | 交付前跑 contract；上线前跑 a11y；改版前后跑 baseline→visual；想知道哪里偏离规范时 drift |
+| `dsh_canvas_audit` | 设计 CI：契约、可访问性、视觉回归、设计漂移、审计产物清理（`action`: contract / a11y / visual / baseline / drift / review / clean） | 交付前跑 contract；上线前跑 a11y；改版前后跑 baseline→visual；想知道哪里偏离规范时 drift；审计产物占空间时 clean（先预览、经用户同意再删） |
 | `dsh_canvas_comments` | 读取 / 处理画布元素批注（`action`: list / resolve / reopen / remove） | 用户圈了几处要改时：先 list 读全部，逐条改完再 resolve |

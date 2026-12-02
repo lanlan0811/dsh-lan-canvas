@@ -126,7 +126,7 @@ bundle 列表，不动工作区 `.dsh-canvas/` 数据。详见 [docs/INSTALL.md]
 | `dsh_canvas_style` | 列出/读取/锁定设计风格；`free` 表示不锁定 |
 | `dsh_canvas_check_style` | 只读检查页面是否符合当前风格 |
 | `dsh_canvas_design_system` | 设计系统创建/反抽取/导入/导出/删除 |
-| `dsh_canvas_audit` | 设计契约、可访问性、视觉基线/回归/漂移、多尺寸截图评审 |
+| `dsh_canvas_audit` | 设计契约、可访问性、视觉基线/回归/漂移、多尺寸截图评审；`action=clean` 清理审计产物（默认预览） |
 | `dsh_canvas_comments` | 画布批注：列出/解决/重开/删除 |
 
 工具名是 API 稳定标识，不随 npm 包名变化；参数/返回结构以 Host 注册的 schema 为准。所有路径参数受工作区边界约束。
@@ -152,7 +152,7 @@ bundle 列表，不动工作区 `.dsh-canvas/` 数据。详见 [docs/INSTALL.md]
 ├── url.txt             # 最近一次画布地址
 ├── library/            # 工作区自定义设计系统/品牌包
 ├── exports/            # PNG/ZIP/代码生成/审计截图产物
-└── audit/              # 视觉基线、漂移快照、评审报告
+└── audit/              # 视觉基线、漂移快照、评审报告（dsh_canvas_audit action=clean 清理）
 ```
 
 不读取旧 Tianshu 数据目录；卸载插件不会删除工作区数据。

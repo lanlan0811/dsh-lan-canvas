@@ -55,6 +55,11 @@ for (const tool of api.tools) {
 // 参数 schema 保留枚举/oneOf 等关键字（不做有损转换）
 const arrange = api.tools.find((tool) => tool.name === 'dsh_canvas_arrange')
 assert.deepEqual(arrange.inputSchema.properties.action.enum, ['remove', 'duplicate', 'link', 'unlink'])
+// Issue #10：审计产物清理复用 dsh_canvas_audit，而不是新增第 10 个工具。
+const audit = api.tools.find((tool) => tool.name === 'dsh_canvas_audit')
+assert.ok(audit.inputSchema.properties.action.enum.includes('clean'), 'dsh_canvas_audit 必须支持 action=clean')
+assert.equal(audit.inputSchema.properties.dry_run.type, 'boolean', 'clean 必须提供 dry_run（默认预览）')
+assert.deepEqual(audit.inputSchema.properties.scope.enum, ['all', 'review', 'snapshot', 'contract', 'baseline'])
 
 // ---- 技能 ----
 const skill = harness.skills.find((item) => item.name === 'dsh-canvas')

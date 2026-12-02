@@ -56,6 +56,11 @@ const VIEWPORTS = [{ width: 1440, height: 1000 }, { width: 768, height: 1024 }, 
 const MAX_HEIGHT = 16000
 let reviewQueue: Promise<unknown> = Promise.resolve()
 
+/** review 默认输出根目录：`.dsh-canvas/audit/review`（`clean` 动作复用同一事实）。 */
+export function defaultReviewDir(cwd: string): string {
+  return join(projectDir(cwd), 'audit', 'review')
+}
+
 /** Validate before launching a browser or creating output. Explicit output paths are also workspace-confined. */
 export function reviewPage(cwd: string, pageId: string, options: PageReviewOptions = {}): Promise<PageReviewResult> {
   const run = reviewQueue.then(() => reviewOnce(cwd, pageId, options))
@@ -73,7 +78,7 @@ async function reviewOnce(cwd: string, pageId: string, options: PageReviewOption
   if (options.outputDir !== undefined && (typeof options.outputDir !== 'string' || !options.outputDir.trim())) {
     throw new InvalidInputError('outputDir 必须是非空路径。')
   }
-  const base = resolve(cwd, options.outputDir ?? join(projectDir(cwd), 'audit', 'review'))
+  const base = resolve(cwd, options.outputDir ?? defaultReviewDir(cwd))
   assertInsideWorkspace(cwd, base, '审阅输出目录')
   const outputDir = join(base, pageId + '-' + Date.now() + '-' + randomBytes(6).toString('hex'))
   assertInsideWorkspace(cwd, outputDir, '审阅输出目录')

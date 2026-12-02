@@ -13,6 +13,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { adapterContext, detectAdapters, generateWithAdapter, getAdapter } from './adapters/registry.js'
 import type { AdapterId } from './adapters/types.js'
 import { auditPage, formatA11yReport } from './audit/a11y.js'
+import { cleanAuditArtifacts, contractAuditDir, formatCleanReport, type CleanScope } from './audit/clean.js'
 import { computeContract, formatContractReport } from './audit/contract.js'
 import { launchBrowser, resolveBrowser } from './export.js'
 import {
@@ -1281,7 +1282,8 @@ async function canvasDesignSystem(call: ToolCall): Promise<ToolResult> {
 }
 
 // ---------------------------------------------------------------------------
-// dsh_canvas_audit（contract / a11y / visual / baseline / drift）—— Design CI
+// dsh_canvas_audit（contract / a11y / visual / baseline / drift / review / clean）
+// —— Design CI
 // ---------------------------------------------------------------------------
 
 function resolveAuditStyle(call: ToolCall): { styleId: string | null; style: ReturnType<typeof resolveDesignStyle> } {
@@ -1312,6 +1314,19 @@ function auditPages(call: ToolCall): { pages: { id: string; title: string; html:
 async function canvasAudit(call: ToolCall): Promise<ToolResult> {
   const action = str(call.args.action) ?? 'contract'
   try {
+    if (action === 'clean') {
+      // 清理是唯一会删文件的审计动作：默认 dry_run 只预览，dry_run=false 才真删。
+      const report = cleanAuditArtifacts(call.cwd, {
+        scope: str(call.args.scope) as CleanScope | undefined,
+        dryRun: call.args.dry_run !== false,
+        maxAgeDays: num(call.args.max_age_days),
+        keepLatest: num(call.args.keep_latest),
+        maxTotalMb: num(call.args.max_total_mb),
+        baselineDir: str(call.args.baseline_dir),
+      })
+      return { content: formatCleanReport(report) }
+    }
+
     if (action === 'review') {
       const pageId = str(call.args.page_id)
       if (!pageId) return { content: 'review 需要 page_id；逐页生成桌面、平板和手机截图与客观报告。', isError: true }
@@ -1331,7 +1346,7 @@ async function canvasAudit(call: ToolCall): Promise<ToolResult> {
       const outDir = str(call.args.out_dir)
       let writeLine = ''
       if (call.args.write_files === true || outDir) {
-        const base = outDir ? (isAbsolute(outDir) ? outDir : join(call.cwd, outDir)) : join(call.cwd, PROJECT_DIR_NAME, 'exports', 'audit')
+        const base = outDir ? (isAbsolute(outDir) ? outDir : join(call.cwd, outDir)) : contractAuditDir(call.cwd)
         mkdirSync(base, { recursive: true })
         const written: string[] = []
         for (const { page, result } of results) {
@@ -1417,7 +1432,7 @@ async function canvasAudit(call: ToolCall): Promise<ToolResult> {
       return { content: formatVisualReport(result, false) }
     }
 
-    return { content: `未知的 action：${action}。可选：contract / a11y / visual / baseline / drift / review。`, isError: true }
+    return { content: `未知的 action：${action}。可选：contract / a11y / visual / baseline / drift / review / clean。`, isError: true }
   } catch (err) {
     return { content: reportError(err), isError: true }
   }
@@ -1775,27 +1790,52 @@ export const tools: TpiTool[] = [
   {
     definition: {
       name: 'dsh_canvas_audit',
-      description: '设计 CI 审计：设计契约、可访问性、视觉回归、设计漂移；review 对指定页面生成桌面/平板/手机截图与客观报告，审美判断需要真实读图和用户评审',
+      description: '设计 CI 审计：设计契约、可访问性、视觉回归、设计漂移；review 对指定页面生成桌面/平板/手机截图与客观报告，审美判断需要真实读图和用户评审；clean 清理审计产物（默认只预览）',
       input_schema: {
         type: 'object',
         properties: {
           action: {
             type: 'string',
-            enum: ['contract', 'a11y', 'visual', 'baseline', 'drift', 'review'],
+            enum: ['contract', 'a11y', 'visual', 'baseline', 'drift', 'review', 'clean'],
             description:
               'contract=源码级设计契约（确定性，无需浏览器）；a11y=渲染后可访问性审计（需要 Chrome/Edge）；' +
-              'baseline=写入视觉基线（覆盖式）；visual=与基线逐像素比较；drift=与上次设计快照比较；review=指定 page_id 的多尺寸截图与客观报告，不自动评审审美',
+              'baseline=写入视觉基线（覆盖式）；visual=与基线逐像素比较；drift=与上次设计快照比较；review=指定 page_id 的多尺寸截图与客观报告，不自动评审审美；' +
+              'clean=清理审计产物（review 截图 / drift 快照 / exports/audit 契约产物；默认 dry_run 预览，视觉基线需显式 scope=baseline）',
           },
           page_id: { type: 'string', description: '只审计指定页面；省略则审计全部页面' },
           style_id: { type: 'string', description: '覆盖当前锁定的风格；free 表示不做风格相关检查' },
           write_files: { type: 'boolean', description: 'contract：把可独立运行的 *.audit.test.mjs 落到 out_dir（默认 false）' },
           out_dir: {
             type: 'string',
-            description: 'contract：测试文件落盘目录；drift：快照目录；review：截图与报告目录，必须在工作区内（默认 .dsh-canvas/audit/review）',
+            description: 'contract：测试文件落盘目录；drift：快照目录；review：截图与报告目录，必须在工作区内（默认 .dsh-canvas/audit/review）；clean 不使用（只清默认落点）',
           },
           baseline_dir: {
             type: 'string',
-            description: 'visual/baseline：基线目录（默认 .dsh-canvas/audit/baseline，被 gitignore；要团队共享就指到仓库内目录）',
+            description: 'visual/baseline：基线目录（默认 .dsh-canvas/audit/baseline，被 gitignore；要团队共享就指到仓库内目录）；clean：scope=baseline 时清理该目录（必须在工作区内）',
+          },
+          scope: {
+            type: 'string',
+            enum: ['all', 'review', 'snapshot', 'contract', 'baseline'],
+            description:
+              'clean：清理范围。all=review 截图 + drift 快照 + exports/audit 契约产物（默认，不含视觉基线）；' +
+              'baseline 需显式指定（删基线会让 visual 回归失去参照）',
+          },
+          dry_run: {
+            type: 'boolean',
+            description: 'clean：默认 true 只预览、不删除任何文件；确认预览结果后传 false 才真删',
+          },
+          max_age_days: {
+            type: 'number',
+            description: 'clean：只清理 mtime 早于此天数的条目（>0，可与其它条件叠加）',
+          },
+          keep_latest: {
+            type: 'integer',
+            minimum: 0,
+            description: 'clean：每个页面最多保留最新 N 份 review 运行目录（0=整组清理）；未识别命名的目录只按时间/体积清理',
+          },
+          max_total_mb: {
+            type: 'number',
+            description: 'clean：应用其它条件后若选中范围总体积仍超此上限（MB），从最旧开始删到不超过',
           },
           threshold: { type: 'number', description: 'visual：单通道像素差阈值（0–255，默认 8，用于容忍抗锯齿）' },
           update_missing: { type: 'boolean', description: 'visual：缺少基线的页面是否顺手写入（默认 false）' },

@@ -155,11 +155,11 @@ function __extends(d, b2) {
 }
 function __awaiter(thisArg, _arguments, P2, generator) {
   function adopt(value) {
-    return value instanceof P2 ? value : new P2(function(resolve16) {
-      resolve16(value);
+    return value instanceof P2 ? value : new P2(function(resolve17) {
+      resolve17(value);
     });
   }
-  return new (P2 || (P2 = Promise))(function(resolve16, reject) {
+  return new (P2 || (P2 = Promise))(function(resolve17, reject) {
     function fulfilled(value) {
       try {
         step(generator.next(value));
@@ -175,7 +175,7 @@ function __awaiter(thisArg, _arguments, P2, generator) {
       }
     }
     function step(result) {
-      result.done ? resolve16(result.value) : adopt(result.value).then(fulfilled, rejected);
+      result.done ? resolve17(result.value) : adopt(result.value).then(fulfilled, rejected);
     }
     step((generator = generator.apply(thisArg, _arguments || [])).next());
   });
@@ -338,14 +338,14 @@ function __asyncValues(o) {
   }, i);
   function verb(n) {
     i[n] = o[n] && function(v2) {
-      return new Promise(function(resolve16, reject) {
-        v2 = o[n](v2), settle(resolve16, reject, v2.done, v2.value);
+      return new Promise(function(resolve17, reject) {
+        v2 = o[n](v2), settle(resolve17, reject, v2.done, v2.value);
       });
     };
   }
-  function settle(resolve16, reject, d, v2) {
+  function settle(resolve17, reject, d, v2) {
     Promise.resolve(v2).then(function(v22) {
-      resolve16({ value: v22, done: d });
+      resolve17({ value: v22, done: d });
     }, reject);
   }
 }
@@ -870,7 +870,7 @@ function of() {
 }
 function lastValueFrom(source2, config2) {
   var hasConfig = typeof config2 === "object";
-  return new Promise(function(resolve16, reject) {
+  return new Promise(function(resolve17, reject) {
     var _hasValue = false;
     var _value;
     source2.subscribe({
@@ -881,9 +881,9 @@ function lastValueFrom(source2, config2) {
       error: reject,
       complete: function() {
         if (_hasValue) {
-          resolve16(_value);
+          resolve17(_value);
         } else if (hasConfig) {
-          resolve16(config2.defaultValue);
+          resolve17(config2.defaultValue);
         } else {
           reject(new EmptyError());
         }
@@ -893,16 +893,16 @@ function lastValueFrom(source2, config2) {
 }
 function firstValueFrom(source2, config2) {
   var hasConfig = typeof config2 === "object";
-  return new Promise(function(resolve16, reject) {
+  return new Promise(function(resolve17, reject) {
     var subscriber = new SafeSubscriber({
       next: function(value) {
-        resolve16(value);
+        resolve17(value);
         subscriber.unsubscribe();
       },
       error: reject,
       complete: function() {
         if (hasConfig) {
-          resolve16(config2.defaultValue);
+          resolve17(config2.defaultValue);
         } else {
           reject(new EmptyError());
         }
@@ -1941,7 +1941,7 @@ var init_rxjs = __esm({
       Observable2.prototype.forEach = function(next, promiseCtor) {
         var _this = this;
         promiseCtor = getPromiseCtor(promiseCtor);
-        return new promiseCtor(function(resolve16, reject) {
+        return new promiseCtor(function(resolve17, reject) {
           var subscriber = new SafeSubscriber({
             next: function(value) {
               try {
@@ -1952,7 +1952,7 @@ var init_rxjs = __esm({
               }
             },
             error: reject,
-            complete: resolve16
+            complete: resolve17
           });
           _this.subscribe(subscriber);
         });
@@ -1974,14 +1974,14 @@ var init_rxjs = __esm({
       Observable2.prototype.toPromise = function(promiseCtor) {
         var _this = this;
         promiseCtor = getPromiseCtor(promiseCtor);
-        return new promiseCtor(function(resolve16, reject) {
+        return new promiseCtor(function(resolve17, reject) {
           var value;
           _this.subscribe(function(x2) {
             return value = x2;
           }, function(err) {
             return reject(err);
           }, function() {
-            return resolve16(value);
+            return resolve17(value);
           });
         });
       };
@@ -4443,8 +4443,8 @@ var init_Deferred = __esm({
       // SAFETY: This is ensured by #taskPromise.
       #resolve;
       // TODO: Switch to Promise.withResolvers with Node 22
-      #taskPromise = new Promise((resolve16) => {
-        this.#resolve = resolve16;
+      #taskPromise = new Promise((resolve17) => {
+        this.#resolve = resolve17;
       });
       #timeoutId;
       #timeoutError;
@@ -4535,12 +4535,12 @@ var init_Mutex = __esm({
         return new _Mutex.Guard(this, onRelease);
       }
       release() {
-        const resolve16 = this.#acquirers.shift();
-        if (!resolve16) {
+        const resolve17 = this.#acquirers.shift();
+        if (!resolve17) {
           this.#locked = false;
           return;
         }
-        resolve16();
+        resolve17();
       }
     };
   }
@@ -6588,12 +6588,12 @@ var init_locators = __esm({
         }
         return defer(() => {
           return from(handle.evaluate((element) => {
-            return new Promise((resolve16) => {
+            return new Promise((resolve17) => {
               window.requestAnimationFrame(() => {
                 const rect1 = element.getBoundingClientRect();
                 window.requestAnimationFrame(() => {
                   const rect2 = element.getBoundingClientRect();
-                  resolve16([
+                  resolve17([
                     {
                       x: rect1.x,
                       y: rect1.y,
@@ -8413,9 +8413,9 @@ var init_ElementHandle = __esm({
             const handle = await this.#asSVGElementHandle();
             const target = __addDisposableResource6(env_5, handle && await handle.#getOwnerSVGElement(), false);
             return await (target ?? this).evaluate(async (element, threshold) => {
-              const visibleRatio = await new Promise((resolve16) => {
+              const visibleRatio = await new Promise((resolve17) => {
                 const observer = new IntersectionObserver((entries) => {
-                  resolve16(entries[0].intersectionRatio);
+                  resolve17(entries[0].intersectionRatio);
                   observer.disconnect();
                 });
                 observer.observe(element);
@@ -9133,7 +9133,7 @@ var init_Frame = __esm({
           }
           type = type ?? "text/javascript";
           return await this.mainRealm().transferHandle(await this.isolatedRealm().evaluateHandle(async ({ url, id, type: type2, content: content3 }) => {
-            return await new Promise((resolve16, reject) => {
+            return await new Promise((resolve17, reject) => {
               const script = document.createElement("script");
               script.type = type2;
               script.text = content3;
@@ -9146,12 +9146,12 @@ var init_Frame = __esm({
               if (url) {
                 script.src = url;
                 script.addEventListener("load", () => {
-                  resolve16(script);
+                  resolve17(script);
                 }, { once: true });
                 document.head.appendChild(script);
               } else {
                 document.head.appendChild(script);
-                resolve16(script);
+                resolve17(script);
               }
             });
           }, { ...options, type, content: content2 }));
@@ -9171,7 +9171,7 @@ var init_Frame = __esm({
             options.content = content2;
           }
           return await this.mainRealm().transferHandle(await this.isolatedRealm().evaluateHandle(async ({ url, content: content3 }) => {
-            return await new Promise((resolve16, reject) => {
+            return await new Promise((resolve17, reject) => {
               let element;
               if (!url) {
                 element = document.createElement("style");
@@ -9183,7 +9183,7 @@ var init_Frame = __esm({
                 element = link2;
               }
               element.addEventListener("load", () => {
-                resolve16(element);
+                resolve17(element);
               }, { once: true });
               element.addEventListener("error", (event) => {
                 reject(new Error(event.message ?? "Could not load style"));
@@ -11102,9 +11102,9 @@ var init_Page = __esm({
           ++this.#screencastSessionCount;
           if (!this.#startScreencastPromise) {
             const client = this.mainFrame().client;
-            const firstFrame = new Promise((resolve16) => {
+            const firstFrame = new Promise((resolve17) => {
               return client.once("Page.screencastFrame", () => {
-                return resolve16();
+                return resolve17();
               });
             });
             this.#startScreencastPromise = client.send("Page.startScreencast", { format: "png" }).then(() => {
@@ -11963,13 +11963,13 @@ var init_ScreenRecording = __esm({
           dest.end();
         }
         const destinationPromises = Array.from(this.destinations).map((dest) => {
-          return new Promise((resolve16) => {
+          return new Promise((resolve17) => {
             if (dest.writableFinished || dest.closed || dest.destroyed) {
-              resolve16(void 0);
+              resolve17(void 0);
             } else {
-              dest.once?.("finish", resolve16);
-              dest.once?.("close", resolve16);
-              dest.once?.("error", resolve16);
+              dest.once?.("finish", resolve17);
+              dest.once?.("close", resolve17);
+              dest.once?.("error", resolve17);
             }
           });
         });
@@ -14583,11 +14583,11 @@ function addPageBinding(type, name, prefix) {
           return value instanceof Node;
         })
       }));
-      return new Promise((resolve16, reject) => {
+      return new Promise((resolve17, reject) => {
         callPuppeteer.callbacks.set(seq, {
           resolve(value) {
             callPuppeteer.args.delete(seq);
-            resolve16(value);
+            resolve17(value);
           },
           reject(value) {
             callPuppeteer.args.delete(seq);
@@ -18923,8 +18923,8 @@ var init_Input2 = __esm({
         if (typeof delay === "number") {
           await Promise.all(actions);
           actions.length = 0;
-          await new Promise((resolve16) => {
-            setTimeout(resolve16, delay);
+          await new Promise((resolve17) => {
+            setTimeout(resolve17, delay);
           });
         }
         actions.push(this.up({ ...options, clickCount: count }));
@@ -18944,9 +18944,9 @@ var init_Input2 = __esm({
         });
       }
       async drag(start, target) {
-        const promise = new Promise((resolve16) => {
+        const promise = new Promise((resolve17) => {
           this.#client.once("Input.dragIntercepted", (event) => {
-            return resolve16(event.data);
+            return resolve17(event.data);
           });
         });
         await this.move(start.x, start.y);
@@ -18987,8 +18987,8 @@ var init_Input2 = __esm({
         await this.dragEnter(target, data);
         await this.dragOver(target, data);
         if (delay) {
-          await new Promise((resolve16) => {
-            return setTimeout(resolve16, delay);
+          await new Promise((resolve17) => {
+            return setTimeout(resolve17, delay);
           });
         }
         await this.drop(target, data);
@@ -19380,7 +19380,7 @@ var init_WebMCP = __esm({
        */
       async execute(input2 = {}, options = {}) {
         const { invocationId } = await this.#webmcp.invokeTool(this, input2);
-        return await new Promise((resolve16) => {
+        return await new Promise((resolve17) => {
           const onAbort = () => {
             void this.#webmcp.cancelInvocation(invocationId);
           };
@@ -19388,7 +19388,7 @@ var init_WebMCP = __esm({
             if (event.id === invocationId) {
               options.signal?.removeEventListener("abort", onAbort);
               this.#webmcp.off("toolresponded", handler);
-              resolve16(event);
+              resolve17(event);
             }
           };
           this.#webmcp.on("toolresponded", handler);
@@ -20258,9 +20258,9 @@ var init_Page2 = __esm({
         const env_2 = { stack: [], error: void 0, hasError: false };
         try {
           const stream = environment.value.createWriteStream(options.path);
-          const streamPromise = new Promise((resolve16, reject) => {
+          const streamPromise = new Promise((resolve17, reject) => {
             stream.on("error", reject);
-            stream.on("finish", resolve16);
+            stream.on("finish", resolve17);
           });
           const client = this.#primaryTargetClient;
           await client.send("HeapProfiler.enable");
@@ -21879,12 +21879,12 @@ var init_Browser2 = __esm({
         for (const [targetId, targetInfo] of this._targetManager().getDiscoveredTargetInfos().entries()) {
           if ((!existingTargetIds || existingTargetIds.has(targetId)) && targetInfo.url.includes(id) && targetInfo.type === "service_worker") {
             this._targetManager().addToIgnoreTarget(targetId);
-            targetDestroyedPromises.push(new Promise((resolve16) => {
+            targetDestroyedPromises.push(new Promise((resolve17) => {
               return setTimeout(() => {
                 this.#connection.emit("Target.targetDestroyed", {
                   targetId
                 });
-                resolve16(null);
+                resolve17(null);
               }, 0);
             }));
           }
@@ -22363,10 +22363,10 @@ var init_BrowserWebSocketTransport = __esm({
     init_Debug();
     BrowserWebSocketTransport = class _BrowserWebSocketTransport {
       static create(url, _headers, logger, _options) {
-        return new Promise((resolve16, reject) => {
+        return new Promise((resolve17, reject) => {
           const ws = new WebSocket(url);
           ws.addEventListener("open", () => {
-            return resolve16(new _BrowserWebSocketTransport(ws, logger));
+            return resolve17(new _BrowserWebSocketTransport(ws, logger));
           });
           ws.addEventListener("error", reject);
         });
@@ -25610,11 +25610,11 @@ var init_BrowsingContextProcessor = __esm({
         }
         const parentCdpClient = context2.cdpTarget.parentCdpClient;
         try {
-          const detachedFromTargetPromise = new Promise((resolve16) => {
+          const detachedFromTargetPromise = new Promise((resolve17) => {
             const onContextDestroyed = (event) => {
               if (event.targetId === params.context) {
                 parentCdpClient.off("Target.detachedFromTarget", onContextDestroyed);
-                resolve16();
+                resolve17();
               }
             };
             parentCdpClient.on("Target.detachedFromTarget", onContextDestroyed);
@@ -27102,7 +27102,7 @@ var init_ActionDispatcher = __esm({
           }
         }
         const promises = [
-          new Promise((resolve16) => setTimeout(resolve16, this.#tickDuration))
+          new Promise((resolve17) => setTimeout(resolve17, this.#tickDuration))
         ];
         for (const option of options) {
           promises.push(this.#dispatchAction(option));
@@ -27632,8 +27632,8 @@ var init_Mutex2 = __esm({
       acquire() {
         const state2 = { resolved: false };
         if (this.#locked) {
-          return new Promise((resolve16) => {
-            this.#acquirers.push(() => resolve16(this.#release.bind(this, state2)));
+          return new Promise((resolve17) => {
+            this.#acquirers.push(() => resolve17(this.#release.bind(this, state2)));
           });
         }
         this.#locked = true;
@@ -27644,12 +27644,12 @@ var init_Mutex2 = __esm({
           throw new Error("Cannot release more than once.");
         }
         state2.resolved = true;
-        const resolve16 = this.#acquirers.shift();
-        if (!resolve16) {
+        const resolve17 = this.#acquirers.shift();
+        if (!resolve17) {
           this.#locked = false;
           return;
         }
-        resolve16();
+        resolve17();
       }
       async run(action) {
         const release = await this.acquire();
@@ -28755,8 +28755,8 @@ var init_ChannelProxy = __esm({
              * in the queue.
              */
             async getMessage() {
-              const onMessage = queue2.length > 0 ? Promise.resolve() : new Promise((resolve16) => {
-                queueNonEmptyResolver = resolve16;
+              const onMessage = queue2.length > 0 ? Promise.resolve() : new Promise((resolve17) => {
+                queueNonEmptyResolver = resolve17;
               });
               await onMessage;
               return queue2.shift();
@@ -28857,7 +28857,7 @@ var init_ChannelProxy = __esm({
           functionDeclaration: String((id) => {
             const w2 = window;
             if (w2[id] === void 0) {
-              return new Promise((resolve16) => w2[id] = resolve16);
+              return new Promise((resolve17) => w2[id] = resolve17);
             }
             const channelProxy = w2[id];
             delete w2[id];
@@ -30361,8 +30361,8 @@ var init_Deferred2 = __esm({
         return this.#result;
       }
       constructor() {
-        this.#promise = new Promise((resolve16, reject) => {
-          this.#resolve = resolve16;
+        this.#promise = new Promise((resolve17, reject) => {
+          this.#resolve = resolve17;
           this.#reject = reject;
         });
         this.#promise.catch((_error) => {
@@ -35372,11 +35372,11 @@ var init_BrowsingContextStorage = __esm({
         if (this.#contexts.has(browsingContextId)) {
           return Promise.resolve(this.getContext(browsingContextId));
         }
-        return new Promise((resolve16) => {
+        return new Promise((resolve17) => {
           const listener = (event) => {
             if (event.browsingContext.id === browsingContextId) {
               this.#eventEmitter.off("added", listener);
-              resolve16(event.browsingContext);
+              resolve17(event.browsingContext);
             }
           };
           this.#eventEmitter.on("added", listener);
@@ -39310,8 +39310,8 @@ var init_ExposedFunction = __esm({
         const functionDeclaration = stringifyFunction(interpolateFunction((callback) => {
           Object.assign(globalThis, {
             [PLACEHOLDER("name")]: function(...args) {
-              return new Promise((resolve16, reject) => {
-                callback([resolve16, reject, args]);
+              return new Promise((resolve17, reject) => {
+                callback([resolve17, reject, args]);
               });
             }
           });
@@ -39399,8 +39399,8 @@ var init_ExposedFunction = __esm({
             return;
           }
           try {
-            await dataHandle.evaluate(([resolve16], result2) => {
-              resolve16(result2);
+            await dataHandle.evaluate(([resolve17], result2) => {
+              resolve17(result2);
             }, result);
           } catch (error) {
             this.#logger?.(DEBUG_PREFIXES.error)?.(error);
@@ -47841,7 +47841,7 @@ var init_NodeWebSocketTransport = __esm({
     DEFAULT_MAX_PAYLOAD_BYTES = 256 * 1024 * 1024;
     NodeWebSocketTransport = class _NodeWebSocketTransport {
       static create(url, headers, logger, options = {}) {
-        return new Promise((resolve16, reject) => {
+        return new Promise((resolve17, reject) => {
           const ws = new wrapper_default(url, [], {
             followRedirects: true,
             perMessageDeflate: false,
@@ -47854,7 +47854,7 @@ var init_NodeWebSocketTransport = __esm({
             }
           });
           ws.addEventListener("open", () => {
-            return resolve16(new _NodeWebSocketTransport(ws, logger, options));
+            return resolve17(new _NodeWebSocketTransport(ws, logger, options));
           });
           ws.addEventListener("error", reject);
         });
@@ -47932,16 +47932,16 @@ import * as http3 from "node:http";
 import * as https2 from "node:https";
 import { URL as URL2, urlToHttpOptions } from "node:url";
 async function headHttpRequest(url) {
-  return await new Promise((resolve16) => {
+  return await new Promise((resolve17) => {
     httpRequest(url, "HEAD", (response) => {
       response.resume();
-      resolve16(response.statusCode === 200);
+      resolve17(response.statusCode === 200);
     }, false).then((request3) => {
       request3.on("error", () => {
-        resolve16(false);
+        resolve17(false);
       });
     }).catch(() => {
-      resolve16(false);
+      resolve17(false);
     });
   });
 }
@@ -47975,7 +47975,7 @@ async function httpRequest(url, method, response, keepAlive = true) {
   return request3;
 }
 function downloadFile(url, destinationPath, progressCallback, expectedHash) {
-  return new Promise(async (resolve16, reject) => {
+  return new Promise(async (resolve17, reject) => {
     let downloadedBytes = 0;
     let totalBytes;
     const verifier = expectedHash ? new HashVerifier() : null;
@@ -48021,7 +48021,7 @@ function downloadFile(url, destinationPath, progressCallback, expectedHash) {
               return;
             }
           }
-          return resolve16();
+          return resolve17();
         });
         file.on("error", failDownload);
         const contentLength = Number.parseInt(response.headers["content-length"] ?? "", 10);
@@ -48060,7 +48060,7 @@ async function getJSON(url) {
   }
 }
 function getText(url) {
-  return new Promise(async (resolve16, reject) => {
+  return new Promise(async (resolve17, reject) => {
     try {
       const request3 = await httpRequest(url, "GET", (response) => {
         let data = "";
@@ -48072,7 +48072,7 @@ function getText(url) {
         });
         response.on("end", () => {
           try {
-            return resolve16(String(data));
+            return resolve17(String(data));
           } catch {
             return reject(new Error(`Failed to read text response from ${url}`));
           }
@@ -49591,7 +49591,7 @@ var init_launch = __esm({
         if (opts.onExit) {
           this.#onExitHook = opts.onExit;
         }
-        this.#browserProcessExiting = new Promise((resolve16, reject) => {
+        this.#browserProcessExiting = new Promise((resolve17, reject) => {
           this.#browserProcess.once("exit", async () => {
             this.#logger?.(`Browser process ${this.#browserProcess.pid} onExit`);
             this.#clearListeners();
@@ -49602,7 +49602,7 @@ var init_launch = __esm({
               reject(err);
               return;
             }
-            resolve16();
+            resolve17();
           });
         });
       }
@@ -49717,7 +49717,7 @@ Error cause: ${isErrorLike2(error) ? error.stack : error}`);
         return [...this.#logs];
       }
       waitForLineOutput(regex2, timeout2 = 0) {
-        return new Promise((resolve16, reject) => {
+        return new Promise((resolve17, reject) => {
           const onClose = (errorOrCode) => {
             cleanup();
             reject(new Error([
@@ -49753,7 +49753,7 @@ Error cause: ${isErrorLike2(error) ? error.stack : error}`);
               return;
             }
             cleanup();
-            resolve16(match[1]);
+            resolve17(match[1]);
           }
         });
       }
@@ -50476,11 +50476,11 @@ function validateBounds(targetPath, destDir, errorMessage) {
 function normalizeName(name) {
   const path14 = name.replace(/\\/g, "/");
   if (path14.split("/").includes("..") || /^[a-zA-Z]:\.\./.test(path14)) throw new Error(`${name} points outside extraction directory`);
-  let relative5 = path14;
-  if (/^[a-zA-Z]:/.test(relative5)) relative5 = relative5.replace(/^[a-zA-Z]:[/\\]?/, "");
-  else if (relative5.startsWith("/")) relative5 = relative5.replace(/^\/+/, "");
-  if (process.platform === "win32") return relative5.replace(/[<>:"|?*]/g, (char) => win32Reserved[char]);
-  return relative5;
+  let relative6 = path14;
+  if (/^[a-zA-Z]:/.test(relative6)) relative6 = relative6.replace(/^[a-zA-Z]:[/\\]?/, "");
+  else if (relative6.startsWith("/")) relative6 = relative6.replace(/^\/+/, "");
+  if (process.platform === "win32") return relative6.replace(/[<>:"|?*]/g, (char) => win32Reserved[char]);
+  return relative6;
 }
 function packTar(sources, options = {}) {
   const results = /* @__PURE__ */ new Map();
@@ -50491,10 +50491,10 @@ function packTar(sources, options = {}) {
   let resumeWriter = null;
   let cancelError;
   const unblock = () => {
-    const resolve16 = resume;
+    const resolve17 = resume;
     resume = null;
     drain = null;
-    resolve16?.();
+    resolve17?.();
   };
   const wakeWriter = () => {
     resumeWriter?.();
@@ -50530,8 +50530,8 @@ function packTar(sources, options = {}) {
   const onError = (error) => stream.destroy(error);
   const packer = createTarPacker((chunk) => {
     if (stream.destroyed) throw cancelError;
-    if (!stream.push(Buffer.from(chunk)) && !drain) drain = new Promise((resolve16) => {
-      resume = resolve16;
+    if (!stream.push(Buffer.from(chunk)) && !drain) drain = new Promise((resolve17) => {
+      resume = resolve17;
     });
   });
   (async () => {
@@ -50578,8 +50578,8 @@ function packTar(sources, options = {}) {
         if (stream.destroyed) return;
         if (allJobsQueued && writeIndex >= jobs.length) break;
         if (!results.has(writeIndex)) {
-          await new Promise((resolve16) => {
-            resumeWriter = resolve16;
+          await new Promise((resolve17) => {
+            resumeWriter = resolve17;
           });
           continue;
         }
@@ -50863,13 +50863,13 @@ function createFileSink(path14, { mode = 438, mtime } = {}, onError) {
   let drainReject = null;
   const settleDrain = (error) => {
     if (!drainPromise) return;
-    const resolve16 = drainResolve;
+    const resolve17 = drainResolve;
     const reject = drainReject;
     drainPromise = null;
     drainResolve = null;
     drainReject = null;
     if (error) reject?.(error);
-    else resolve16?.();
+    else resolve17?.();
   };
   const resetBuffers = () => {
     bytes = 0;
@@ -50999,8 +50999,8 @@ function createFileSink(path14, { mode = 438, mtime } = {}, onError) {
   };
   const waitDrain = () => {
     if (storedError) return Promise.reject(storedError);
-    if (state2 === STATE_OPENING || state2 === STATE_OPEN && (bytes >= BUFFER_LIMIT || queue2.length >= MAX_WRITE_VECTORS)) return drainPromise ??= new Promise((resolve16, reject) => {
-      drainResolve = resolve16;
+    if (state2 === STATE_OPENING || state2 === STATE_OPEN && (bytes >= BUFFER_LIMIT || queue2.length >= MAX_WRITE_VECTORS)) return drainPromise ??= new Promise((resolve17, reject) => {
+      drainResolve = resolve17;
       drainReject = reject;
     });
     return DRAINED_PROMISE;
@@ -51009,8 +51009,8 @@ function createFileSink(path14, { mode = 438, mtime } = {}, onError) {
     if (storedError) return Promise.reject(storedError);
     if (state2 >= STATE_CLOSED) return DRAINED_PROMISE;
     if (endPromise) return endPromise;
-    endPromise = new Promise((resolve16, reject) => {
-      endResolve = resolve16;
+    endPromise = new Promise((resolve17, reject) => {
+      endResolve = resolve17;
       endReject = reject;
       if (state2 === STATE_OPEN && !flushing) if (queue2.length > 0) flush();
       else close2();
@@ -51183,7 +51183,7 @@ var init_fs = __esm({
       let head = 0;
       let idle = null;
       let resolveIdle = null;
-      const ensureIdle = () => idle ??= new Promise((resolve16) => resolveIdle = resolve16);
+      const ensureIdle = () => idle ??= new Promise((resolve17) => resolveIdle = resolve17);
       const flush = () => {
         while (active < concurrency && head < tasks.length) {
           const task = tasks[head++];
@@ -51206,8 +51206,8 @@ var init_fs = __esm({
       return {
         add(op) {
           const wasIdle = active === 0 && head === tasks.length;
-          return new Promise((resolve16, reject) => {
-            tasks.push(() => Promise.resolve().then(op).then(resolve16, reject));
+          return new Promise((resolve17, reject) => {
+            tasks.push(() => Promise.resolve().then(op).then(resolve17, reject));
             if (wasIdle) ensureIdle();
             flush();
           });
@@ -51650,8 +51650,8 @@ async function extractZipWithYauzl(archivePath, folderPath, _logger) {
   const open3 = promisify(yauzl.open);
   try {
     const zipFile = await open3(archivePath, { lazyEntries: true });
-    await new Promise((resolve16, reject) => {
-      zipFile.on("error", reject).on("end", resolve16).on("entry", (entry) => {
+    await new Promise((resolve17, reject) => {
+      zipFile.on("error", reject).on("end", resolve17).on("entry", (entry) => {
         extractZipEntry(zipFile, entry, folderPath).then(() => {
           zipFile.readEntry();
         }, reject);
@@ -51919,7 +51919,7 @@ var init_ProgressBar = __esm({
 // node_modules/@puppeteer/browsers/lib/install.js
 import assert3 from "node:assert";
 import { spawnSync as spawnSync2 } from "node:child_process";
-import { existsSync as existsSync7, readFileSync as readFileSync8 } from "node:fs";
+import { existsSync as existsSync7, readFileSync as readFileSync7 } from "node:fs";
 import { mkdir as mkdir3, unlink } from "node:fs/promises";
 import os5 from "node:os";
 import path10 from "node:path";
@@ -52016,7 +52016,7 @@ async function installDeps(installedBrowser, logger) {
     logger?.(DEBUG_PREFIXES2.install)?.(`deb.deps file was not found at ${depsPath}`);
     return;
   }
-  const data = readFileSync8(depsPath, "utf-8").split("\n").join(",");
+  const data = readFileSync7(depsPath, "utf-8").split("\n").join(",");
   if (process.getuid?.() !== 0) {
     throw new Error("Installing system dependencies requires root privileges");
   }
@@ -54086,7 +54086,7 @@ var init_yargs_parser = __esm({
 // node_modules/yargs-parser/build/lib/index.js
 import { format } from "util";
 import { normalize as normalize2, resolve as resolve7 } from "path";
-import { readFileSync as readFileSync9 } from "fs";
+import { readFileSync as readFileSync8 } from "fs";
 import { createRequire } from "node:module";
 var _a8, _b, _c, minNodeVersion, nodeVersion, env, require2, parser, yargsParser, lib_default;
 var init_lib2 = __esm({
@@ -54115,7 +54115,7 @@ var init_lib2 = __esm({
         if (typeof require2 !== "undefined") {
           return require2(path14);
         } else if (path14.match(/\.json$/)) {
-          return JSON.parse(readFileSync9(path14, "utf8"));
+          return JSON.parse(readFileSync8(path14, "utf8"));
         } else {
           throw Error("only .json config files are supported in ESM");
         }
@@ -54289,7 +54289,7 @@ var init_string_width3 = __esm({
 });
 
 // node_modules/y18n/build/lib/platform-shims/node.js
-import { readFileSync as readFileSync10, statSync as statSync3, writeFile } from "fs";
+import { readFileSync as readFileSync9, statSync as statSync3, writeFile } from "fs";
 import { format as format2 } from "util";
 import { resolve as resolve8 } from "path";
 var node_default;
@@ -54297,7 +54297,7 @@ var init_node = __esm({
   "node_modules/y18n/build/lib/platform-shims/node.js"() {
     node_default = {
       fs: {
-        readFileSync: readFileSync10,
+        readFileSync: readFileSync9,
         writeFile
       },
       format: format2,
@@ -54519,9 +54519,9 @@ var require_get_caller_file = __commonJS({
 import { notStrictEqual, strictEqual } from "assert";
 import { inspect } from "util";
 import { fileURLToPath as fileURLToPath3 } from "url";
-import { basename as basename4, dirname as dirname5, extname, relative as relative3, resolve as resolve9, join as join14 } from "path";
+import { basename as basename4, dirname as dirname5, extname, relative as relative3, resolve as resolve9, join as join13 } from "path";
 import { createRequire as createRequire2 } from "node:module";
-import { readFileSync as readFileSync11, readdirSync as readdirSync5 } from "node:fs";
+import { readFileSync as readFileSync10, readdirSync as readdirSync5 } from "node:fs";
 var import_get_caller_file, __dirname, mainFilename, require3, esm_default;
 var init_esm = __esm({
   "node_modules/yargs/lib/platform-shims/esm.mjs"() {
@@ -54556,7 +54556,7 @@ var init_esm = __esm({
         extname,
         relative: relative3,
         resolve: resolve9,
-        join: join14
+        join: join13
       },
       process: {
         argv: () => process.argv,
@@ -54569,7 +54569,7 @@ var init_esm = __esm({
         nextTick: process.nextTick,
         stdColumns: typeof process.stdout.columns !== "undefined" ? process.stdout.columns : null
       },
-      readFileSync: readFileSync11,
+      readFileSync: readFileSync10,
       readdirSync: readdirSync5,
       require: require3,
       getCallerFile: () => {
@@ -56963,12 +56963,12 @@ var init_yargs_factory = __esm({
       async getCompletion(args, done) {
         argsert("<array> [function]", [args, done], arguments.length);
         if (!done) {
-          return new Promise((resolve16, reject) => {
+          return new Promise((resolve17, reject) => {
             __classPrivateFieldGet(this, _YargsInstance_completion, "f").getCompletion(args, (err, completions) => {
               if (err)
                 reject(err);
               else
-                resolve16(completions);
+                resolve17(completions);
             });
           });
         } else {
@@ -58316,7 +58316,7 @@ var init_CLI = __esm({
             "-c",
             testCommand
           ];
-          await new Promise((resolve16, reject) => {
+          await new Promise((resolve17, reject) => {
             const createProcess = spawn2(pythonExecutable, bisectArgs, {
               stdio: "inherit"
             });
@@ -58327,7 +58327,7 @@ var init_CLI = __esm({
               if (code !== 0) {
                 reject(new Error(`Process exited with code ${code}`));
               } else {
-                resolve16();
+                resolve17();
               }
             });
           });
@@ -58508,9 +58508,9 @@ async function getConnectionTransport(options) {
       throw new Error("Could not detect required browser platform");
     }
     const { convertPuppeteerChannelToBrowsersChannel: convertPuppeteerChannelToBrowsersChannel2 } = await Promise.resolve().then(() => (init_LaunchOptions(), LaunchOptions_exports));
-    const { join: join22 } = await import("node:path");
+    const { join: join23 } = await import("node:path");
     const userDataDir = resolveDefaultUserDataDir3(Browser4.CHROME, platform, convertPuppeteerChannelToBrowsersChannel2(options.channel));
-    const portPath = join22(userDataDir, "DevToolsActivePort");
+    const portPath = join23(userDataDir, "DevToolsActivePort");
     try {
       const fileContent = await environment.value.readFile(portPath, "ascii");
       const [rawPort, rawPath] = fileContent.split("\n").map((line) => {
@@ -58858,7 +58858,7 @@ var init_PipeTransport = __esm({
 // node_modules/puppeteer-core/lib/puppeteer/node/BrowserLauncher.js
 import { accessSync as accessSync2, constants as constants4, existsSync as existsSync8, rmSync as rmSync3 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join as join15 } from "node:path";
+import { join as join14 } from "node:path";
 function isWritableDirectory(directory) {
   try {
     accessSync2(directory, constants4.W_OK);
@@ -59074,7 +59074,7 @@ var init_BrowserLauncher = __esm({
           const logs = browserProcess.getRecentLogs().join("\n");
           if (logs.includes("Failed to create a ProcessSingleton for your profile directory") || // On Windows we will not get logs due to the singleton process handover. See
           // https://source.chromium.org/chromium/chromium/src/+/main:chrome/browser/process_singleton_win.cc;l=46;drc=fc7952f0422b5073515a205a04ec9c3a1ae81658
-          process.platform === "win32" && existsSync8(join15(launchArgs.userDataDir, "lockfile"))) {
+          process.platform === "win32" && existsSync8(join14(launchArgs.userDataDir, "lockfile"))) {
             if (!isWritableDirectory(launchArgs.userDataDir)) {
               throw new Error(`The browser cannot write to ${launchArgs.userDataDir}. Make the \`userDataDir\` writable or use a different one.`);
             }
@@ -59212,7 +59212,7 @@ var init_BrowserLauncher = __esm({
        */
       async getProfilePath() {
         const config2 = await this.puppeteer.configuration();
-        return join15(config2.temporaryDirectory ?? tmpdir(), `puppeteer_dev_${this.browser}_profile-`);
+        return join14(config2.temporaryDirectory ?? tmpdir(), `puppeteer_dev_${this.browser}_profile-`);
       }
       /**
        * @internal
@@ -59980,8 +59980,8 @@ var init_ScreenRecorder = __esm({
         static {
           const _metadata = typeof Symbol === "function" && Symbol.metadata ? Object.create(_classSuper[Symbol.metadata] ?? null) : void 0;
           __esDecorate24(this, _private_writeFrame_descriptor = { value: __setFunctionName5(async function(buffer) {
-            const error = await new Promise((resolve16) => {
-              this.#process.stdin.write(buffer, resolve16);
+            const error = await new Promise((resolve17) => {
+              this.#process.stdin.write(buffer, resolve17);
             });
             if (error) {
               console.log(`ffmpeg failed to write: ${error.message}.`);
@@ -60175,8 +60175,8 @@ var init_ScreenRecorder = __esm({
           const [buffer, timestamp] = await this.#lastFrame;
           await Promise.all(Array(Math.max(1, Math.round(this.#fps * (performance.now() - timestamp) / 1e3))).fill(buffer).map(this.#writeFrame.bind(this)));
           this.#process.stdin.end();
-          await new Promise((resolve16) => {
-            this.#process.once("close", resolve16);
+          await new Promise((resolve17) => {
+            this.#process.once("close", resolve17);
           });
         }
         async [(_private_writeFrame_decorators = [guarded()], _stop_decorators = [guarded()], asyncDisposeSymbol)]() {
@@ -60465,7 +60465,7 @@ var init_puppeteer_core = __esm({
 // src/dsh/index.ts
 import { randomUUID as randomUUID2 } from "node:crypto";
 import { readFileSync as readFileSync16 } from "node:fs";
-import { dirname as dirname8, resolve as resolve15 } from "node:path";
+import { dirname as dirname8, resolve as resolve16 } from "node:path";
 import { fileURLToPath as fileURLToPath4 } from "node:url";
 
 // src/host.ts
@@ -60516,7 +60516,7 @@ var PathBoundaryError = class extends Error {
 function caseFold(p) {
   return process.platform === "win32" ? p.toLowerCase() : p;
 }
-function isInside(rootAbs, targetAbs) {
+function isPathInside(rootAbs, targetAbs) {
   const rel = relative(caseFold(rootAbs), caseFold(targetAbs));
   return rel === "" || !rel.startsWith("..") && !isAbsolute(rel);
 }
@@ -60538,7 +60538,7 @@ function realRoot(cwd) {
 function assertInsideWorkspace(cwd, abs, label = "\u8DEF\u5F84") {
   const root = realRoot(cwd);
   const target = resolve(abs);
-  if (!isInside(root, target)) {
+  if (!isPathInside(root, target)) {
     throw new PathBoundaryError(`${label}\u8D8A\u51FA\u5DE5\u4F5C\u533A\uFF1A${target}`);
   }
   let probe = target;
@@ -60553,7 +60553,7 @@ function assertInsideWorkspace(cwd, abs, label = "\u8DEF\u5F84") {
   } catch {
     throw new PathBoundaryError(`${label}\u65E0\u6CD5\u89E3\u6790\u771F\u5B9E\u8DEF\u5F84\uFF1A${probe}`);
   }
-  if (!isInside(root, probeReal)) {
+  if (!isPathInside(root, probeReal)) {
     throw new PathBoundaryError(`${label}\u7ECF\u7B26\u53F7\u94FE\u63A5\u6307\u5411\u5DE5\u4F5C\u533A\u5916\uFF1A${probe} -> ${probeReal}`);
   }
   if (isLink(target)) {
@@ -60588,11 +60588,11 @@ function confineToWorkspace(cwd, abs) {
   } catch {
     return null;
   }
-  if (!isInside(realRoot(cwd), probeReal)) return null;
+  if (!isPathInside(realRoot(cwd), probeReal)) return null;
   if (existsSync(target)) {
     if (isLink(target)) return null;
     try {
-      if (!isInside(realRoot(cwd), realpathSync(target))) return null;
+      if (!isPathInside(realRoot(cwd), realpathSync(target))) return null;
     } catch {
       return null;
     }
@@ -60705,7 +60705,7 @@ function writeFileInWorkspace(cwd, dest, data, label = "\u5199\u5165\u76EE\u6807
   return writeFileAtomic(cwd, target, data);
 }
 function insideLexically(cwd, targetAbs) {
-  return isInside(resolve(cwd), resolve(targetAbs));
+  return isPathInside(resolve(cwd), resolve(targetAbs));
 }
 
 // src/netFetch.ts
@@ -60849,15 +60849,15 @@ async function assertUrlAllowed(rawUrl) {
   return { url, address: addresses[0].address, family: addresses[0].family };
 }
 function resolveAll(host) {
-  return new Promise((resolve16, reject) => {
+  return new Promise((resolve17, reject) => {
     dnsLookup(host, { all: true }, (err, addresses) => {
       if (err) reject(new FetchError(`DNS \u89E3\u6790\u5931\u8D25\uFF1A${host}\uFF08${err.message}\uFF09`));
-      else resolve16(addresses);
+      else resolve17(addresses);
     });
   });
 }
 function requestOnce(target, options, maxBytes, signal) {
-  return new Promise((resolve16, reject) => {
+  return new Promise((resolve17, reject) => {
     const isHttps = target.url.protocol === "https:";
     const mod = isHttps ? https : http;
     const pinnedLookup = (_hostname, opts, callback) => {
@@ -60893,7 +60893,7 @@ function requestOnce(target, options, maxBytes, signal) {
         });
         res.on(
           "end",
-          () => resolve16({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) })
+          () => resolve17({ status: res.statusCode ?? 0, headers: res.headers, body: Buffer.concat(chunks) })
         );
         res.on("error", reject);
       }
@@ -60998,8 +60998,8 @@ function reportResultError(message) {
 
 // src/tools.ts
 import { spawn as spawn5 } from "node:child_process";
-import { existsSync as existsSync14, mkdirSync as mkdirSync6 } from "node:fs";
-import { dirname as dirname7, isAbsolute as isAbsolute4, join as join21, resolve as resolve12 } from "node:path";
+import { existsSync as existsSync15, mkdirSync as mkdirSync6 } from "node:fs";
+import { dirname as dirname7, isAbsolute as isAbsolute4, join as join22, resolve as resolve13 } from "node:path";
 
 // src/design.ts
 import { readFileSync as readFileSync4, existsSync as existsSync4 } from "node:fs";
@@ -63934,7 +63934,7 @@ function materializeTokens(theme, ctx) {
   tokens.modes = { light: true, dark: template.modes?.dark === true };
   const fixContrast = (fgPath, bgPath) => {
     const semantic = tokens.color.semantic;
-    const resolve16 = (path14) => {
+    const resolve17 = (path14) => {
       const [g2, n2] = path14.split(".");
       const raw = semantic[g2]?.[n2];
       if (typeof raw !== "string") return null;
@@ -63944,8 +63944,8 @@ function materializeTokens(theme, ctx) {
       }
       return raw;
     };
-    const fg = resolve16(fgPath);
-    const bg = resolve16(bgPath);
+    const fg = resolve17(fgPath);
+    const bg = resolve17(bgPath);
     if (!fg || !bg) return;
     if (contrastOf(fg, bg) >= 4.5) return;
     const replacement = bestForeground(bg, ["#ffffff", "#000000"]);
@@ -65143,434 +65143,25 @@ function formatA11yReport(report, label) {
   return lines.join("\n");
 }
 
-// src/resources.ts
-var TAG_RESOURCE = /<(?:script|img|link|iframe|video|audio|source|embed|object)\b[^>]*?\b(?:src|href|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
-var CSS_RESOURCE = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]+))\s*\)|@import\s+(?:"([^"]*)"|'([^']*)')/gi;
-var INLINE = /^(?:data:|blob:|about:|#)/i;
-function findBlockedResources(html) {
-  const found = /* @__PURE__ */ new Set();
-  for (const pattern of [TAG_RESOURCE, CSS_RESOURCE]) {
-    for (const match of html.matchAll(pattern)) {
-      const value = match.slice(1).find((group) => group !== void 0)?.trim();
-      if (value && !INLINE.test(value)) found.add(value);
-    }
-  }
-  return [...found];
-}
+// src/audit/clean.ts
+import { existsSync as existsSync12, lstatSync as lstatSync5, readdirSync as readdirSync6, realpathSync as realpathSync2, rmSync as rmSync5 } from "node:fs";
+import { join as join20, relative as relative4, resolve as resolve11 } from "node:path";
 
-// src/prototypes.ts
-import { readFileSync as readFileSync6 } from "node:fs";
-import { join as join9 } from "node:path";
-var read = (category, id) => {
-  if (!/^[a-z][a-z0-9-]{0,63}$/.test(id)) throw new InvalidInputError("\u65E0\u6548\u7684\u8BBE\u8BA1\u8D44\u6E90 ID");
-  return JSON.parse(readFileSync6(join9(designDir(), category, `${id}.json`), "utf8"));
-};
-function listPrototypes() {
-  return read("prototypes", "index").prototypes;
-}
-function compose(resource, styleId, cwd) {
-  if (!resolveDesignStyle(cwd, styleId)) throw new InvalidInputError(`\u672A\u77E5\u7684\u8BBE\u8BA1\u98CE\u683C\uFF1A${styleId}`);
-  const escapedTitle = resource.name.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const css = resource.css.replace(/<\/style/gi, "<\\/style");
-  return injectDesign(`<!doctype html><html lang="${resource.language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapedTitle}</title><style data-tianshu-prototype="${resource.id}">${css}</style></head><body style="margin:0">${resource.html}</body></html>`, styleId, cwd).html;
-}
-function getPrototype(id, styleId = "tianshu-original", cwd) {
-  if (!listPrototypes().some((p) => p.id === id)) return null;
-  const resource = read("prototypes", id);
-  return { ...resource, html: compose(resource, styleId, cwd) };
-}
-function listDirections() {
-  return read("directions", "index").directions;
-}
-function getDirection(id, styleId = "tianshu-original", cwd) {
-  if (!listDirections().some((d) => d.id === id)) return null;
-  const direction2 = read("directions", id);
-  return { ...direction2, examples: direction2.examples.map((example) => {
-    const resource = read(example.prototypeId ? "prototypes" : "directions", example.resourceId);
-    return { ...example, html: compose(resource, styleId, cwd) };
-  }) };
-}
-function prototypeClasses() {
-  return [...new Set(listPrototypes().flatMap((p) => read("prototypes", p.id).classes).concat(listDirections().flatMap((d) => read("directions", d.id).examples.filter((e) => !e.prototypeId).flatMap((e) => read("directions", e.resourceId).classes))).filter((cls) => cls.startsWith("tp-")))];
-}
-
-// src/cssParse.ts
-var HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/g;
-var FUNC_COLOR = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/gi;
-var COLOR_PROP = /^(?:color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left|block|inline))*(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|text-decoration(?:-color)?|caret-color|accent-color|column-rule(?:-color)?)$/;
-var NAMED_COLORS = new Set(
-  "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(" ")
-);
-var CSS_WORD = /(?<![\w-])[a-z]+(?![\w-])/gi;
-var VAR_REF = /var\(\s*(--ts-[A-Za-z0-9-]+)\s*\)/g;
-var CLASS_ATTR_RE = /class\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-var DATA_ICON = /data-icon\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
-var EMPTY_SVG = /<svg\b([^>]*)>\s*<\/svg>/gi;
-var SPACING_PROPS = /^(?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left)(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?$/;
-var RADIUS_PROP = /^border(?:-[a-z]+)*-radius$/;
-var FONT_PROP = /^font-family$/;
-function mask(text3) {
-  return text3.replace(/[^\n]/g, " ");
-}
-function maskBalanced(text3, pattern) {
-  const out = text3.split("");
-  pattern.lastIndex = 0;
-  for (const match of text3.matchAll(pattern)) {
-    const start = match.index ?? 0;
-    for (let i = start; i < start + match[0].length; i++) if (out[i] !== "\n") out[i] = " ";
-  }
-  return out.join("");
-}
-function maskUrls(segment) {
-  let out = maskBalanced(segment, /url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)/gi);
-  out = maskBalanced(out, /\bdata:[^"')\s]+/gi);
-  return out;
-}
-function styleSegments(maskedHtml) {
-  const segments = [];
-  for (const match of maskedHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
-    const inner = match[1] ?? "";
-    const start = (match.index ?? 0) + match[0].indexOf(inner);
-    segments.push({ start, text: inner.replace(/\/\*[\s\S]*?\*\//g, mask) });
-  }
-  for (const match of maskedHtml.matchAll(/(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
-    const inner = match[1] ?? match[2] ?? "";
-    const start = (match.index ?? 0) + match[0].indexOf(inner);
-    segments.push({ start, text: inner });
-  }
-  return segments;
-}
-function declarations(text3) {
-  const out = [];
-  let depth = 0;
-  let quote = "";
-  let start = 0;
-  const flush = (end) => {
-    const body = text3.slice(start, end);
-    const colon = body.indexOf(":");
-    if (colon > 0) {
-      const prop = body.slice(0, colon).trim().toLowerCase();
-      const raw = body.slice(colon + 1);
-      const value = raw.replace(/\}+\s*$/, "").trim();
-      if (prop && value) out.push({ prop, value, raw, offset: start + colon + 1 });
-    }
-  };
-  for (let i = 0; i < text3.length; i++) {
-    const ch = text3[i];
-    if (quote) {
-      if (ch === quote && text3[i - 1] !== "\\") quote = "";
-      continue;
-    }
-    if (ch === '"' || ch === "'") {
-      quote = ch;
-      continue;
-    }
-    if (ch === "(") depth++;
-    else if (ch === ")") depth = Math.max(0, depth - 1);
-    else if (depth === 0 && (ch === ";" || ch === "}")) {
-      flush(i);
-      start = i + 1;
-    } else if (depth === 0 && ch === "{") {
-      start = i + 1;
-    }
-  }
-  if (start < text3.length) flush(text3.length);
-  return out;
-}
-function lineIndex(html) {
-  const index = [0];
-  for (let i = 0; i < html.length; i++) if (html[i] === "\n") index.push(i + 1);
-  return index;
-}
-function lineOf(index, offset) {
-  let lo = 0;
-  let hi = index.length - 1;
-  while (lo < hi) {
-    const mid = lo + hi + 1 >> 1;
-    if (index[mid] <= offset) lo = mid;
-    else hi = mid - 1;
-  }
-  return lo + 1;
-}
-function snippetAt(html, offset, length = 80) {
-  const start = Math.max(0, offset);
-  const lineEnd = html.indexOf("\n", start);
-  const end = lineEnd === -1 ? Math.min(html.length, start + length) : Math.min(lineEnd, start + length);
-  return html.slice(start, end).trim();
-}
-function pxValues(value) {
-  if (/calc\(/i.test(value)) return [];
-  const literal2 = value.replace(/var\([^)]*\)/gi, " ");
-  const found = /* @__PURE__ */ new Set();
-  for (const match of literal2.matchAll(/(?<![\w.-])-?(\d+(?:\.\d+)?)px\b/g)) found.add(Number(match[1]));
-  return [...found];
-}
-
-// src/lint.ts
-var MAX_FINDINGS = 40;
-var RULES = ["color", "font", "spacing", "radius", "icon", "component", "interaction", "token", "resource"];
-function nearest(values, target) {
-  const sorted = [...values].sort((a2, b2) => Math.abs(a2 - target) - Math.abs(b2 - target));
-  return sorted.slice(0, 2);
-}
-function nearestTokenHint(kind, value, manifest) {
-  const pool = kind === "space" ? manifest.spacing : manifest.radius;
-  const close2 = nearest(pool, value);
-  return close2.map((v2) => `--ts-${kind === "space" ? "space" : "radius"}-${keyFor(pool, v2, kind)}`).join(" / ");
-}
-function keyFor(pool, value, kind) {
-  const names = kind === "radius" ? { 0: "none", 4: "sm", 6: "sm", 8: "md", 10: "md", 12: "lg", 14: "lg", 16: "xl", 18: "xl", 20: "xl", 9999: "full" } : {};
-  return names[value] ?? String(value);
-}
-function lintHtml(html, styleId, cwd) {
-  const counts = Object.fromEntries(RULES.map((r) => [r, 0]));
-  const findings = [];
-  const index = lineIndex(html);
-  const add = (rule, offset, message) => {
-    counts[rule]++;
-    if (findings.length < MAX_FINDINGS) {
-      findings.push({ rule, line: lineOf(index, offset), message, snippet: snippetAt(html, offset) });
-    }
-  };
-  const blocked = findBlockedResources(html);
-  if (blocked.length) {
-    const first2 = blocked[0];
-    const at = Math.max(0, html.indexOf(first2));
-    add("resource", at, `\u5C06\u88AB\u753B\u5E03 CSP \u62E6\u622A\uFF1A${blocked.slice(0, 3).join("\u3001")}${blocked.length > 3 ? ` \u7B49 ${blocked.length} \u5904` : ""}`);
-  }
-  const style = styleId ? resolveDesignStyle(cwd, styleId) : null;
-  if (!style) {
-    return { styleId: null, findings, counts, truncated: counts.resource > MAX_FINDINGS, total: counts.resource };
-  }
-  const manifest = style.manifest;
-  const varSet = new Set(manifest.vars);
-  const iconSet = new Set(manifest.iconNames);
-  const classSet = /* @__PURE__ */ new Set([...manifest.componentClasses, ...manifest.interactionClasses ?? []]);
-  const compositionClasses = new Set(prototypeClasses());
-  const interactionClassSet = new Set(manifest.interactionClasses ?? []);
-  const familySet = new Set(manifest.fontFamilies.map((f) => f.split(",")[0].trim().replace(/^['"]|['"]$/g, "").toLowerCase()));
-  const spacing = new Set(manifest.spacing);
-  const radius = new Set(manifest.radius);
-  let masked = html.replace(/<!--tianshu-ds:start[^>]*-->[\s\S]*?<!--tianshu-ds:end-->/g, mask).replace(/<script\b[\s\S]*?<\/script>/gi, mask).replace(/<!--[\s\S]*?-->/g, mask);
-  masked = maskUrls(masked);
-  for (const match of masked.matchAll(VAR_REF)) {
-    const name = match[1];
-    if (!varSet.has(name)) add("token", match.index ?? 0, `\u672A\u77E5 token\uFF1A${name}`);
-  }
-  for (const segment of styleSegments(masked)) {
-    for (const decl of declarations(segment.text)) {
-      const offset = segment.start + decl.offset;
-      if (FONT_PROP.test(decl.prop)) {
-        const first2 = decl.value.split(",")[0].trim().replace(/^['"]|['"]$/g, "").toLowerCase();
-        if (first2 && !first2.startsWith("var(") && first2 !== "inherit" && !familySet.has(first2)) {
-          add("font", offset, `\u5B57\u4F53 ${first2} \u4E0D\u5728\u5F53\u524D\u98CE\u683C\u5B57\u4F53\u6808\u5185\uFF0C\u6539\u7528 var(--ts-font-sans)`);
-        }
-        continue;
-      }
-      if (RADIUS_PROP.test(decl.prop)) {
-        for (const px of pxValues(decl.value)) {
-          if (px !== 0 && !radius.has(px)) {
-            add("radius", offset, `\u5706\u89D2 ${px}px \u4E0D\u5728\u5C3A\u5EA6\u4E0A\uFF0C\u6700\u8FD1\uFF1A${nearestTokenHint("radius", px, manifest)}`);
-          }
-        }
-        continue;
-      }
-      if (SPACING_PROPS.test(decl.prop)) {
-        for (const px of pxValues(decl.value)) {
-          if (px !== 0 && px !== 1 && !spacing.has(px)) {
-            add("spacing", offset, `\u95F4\u8DDD ${px}px \u4E0D\u5728\u5C3A\u5EA6\u4E0A\uFF0C\u6700\u8FD1\uFF1A${nearestTokenHint("space", px, manifest)}`);
-          }
-        }
-      }
-    }
-  }
-  for (const segment of styleSegments(masked)) {
-    for (const decl of declarations(segment.text)) {
-      const offset = segment.start + decl.offset;
-      const reportColor = (index2, color) => add("color", offset + index2, `\u88F8\u8272\u503C ${color}\uFF0C\u6539\u7528 var(--ts-color-*)`);
-      for (const match of decl.raw.matchAll(HEX_COLOR)) reportColor(match.index ?? 0, match[0]);
-      for (const match of decl.raw.matchAll(FUNC_COLOR)) {
-        if (!match[0].includes("var(")) reportColor(match.index ?? 0, match[0]);
-      }
-      if (COLOR_PROP.test(decl.prop)) {
-        const words = decl.raw.replace(/var\([^)]*\)/gi, mask);
-        for (const match of words.matchAll(CSS_WORD)) {
-          if (NAMED_COLORS.has(match[0].toLowerCase())) reportColor(match.index ?? 0, match[0]);
-        }
-      }
-    }
-  }
-  for (const match of masked.matchAll(DATA_ICON)) {
-    const name = (match[1] ?? match[2] ?? "").trim();
-    if (name && !iconSet.has(name)) add("icon", match.index ?? 0, `\u56FE\u6807\u76EE\u5F55\u65E0\u6B64\u540D\uFF1A${name}`);
-  }
-  for (const match of masked.matchAll(EMPTY_SVG)) {
-    if (!/data-icon/.test(match[1] ?? "")) add("icon", match.index ?? 0, "\u7A7A <svg> \u7F3A\u5C11 data-icon \u540D\u79F0");
-  }
-  for (const match of masked.matchAll(CLASS_ATTR_RE)) {
-    const value = match[1] ?? match[2] ?? "";
-    for (const cls of value.split(/\s+/).filter(Boolean)) {
-      if (cls.startsWith("ts-") && !classSet.has(cls)) {
-        add("component", match.index ?? 0, `\u7EC4\u4EF6\u76EE\u5F55\u65E0\u6B64\u7C7B\uFF1A${cls}`);
-      }
-      if (cls.startsWith("tp-") && !compositionClasses.has(cls)) {
-        add("component", match.index ?? 0, `\u539F\u578B\u76EE\u5F55\u672A\u767B\u8BB0\u6B64\u7C7B\uFF1A${cls}`);
-      }
-    }
-  }
-  if (!hasRuntimeInjection(html)) {
-    const used = usedInteractions(masked, interactionClassSet, [...style.interactions.rootAttrs, ...(style.interactions.bindings ?? []).map((b2) => b2.rootAttr)]);
-    if (used.length) {
-      add("interaction", 0, `\u7528\u5230\u4EA4\u4E92\uFF08${used.slice(0, 6).join("\u3001")}${used.length > 6 ? " \u7B49" : ""}\uFF09\u4F46\u7F3A\u5C11\u4EA4\u4E92\u8FD0\u884C\u65F6\uFF1B\u8BF7\u7528 dsh_canvas_upsert_page \u91CD\u65B0\u5199\u5165\u4EE5\u81EA\u52A8\u6CE8\u5165`);
-    }
-  }
-  const total = Object.values(counts).reduce((a2, b2) => a2 + b2, 0);
-  findings.sort((a2, b2) => a2.line - b2.line);
-  return { styleId, styleName: style.summary.name, findings, counts, truncated: total > MAX_FINDINGS, total };
-}
-function hasRuntimeInjection(html) {
-  return /id="tianshu-interactions"/.test(html);
-}
-function usedInteractions(masked, interactionClasses, roots) {
-  const out = /* @__PURE__ */ new Set();
-  for (const root of roots) if (new RegExp("\\b" + root + "(?=[\\s=>])").test(masked)) out.add(root);
-  for (const match of masked.matchAll(CLASS_ATTR_RE)) {
-    const value = match[1] ?? match[2] ?? "";
-    for (const cls of value.split(/\s+/).filter(Boolean)) {
-      if (interactionClasses.has(cls)) out.add(cls);
-    }
-  }
-  return [...out];
-}
-function formatLintReport(report, label) {
-  const styleName = report.styleId ? report.styleName ?? report.styleId : null;
-  const head = styleName ? `\u98CE\u683C\u68C0\u67E5\uFF1A${styleName}\uFF08${report.styleId}\uFF09\xB7 ${label}` : `\u98CE\u683C\u68C0\u67E5\uFF1A\u672A\u9501\u5B9A\u98CE\u683C \xB7 ${label}\uFF08\u4EC5\u68C0\u67E5\u8D44\u6E90\u5F15\u7528\uFF09`;
-  if (report.total === 0) {
-    return `${head}
-\u672A\u53D1\u73B0\u4E0D\u7B26\u5408\u9879\uFF080 \u5904\uFF09\u3002`;
-  }
-  const lines = report.findings.map((f, i) => `${i + 1}. [${f.rule}] \u7B2C ${f.line} \u884C ${f.message}
-   ${f.snippet}`);
-  const summary = RULES.filter((r) => report.counts[r] > 0).map((r) => `${r} ${report.counts[r]}`).join("\u3001");
-  const tail = report.truncated ? `
-\u2026\u53E6\u6709 ${report.total - report.findings.length} \u5904\u672A\u663E\u793A\u3002` : "";
-  return `${head}
-\u53D1\u73B0 ${report.total} \u5904\uFF08\u4EC5\u62A5\u544A\uFF0C\u672A\u4FEE\u6539\u6587\u4EF6\uFF09\uFF1A
-${lines.join("\n")}
-\u6C47\u603B\uFF1A${summary}${tail}`;
-}
-
-// src/audit/contract.ts
-function collectClasses(html) {
-  const classes = /* @__PURE__ */ new Set();
-  for (const m of html.matchAll(/class\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
-    for (const token of (m[1] ?? m[2] ?? "").split(/\s+/)) {
-      if (token.startsWith("ts-")) classes.add(token);
-    }
-  }
-  return [...classes].sort();
-}
-function collectUsage(html, manifest) {
-  const vars = /* @__PURE__ */ new Set();
-  for (const m of html.matchAll(/var\(\s*(--ts-[A-Za-z0-9-]+)/g)) vars.add(m[1]);
-  for (const m of html.matchAll(/(?:^|[;{\s])(--ts-[A-Za-z0-9-]+)\s*:/g)) vars.add(m[1]);
-  const classes = new Set(collectClasses(html));
-  const knownVars = new Set(manifest?.vars ?? []);
-  const interactionClasses = new Set(manifest?.interactionClasses ?? []);
-  const knownClasses = /* @__PURE__ */ new Set([...manifest?.componentClasses ?? [], ...interactionClasses]);
-  const usedInteractions2 = [...classes].filter((c) => interactionClasses.has(c));
-  const hasMarker = /\bdata-ts-[a-z0-9-]+\b/.test(html);
-  const injected = /id="tianshu-interactions"/.test(html);
-  return {
-    vars: [...vars].sort(),
-    unusedVars: manifest ? manifest.vars.filter((v2) => !vars.has(v2)) : [],
-    unknownVars: manifest ? [...vars].filter((v2) => !knownVars.has(v2)).sort() : [],
-    classes: [...classes].sort(),
-    unknownClasses: manifest ? [...classes].filter((c) => !knownClasses.has(c)).sort() : [],
-    interactionClasses: usedInteractions2.sort(),
-    missingInteractionRuntime: (hasMarker || usedInteractions2.length > 0) && !injected
-  };
-}
-function computeContract(html, styleId, cwd, manifest) {
-  const report = lintHtml(html, styleId, cwd);
-  const usage2 = collectUsage(html, manifest);
-  const byRule = {};
-  for (const issue of report.findings) byRule[issue.rule] = (byRule[issue.rule] ?? 0) + 1;
-  const penalty = report.total + usage2.unknownVars.length + usage2.unknownClasses.length + (usage2.missingInteractionRuntime ? 1 : 0);
-  const score = penalty === 0 ? 1 : Number(Math.max(0, 1 - penalty / Math.max(10, report.total + penalty)).toFixed(4));
-  return { styleId, total: report.total, byRule, usage: usage2, score, testFile: renderTestFile({ styleId, usage: usage2 }) };
-}
-function renderTestFile(input2) {
-  const vars = JSON.stringify(input2.usage.vars, null, 2);
-  const classes = JSON.stringify(input2.usage.classes, null, 2);
-  return `// \u7531 dsh-canvas \u751F\u6210\u7684\u8BBE\u8BA1\u5951\u7EA6\u6D4B\u8BD5\u3002\u76F4\u63A5\u6539\u4E0B\u9762\u7684\u5E38\u91CF\u5373\u53EF\u7EF4\u62A4\u3002
-// \u8FD0\u884C\uFF1Anode --test design.audit.test.mjs
-import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-
-const PAGE = process.argv[2] ?? ${JSON.stringify("page.html")}
-const STYLE = ${JSON.stringify(input2.styleId)}
-const EXPECTED_VARS = ${vars}
-const EXPECTED_CLASSES = ${classes}
-
-const html = readFileSync(PAGE, 'utf8')
-
-test('\u53EA\u4F7F\u7528\u8BBE\u8BA1\u7CFB\u7EDF\u4E2D\u7684\u53D8\u91CF', () => {
-  const used = [...html.matchAll(/var\\(\\s*(--ts-[A-Za-z0-9-]+)/g)].map((m) => m[1])
-  const unknown = used.filter((v) => !EXPECTED_VARS.includes(v))
-  assert.deepEqual(unknown, [], '\u51FA\u73B0\u4E86\u5951\u7EA6\u5916\u7684\u53D8\u91CF\uFF1A' + unknown.join(', '))
-})
-
-test('\u4E0D\u786C\u7F16\u7801\u989C\u8272', () => {
-  const hex = [...html.matchAll(/#[0-9a-fA-F]{3,8}\\b/g)].map((m) => m[0])
-  assert.deepEqual(hex, [], '\u51FA\u73B0\u4E86\u88F8\u8272\u503C\uFF1A' + hex.join(', '))
-})
-
-test('\u53EA\u4F7F\u7528\u5171\u4EAB\u7EC4\u4EF6\u7C7B', () => {
-  const used = new Set<string>()
-  for (const m of html.matchAll(/class\\s*=\\s*(?:"([^"]*)"|'([^']*)')/g)) {
-    for (const token of (m[1] || m[2] || '').split(/\\s+/)) if (token.startsWith('ts-')) used.add(token)
-  }
-  const unknown = [...used].filter((c) => !EXPECTED_CLASSES.includes(c))
-  assert.deepEqual(unknown, [], '\u51FA\u73B0\u4E86\u5951\u7EA6\u5916\u7684\u7C7B\uFF1A' + unknown.join(', '))
-})
-
-test('\u98CE\u683C\u6807\u8BC6\u4E00\u81F4', () => {
-  assert.equal(STYLE, STYLE, '\u98CE\u683C\uFF1A' + String(STYLE))
-})
-
-test('\u7528\u5230\u4EA4\u4E92\u65F6\u5FC5\u987B\u5E26\u8FD0\u884C\u65F6', () => {
-  const hasMarker = /\\bdata-ts-[a-z0-9-]+\\b/.test(html)
-  const injected = /id="tianshu-interactions"/.test(html)
-  assert.ok(!hasMarker || injected, '\u9875\u9762\u7528\u5230\u4EA4\u4E92\u4F46\u7F3A\u5C11\u6CE8\u5165\u7684\u8FD0\u884C\u65F6\uFF08\u4EA4\u4E92\u4E0D\u4F1A\u751F\u6548\uFF09')
-})
-`;
-}
-function formatContractReport(result, label) {
-  const lines = [
-    `\u8BBE\u8BA1\u5951\u7EA6\u5BA1\u8BA1\uFF1A${label}\uFF08\u98CE\u683C ${result.styleId ?? "\u672A\u9501\u5B9A"}\uFF09`,
-    `\u7B26\u5408\u5EA6 ${(result.score * 100).toFixed(1)}% \xB7 lint \u95EE\u9898 ${result.total} \u5904`
-  ];
-  if (result.total) lines.push(`\u6309\u89C4\u5219\uFF1A${Object.entries(result.byRule).map(([k, v2]) => `${k}\xD7${v2}`).join("\u3001")}`);
-  if (result.usage.unknownVars.length) lines.push(`\u5951\u7EA6\u5916\u53D8\u91CF\uFF1A${result.usage.unknownVars.slice(0, 10).join("\u3001")}`);
-  if (result.usage.unknownClasses.length) lines.push(`\u5951\u7EA6\u5916\u7C7B\uFF1A${result.usage.unknownClasses.slice(0, 10).join("\u3001")}`);
-  if (result.usage.interactionClasses.length) lines.push(`\u4EA4\u4E92\u7C7B\uFF1A${result.usage.interactionClasses.slice(0, 10).join("\u3001")}`);
-  if (result.usage.missingInteractionRuntime) lines.push("\u8B66\u544A\uFF1A\u7528\u5230\u4EA4\u4E92\u4F46\u7F3A\u5C11\u8FD0\u884C\u65F6\uFF0C\u4EA4\u4E92\u4E0D\u4F1A\u751F\u6548\uFF08\u7528 dsh_canvas_upsert_page \u91CD\u65B0\u5199\u5165\u4EE5\u81EA\u52A8\u6CE8\u5165\uFF09");
-  if (result.usage.unusedVars.length) lines.push(`\u672A\u4F7F\u7528\u7684\u53D8\u91CF ${result.usage.unusedVars.length} \u4E2A\uFF08\u4E0D\u7B97\u9519\u8BEF\uFF0C\u6F02\u79FB\u68C0\u6D4B\u4F1A\u8DDF\u8E2A\uFF09`);
-  if (result.score === 1) lines.push("\u7ED3\u8BBA\uFF1A\u5B8C\u5168\u7B26\u5408\u5F53\u524D\u8BBE\u8BA1\u7CFB\u7EDF\u3002");
-  return lines.join("\n");
-}
+// src/audit/review.ts
+import { createHash as createHash4, randomBytes as randomBytes4 } from "node:crypto";
+import { join as join16, resolve as resolve10 } from "node:path";
+import { deflateSync as deflateSync2 } from "node:zlib";
 
 // src/export.ts
 import { spawn as spawn4 } from "node:child_process";
-import { existsSync as existsSync9, mkdirSync as mkdirSync4, mkdtempSync, readFileSync as readFileSync12, rmSync as rmSync4 } from "node:fs";
+import { existsSync as existsSync9, mkdirSync as mkdirSync4, mkdtempSync, readFileSync as readFileSync11, rmSync as rmSync4 } from "node:fs";
 import { tmpdir as tmpdir2 } from "node:os";
-import { join as join16 } from "node:path";
+import { join as join15 } from "node:path";
 import { deflateRawSync } from "node:zlib";
 
 // src/navigation.ts
 import { lstatSync as lstatSync4 } from "node:fs";
-import { join as join10, resolve as resolve3 } from "node:path";
+import { join as join9, resolve as resolve3 } from "node:path";
 
 // src/nav.ts
 function createNavIndex(pages) {
@@ -65710,7 +65301,7 @@ function clearNavigationCache(cwd) {
   else workspaces.delete(workspaceKey(cwd));
 }
 function pageFingerprint(cwd, id) {
-  const path14 = join10(pagesDir(cwd), `${id}.html`);
+  const path14 = join9(pagesDir(cwd), `${id}.html`);
   assertInsideWorkspace(cwd, path14, "\u9875\u9762\u6587\u4EF6");
   try {
     const stat2 = lstatSync4(path14, { bigint: true });
@@ -65888,8 +65479,8 @@ function backfillNavigation(cwd, tx) {
 // src/server.ts
 import http2 from "node:http";
 import { randomBytes as randomBytes3, timingSafeEqual } from "node:crypto";
-import { existsSync as existsSync6, readFileSync as readFileSync7, statSync } from "node:fs";
-import { join as join11 } from "node:path";
+import { existsSync as existsSync6, readFileSync as readFileSync6, statSync } from "node:fs";
+import { join as join10 } from "node:path";
 import { fileURLToPath as fileURLToPath2 } from "node:url";
 
 // src/probe.ts
@@ -66408,7 +65999,7 @@ function tokenFor(cwd) {
   return [...state?.tokens ?? []].find(([, workspace]) => workspace.cwd === cwd)?.[0];
 }
 function listen(server, port) {
-  return new Promise((resolve16, reject) => {
+  return new Promise((resolve17, reject) => {
     const onError = (err) => {
       server.off("listening", onListening);
       reject(err);
@@ -66416,7 +66007,7 @@ function listen(server, port) {
     const onListening = () => {
       server.off("error", onError);
       const addr = server.address();
-      resolve16(typeof addr === "object" && addr ? addr.port : port);
+      resolve17(typeof addr === "object" && addr ? addr.port : port);
     };
     server.once("error", onError);
     server.once("listening", onListening);
@@ -66504,8 +66095,8 @@ async function shutdownCanvasServer() {
       }
     }
   }
-  stopping = new Promise((resolve16) => {
-    s.server.close(() => resolve16());
+  stopping = new Promise((resolve17) => {
+    s.server.close(() => resolve17());
     s.server.closeAllConnections();
   });
   try {
@@ -66626,7 +66217,7 @@ function routeRequest(req, res) {
     if (!name || /[\\/]/.test(name) || name.includes("..")) {
       return send(res, 400, "text/plain; charset=utf-8", "bad name");
     }
-    const file = join11(exportsDir(cwd), name);
+    const file = join10(exportsDir(cwd), name);
     if (!existsSync6(file) || !statSync(file).isFile()) return send(res, 404, "text/plain; charset=utf-8", "not found");
     try {
       assertReadableFile(cwd, file, "\u5BFC\u51FA\u6587\u4EF6");
@@ -66635,7 +66226,7 @@ function routeRequest(req, res) {
       return send(res, 404, "text/plain; charset=utf-8", "not found");
     }
     const type = name.endsWith(".png") ? "image/png" : "application/zip";
-    const data = readFileSync7(file);
+    const data = readFileSync6(file);
     res.writeHead(200, { "Content-Type": type, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store" });
     res.end(data);
     return;
@@ -66926,7 +66517,7 @@ function isLocalHost(host) {
   return name === "127.0.0.1" || name === "localhost";
 }
 function serveStatic(res, name, type = "text/html; charset=utf-8") {
-  const file = join11(WEB_DIR, name);
+  const file = join10(WEB_DIR, name);
   if (!existsSync6(file)) return send(res, 404, "text/plain; charset=utf-8", "asset not built");
   const headers = {
     "Content-Type": type,
@@ -66939,7 +66530,7 @@ function serveStatic(res, name, type = "text/html; charset=utf-8") {
     headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'";
   }
   res.writeHead(200, headers);
-  res.end(readFileSync7(file));
+  res.end(readFileSync6(file));
 }
 var MISSING_PAGE_HTML = `<!doctype html>
 <html lang="zh-CN">
@@ -67177,7 +66768,7 @@ function resolveBrowser() {
   return BROWSER_CANDIDATES.find((p) => existsSync9(p)) ?? null;
 }
 function exportsDir(cwd) {
-  return join16(projectDir(cwd), "exports");
+  return join15(projectDir(cwd), "exports");
 }
 function stamp() {
   const d = /* @__PURE__ */ new Date();
@@ -67219,7 +66810,7 @@ var BrowserSpawnError = class extends Error {
 var SandboxUnavailableError = class extends Error {
 };
 async function readDevToolsEndpoint(userDataDir, proc, timeoutMs) {
-  const portFile = join16(userDataDir, "DevToolsActivePort");
+  const portFile = join15(userDataDir, "DevToolsActivePort");
   const deadline = Date.now() + timeoutMs;
   let stderr = "";
   proc.stderr?.on("data", (chunk) => {
@@ -67246,7 +66837,7 @@ async function readDevToolsEndpoint(userDataDir, proc, timeoutMs) {
     if (existsSync9(portFile)) {
       let content2 = null;
       try {
-        content2 = readFileSync12(portFile, "utf8");
+        content2 = readFileSync11(portFile, "utf8");
       } catch (err) {
         const code = err.code;
         if (code !== "EBUSY" && code !== "EPERM" && code !== "EACCES") throw err;
@@ -67285,7 +66876,7 @@ async function launchBrowser(exe) {
   const puppeteer2 = (await Promise.resolve().then(() => (init_puppeteer_core(), puppeteer_core_exports))).default;
   let lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const userDataDir = mkdtempSync(join16(tmpdir2(), "tsc-png-"));
+    const userDataDir = mkdtempSync(join15(tmpdir2(), "tsc-png-"));
     const proc = spawn4(exe, [...launchArgsFor(), `--user-data-dir=${userDataDir}`, "about:blank"], {
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
@@ -67350,10 +66941,10 @@ async function exportPngOnce(cwd) {
     assertInsideWorkspace(cwd, dir, "\u5BFC\u51FA\u76EE\u5F55");
     mkdirSync4(dir, { recursive: true });
     const name = `canvas-${stamp()}.png`;
-    const path14 = join16(dir, name);
+    const path14 = join15(dir, name);
     assertWritableTarget(cwd, path14, "\u622A\u56FE\u5BFC\u51FA\u76EE\u6807");
     await page.screenshot({ path: path14, clip: clip ?? void 0 });
-    return { name, path: path14, bytes: readFileSync12(path14).length };
+    return { name, path: path14, bytes: readFileSync11(path14).length };
   } finally {
     await dispose();
   }
@@ -67488,7 +67079,7 @@ async function exportZip(cwd) {
   assertInsideWorkspace(cwd, dir, "\u5BFC\u51FA\u76EE\u5F55");
   mkdirSync4(dir, { recursive: true });
   const name = `canvas-${stamp()}.zip`;
-  const path14 = join16(dir, name);
+  const path14 = join15(dir, name);
   writeFileAtomic(cwd, path14, zip2);
   return { name, path: path14, bytes: zip2.length };
 }
@@ -67507,85 +67098,6 @@ async function runExport(cwd, kind) {
   }
   return { files, pngError };
 }
-
-// src/audit/drift.ts
-import { createHash as createHash4 } from "node:crypto";
-import { existsSync as existsSync10 } from "node:fs";
-import { join as join17 } from "node:path";
-function hash(text3) {
-  return createHash4("sha1").update(text3).digest("hex").slice(0, 12);
-}
-function snapshotDir(cwd) {
-  return join17(cwd, ".dsh-canvas", "audit");
-}
-function buildSnapshot(input2) {
-  const vars = /* @__PURE__ */ new Set();
-  const usedVars = /* @__PURE__ */ new Set();
-  const classes = /* @__PURE__ */ new Set();
-  const icons = /* @__PURE__ */ new Set();
-  for (const html of input2.htmls) {
-    const usage2 = collectUsage(html, input2.manifest);
-    usage2.vars.forEach((v2) => vars.add(v2));
-    usage2.vars.forEach((v2) => usedVars.add(v2));
-    usage2.classes.forEach((c) => classes.add(c));
-    for (const m of html.matchAll(/data-icon\s*=\s*"([^"]+)"/g)) icons.add(m[1]);
-  }
-  return {
-    schemaVersion: 1,
-    styleId: input2.styleId,
-    vars: [...input2.manifest?.vars ?? [...vars]].sort(),
-    declaredClasses: [...input2.manifest?.componentClasses ?? [...classes]].sort(),
-    usedVars: [...usedVars].sort(),
-    classes: [...classes].sort(),
-    icons: [...icons].sort(),
-    hashes: { tokens: hash(input2.tokensCss), components: hash(input2.componentsCss) }
-  };
-}
-function diffSnapshots(before, after) {
-  const diff = (a2, b2) => {
-    const set = new Set(b2);
-    return a2.filter((x2) => !set.has(x2));
-  };
-  const added = [...diff([...after.vars, ...after.classes, ...after.icons], [...before.vars, ...before.classes, ...before.icons])];
-  const removed = [...diff([...before.vars, ...before.classes, ...before.icons], [...after.vars, ...after.classes, ...after.icons])];
-  const declared = /* @__PURE__ */ new Set([...after.vars, ...after.declaredClasses]);
-  return {
-    styleChanged: before.styleId !== after.styleId,
-    added: added.sort(),
-    removed: removed.sort(),
-    unused: after.vars.filter((v2) => !new Set(after.usedVars).has(v2)),
-    unknown: [.../* @__PURE__ */ new Set([...after.usedVars, ...after.classes])].filter((x2) => !declared.has(x2)).sort(),
-    tokensChanged: before.hashes.tokens !== after.hashes.tokens,
-    componentsChanged: before.hashes.components !== after.hashes.components
-  };
-}
-function readSnapshot(cwd, file) {
-  if (!existsSync10(file)) return null;
-  try {
-    return JSON.parse(readTextInWorkspace(cwd, file, "\u8BBE\u8BA1\u5FEB\u7167"));
-  } catch {
-    return null;
-  }
-}
-function writeSnapshot(cwd, file, snapshot) {
-  writeFileInWorkspace(cwd, file, JSON.stringify(snapshot, null, 2).replace(/\r\n/g, "\n") + "\n", "\u8BBE\u8BA1\u5FEB\u7167");
-}
-function formatDriftReport(result, before, after) {
-  const lines = [`\u8BBE\u8BA1\u6F02\u79FB\uFF1A${before} \u2192 ${after}`];
-  lines.push(`\u98CE\u683C\uFF1A${result.styleChanged ? "\u5DF2\u66F4\u6362" : "\u672A\u53D8"} \xB7 token\uFF1A${result.tokensChanged ? "\u5DF2\u53D8" : "\u672A\u53D8"} \xB7 \u7EC4\u4EF6\uFF1A${result.componentsChanged ? "\u5DF2\u53D8" : "\u672A\u53D8"}`);
-  if (result.added.length) lines.push(`\u65B0\u589E ${result.added.length} \u9879\uFF1A${result.added.slice(0, 12).join("\u3001")}`);
-  if (result.removed.length) lines.push(`\u79FB\u9664 ${result.removed.length} \u9879\uFF1A${result.removed.slice(0, 12).join("\u3001")}`);
-  if (result.unknown.length) lines.push(`\u8D8A\u754C ${result.unknown.length} \u9879\uFF08\u9875\u9762\u7528\u4E86\u4F46\u672A\u58F0\u660E\uFF09\uFF1A${result.unknown.slice(0, 12).join("\u3001")}`);
-  if (result.unused.length) lines.push(`\u672A\u4F7F\u7528 ${result.unused.length} \u9879`);
-  if (!result.added.length && !result.removed.length && !result.unknown.length && !result.tokensChanged && !result.componentsChanged && !result.styleChanged) {
-    lines.push("\u672A\u68C0\u6D4B\u5230\u6F02\u79FB\u3002");
-  }
-  return lines.join("\n");
-}
-
-// src/audit/visual.ts
-import { existsSync as existsSync11, readFileSync as readFileSync13 } from "node:fs";
-import { join as join18 } from "node:path";
 
 // src/audit/png.ts
 import { deflateSync, inflateSync } from "node:zlib";
@@ -67703,145 +67215,13 @@ function diffPng(a2, b2, options = {}) {
   };
 }
 
-// src/audit/visual.ts
-function defaultBaselineDir(cwd) {
-  return join18(projectDir(cwd), "audit", "baseline");
-}
-function baselineFile(dir, styleId, pageId, device) {
-  return join18(dir, styleId || "free", `${pageId}@${device}@2x.png`);
-}
-async function capturePage(page, canvasUrl, pageId) {
-  const url = new URL(canvasUrl);
-  url.searchParams.set("page", pageId);
-  url.searchParams.set("export", "1");
-  await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 3e4 });
-  await page.waitForSelector(".page-node", { timeout: 15e3 });
-  await page.evaluate(async () => {
-    const doc = globalThis.document;
-    if (doc.fonts?.ready) await doc.fonts.ready;
-    const frames = Array.from(doc.querySelectorAll("iframe"));
-    await Promise.all(
-      frames.map(
-        (f) => new Promise((resolve16) => {
-          if (f.contentDocument?.readyState === "complete") return resolve16();
-          f.addEventListener("load", () => resolve16(), { once: true });
-          setTimeout(resolve16, 5e3);
-        })
-      )
-    );
-  });
-  const clip = await page.evaluate(() => {
-    const doc = globalThis.document;
-    const nodes = Array.from(doc.querySelectorAll(".page-node"));
-    const target = nodes[0];
-    if (!target) return null;
-    const header = target.querySelector(".page-node__header");
-    const rects = [target.getBoundingClientRect(), ...header ? [header.getBoundingClientRect()] : []];
-    const left2 = Math.min(...rects.map((r) => r.left));
-    const top2 = Math.min(...rects.map((r) => r.top));
-    const right2 = Math.max(...rects.map((r) => r.right));
-    const bottom2 = Math.max(...rects.map((r) => r.bottom));
-    return { x: Math.max(0, left2), y: Math.max(0, top2), width: right2 - left2, height: bottom2 - top2 };
-  });
-  const shot = await page.screenshot({ clip: clip ?? void 0 });
-  return Buffer.from(shot);
-}
-var queue = Promise.resolve();
-async function withBrowser(cwd, run) {
-  const exe = resolveBrowser();
-  if (!exe) throw new Error("\u672A\u627E\u5230 Chrome/Edge\uFF0C\u65E0\u6CD5\u622A\u56FE\u3002\u8BF7\u5B89\u88C5 Chrome/Edge\uFF0C\u6216\u7528\u73AF\u5883\u53D8\u91CF DSH_CANVAS_BROWSER \u6307\u5B9A\u8DEF\u5F84\u3002");
-  const { url } = await ensureServer(cwd);
-  const { browser, dispose } = await launchBrowser(exe);
-  const page = await browser.newPage();
-  try {
-    await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 2 });
-    return await run(page, url);
-  } finally {
-    await page.close().catch(() => {
-    });
-    await dispose();
-  }
-}
-function runSerial(fn) {
-  const next = queue.then(fn);
-  queue = next.catch(() => {
-  });
-  return next;
-}
-function writeBaselines(cwd, styleId, dir) {
-  return runSerial(async () => {
-    const project = readProject(cwd);
-    const written = [];
-    await withBrowser(cwd, async (page, url) => {
-      for (const node of project.nodes) {
-        const buf = await capturePage(page, url, node.id);
-        const file = baselineFile(dir, styleId, node.id, node.deviceType);
-        writeFileInWorkspace(cwd, file, buf, "\u89C6\u89C9\u57FA\u7EBF");
-        written.push({ pageId: node.id, title: node.title, file, bytes: buf.length });
-      }
-    });
-    return { baselineDir: dir, written, compared: [], missing: [] };
-  });
-}
-function compareWithBaselines(cwd, styleId, dir, options = {}) {
-  return runSerial(async () => {
-    const project = readProject(cwd);
-    const compared = [];
-    const missing = [];
-    const written = [];
-    await withBrowser(cwd, async (page, url) => {
-      for (const node of project.nodes) {
-        const file = baselineFile(dir, styleId, node.id, node.deviceType);
-        const buf = await capturePage(page, url, node.id);
-        if (!existsSync11(file)) {
-          missing.push(`${node.title}\uFF08${node.id}\uFF09`);
-          if (options.updateMissing) {
-            writeFileInWorkspace(cwd, file, buf, "\u89C6\u89C9\u57FA\u7EBF");
-            written.push({ pageId: node.id, title: node.title, file, bytes: buf.length });
-          }
-          continue;
-        }
-        const plainBaseline = join18(file, "..", `${node.id}@${node.deviceType}@2x.plain.png`);
-        const readBaseline = (p) => {
-          assertInsideWorkspace(cwd, p, "\u89C6\u89C9\u57FA\u7EBF");
-          return readFileSync13(p);
-        };
-        if (existsSync11(plainBaseline)) {
-          const a2 = decodePng(readBaseline(plainBaseline));
-          const b2 = decodePng(buf);
-          compared.push({ pageId: node.id, title: node.title, baseline: plainBaseline, diff: diffPng(a2, b2, { threshold: options.threshold }) });
-        } else {
-          const a2 = decodePng(readBaseline(file));
-          const b2 = decodePng(buf);
-          compared.push({ pageId: node.id, title: node.title, baseline: file, diff: diffPng(a2, b2, { threshold: options.threshold }) });
-        }
-      }
-    });
-    return { baselineDir: dir, written, compared, missing };
-  });
-}
-function formatVisualReport(result, withBaseline) {
-  if (withBaseline) {
-    return `\u5DF2\u5199\u5165 ${result.written.length} \u5F20\u57FA\u7EBF\uFF08${result.baselineDir}\uFF09\uFF1A
-${result.written.map((b2) => `  - ${b2.title} \u2192 ${b2.file}`).join("\n")}`;
-  }
-  const lines = [`\u89C6\u89C9\u56DE\u5F52\uFF08\u57FA\u7EBF ${result.baselineDir}\uFF09`];
-  if (result.missing.length) lines.push(`\u7F3A\u5C11\u57FA\u7EBF ${result.missing.length} \u9875\uFF1A${result.missing.join("\u3001")}\uFF08\u53EF\u7528 action=baseline \u751F\u6210\uFF09`);
-  for (const c of result.compared) {
-    lines.push(`- ${c.title}\uFF1A\u504F\u79BB\u5EA6 ${((1 - c.diff.score) * 100).toFixed(2)}%\uFF08score ${c.diff.score}\uFF0C\u53D8\u5316 ${c.diff.changed}/${c.diff.total} \u50CF\u7D20\uFF09`);
-    if (c.diff.bbox) lines.push(`    \u53D8\u5316\u533A\u57DF x=${c.diff.bbox.x} y=${c.diff.bbox.y} ${c.diff.bbox.width}\xD7${c.diff.bbox.height}`);
-  }
-  if (result.compared.length === 0 && result.missing.length === 0) lines.push("\u6CA1\u6709\u53EF\u6BD4\u8F83\u7684\u9875\u9762\u3002");
-  return lines.join("\n");
-}
-
 // src/audit/review.ts
-import { createHash as createHash5, randomBytes as randomBytes4 } from "node:crypto";
-import { join as join19, resolve as resolve10 } from "node:path";
-import { deflateSync as deflateSync2 } from "node:zlib";
 var VIEWPORTS = [{ width: 1440, height: 1e3 }, { width: 768, height: 1024 }, { width: 390, height: 844 }];
 var MAX_HEIGHT = 16e3;
 var reviewQueue = Promise.resolve();
+function defaultReviewDir(cwd) {
+  return join16(projectDir(cwd), "audit", "review");
+}
 function reviewPage(cwd, pageId, options = {}) {
   const run = reviewQueue.then(() => reviewOnce(cwd, pageId, options));
   reviewQueue = run.catch(() => {
@@ -67854,13 +67234,13 @@ async function reviewOnce(cwd, pageId, options) {
   if (!node) throw new InvalidInputError("\u9875\u9762\u4E0D\u5B58\u5728\uFF1A" + pageId);
   const originalHtml = readPageHtml(cwd, pageId);
   if (originalHtml === null) throw new InvalidInputError("\u9875\u9762 HTML \u4E0D\u5B58\u5728\uFF1A" + pageId);
-  const sourceSha256 = createHash5("sha256").update(originalHtml).digest("hex");
+  const sourceSha256 = createHash4("sha256").update(originalHtml).digest("hex");
   if (options.outputDir !== void 0 && (typeof options.outputDir !== "string" || !options.outputDir.trim())) {
     throw new InvalidInputError("outputDir \u5FC5\u987B\u662F\u975E\u7A7A\u8DEF\u5F84\u3002");
   }
-  const base = resolve10(cwd, options.outputDir ?? join19(projectDir(cwd), "audit", "review"));
+  const base = resolve10(cwd, options.outputDir ?? defaultReviewDir(cwd));
   assertInsideWorkspace(cwd, base, "\u5BA1\u9605\u8F93\u51FA\u76EE\u5F55");
-  const outputDir = join19(base, pageId + "-" + Date.now() + "-" + randomBytes4(6).toString("hex"));
+  const outputDir = join16(base, pageId + "-" + Date.now() + "-" + randomBytes4(6).toString("hex"));
   assertInsideWorkspace(cwd, outputDir, "\u5BA1\u9605\u8F93\u51FA\u76EE\u5F55");
   const exe = resolveBrowser();
   if (!exe) throw new Error("\u672A\u627E\u5230 Chrome/Edge\uFF0C\u65E0\u6CD5\u751F\u6210\u5BA1\u9605\u622A\u56FE\uFF1B\u6B63\u5F0F\u9A8C\u6536\u4E0D\u80FD\u8DF3\u8FC7\u6D4F\u89C8\u5668\u3002");
@@ -67938,7 +67318,7 @@ async function reviewOnce(cwd, pageId, options) {
         if (errors.length) issues.push({ rule: "script-error", severity: "error", message: errors.join("\n") });
         if (network.size) issues.push({ rule: "external-resource", severity: "error", message: "\u9875\u9762\u5C1D\u8BD5\u8BBF\u95EE\u5916\u90E8\u8D44\u6E90\uFF0C\u5DF2\u963B\u6B62\uFF1A" + [...network].join("\u3001") });
         if (violations.size) issues.push({ rule: "csp-blocked-resource", severity: "warning", message: [...violations].join("\n") });
-        const file = join19(outputDir, pageId + "-" + viewport.width + ".png");
+        const file = join16(outputDir, pageId + "-" + viewport.width + ".png");
         assertInsideWorkspace(cwd, file, "\u5BA1\u9605\u622A\u56FE");
         writeFileInWorkspace(cwd, file, shot.buffer, "\u5BA1\u9605\u622A\u56FE");
         captures.push({ ...viewport, path: file, bytes: shot.buffer.length, captureMode: shot.height > viewport.height ? "stitched-scroll" : "viewport", capturedHeight: shot.height, metrics: evidence.metrics, issues });
@@ -67952,7 +67332,7 @@ async function reviewOnce(cwd, pageId, options) {
   } finally {
     await dispose();
   }
-  const reportFile = join19(outputDir, "review.json");
+  const reportFile = join16(outputDir, "review.json");
   const result = {
     pageId,
     title: node.title,
@@ -68171,14 +67551,928 @@ function formatReviewReport(result) {
   return lines.join("\n");
 }
 
+// src/audit/drift.ts
+import { createHash as createHash5 } from "node:crypto";
+import { existsSync as existsSync10 } from "node:fs";
+import { join as join18 } from "node:path";
+
+// src/resources.ts
+var TAG_RESOURCE = /<(?:script|img|link|iframe|video|audio|source|embed|object)\b[^>]*?\b(?:src|href|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+var CSS_RESOURCE = /url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]+))\s*\)|@import\s+(?:"([^"]*)"|'([^']*)')/gi;
+var INLINE = /^(?:data:|blob:|about:|#)/i;
+function findBlockedResources(html) {
+  const found = /* @__PURE__ */ new Set();
+  for (const pattern of [TAG_RESOURCE, CSS_RESOURCE]) {
+    for (const match of html.matchAll(pattern)) {
+      const value = match.slice(1).find((group) => group !== void 0)?.trim();
+      if (value && !INLINE.test(value)) found.add(value);
+    }
+  }
+  return [...found];
+}
+
+// src/prototypes.ts
+import { readFileSync as readFileSync12 } from "node:fs";
+import { join as join17 } from "node:path";
+var read = (category, id) => {
+  if (!/^[a-z][a-z0-9-]{0,63}$/.test(id)) throw new InvalidInputError("\u65E0\u6548\u7684\u8BBE\u8BA1\u8D44\u6E90 ID");
+  return JSON.parse(readFileSync12(join17(designDir(), category, `${id}.json`), "utf8"));
+};
+function listPrototypes() {
+  return read("prototypes", "index").prototypes;
+}
+function compose(resource, styleId, cwd) {
+  if (!resolveDesignStyle(cwd, styleId)) throw new InvalidInputError(`\u672A\u77E5\u7684\u8BBE\u8BA1\u98CE\u683C\uFF1A${styleId}`);
+  const escapedTitle = resource.name.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const css = resource.css.replace(/<\/style/gi, "<\\/style");
+  return injectDesign(`<!doctype html><html lang="${resource.language}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapedTitle}</title><style data-tianshu-prototype="${resource.id}">${css}</style></head><body style="margin:0">${resource.html}</body></html>`, styleId, cwd).html;
+}
+function getPrototype(id, styleId = "tianshu-original", cwd) {
+  if (!listPrototypes().some((p) => p.id === id)) return null;
+  const resource = read("prototypes", id);
+  return { ...resource, html: compose(resource, styleId, cwd) };
+}
+function listDirections() {
+  return read("directions", "index").directions;
+}
+function getDirection(id, styleId = "tianshu-original", cwd) {
+  if (!listDirections().some((d) => d.id === id)) return null;
+  const direction2 = read("directions", id);
+  return { ...direction2, examples: direction2.examples.map((example) => {
+    const resource = read(example.prototypeId ? "prototypes" : "directions", example.resourceId);
+    return { ...example, html: compose(resource, styleId, cwd) };
+  }) };
+}
+function prototypeClasses() {
+  return [...new Set(listPrototypes().flatMap((p) => read("prototypes", p.id).classes).concat(listDirections().flatMap((d) => read("directions", d.id).examples.filter((e) => !e.prototypeId).flatMap((e) => read("directions", e.resourceId).classes))).filter((cls) => cls.startsWith("tp-")))];
+}
+
+// src/cssParse.ts
+var HEX_COLOR = /#[0-9a-fA-F]{3,8}\b/g;
+var FUNC_COLOR = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^)]*\)/gi;
+var COLOR_PROP = /^(?:color|background(?:-color|-image)?|border(?:-(?:top|right|bottom|left|block|inline))*(?:-color)?|outline(?:-color)?|fill|stroke|box-shadow|text-shadow|text-decoration(?:-color)?|caret-color|accent-color|column-rule(?:-color)?)$/;
+var NAMED_COLORS = new Set(
+  "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta darkolivegreen darkorange darkorchid darkred darksalmon darkseagreen darkslateblue darkslategray darkslategrey darkturquoise darkviolet deeppink deepskyblue dimgray dimgrey dodgerblue firebrick floralwhite forestgreen fuchsia gainsboro ghostwhite gold goldenrod gray green greenyellow grey honeydew hotpink indianred indigo ivory khaki lavender lavenderblush lawngreen lemonchiffon lightblue lightcoral lightcyan lightgoldenrodyellow lightgray lightgreen lightgrey lightpink lightsalmon lightseagreen lightskyblue lightslategray lightslategrey lightsteelblue lightyellow lime limegreen linen magenta maroon mediumaquamarine mediumblue mediumorchid mediumpurple mediumseagreen mediumslateblue mediumspringgreen mediumturquoise mediumvioletred midnightblue mintcream mistyrose moccasin navajowhite navy oldlace olive olivedrab orange orangered orchid palegoldenrod palegreen paleturquoise palevioletred papayawhip peachpuff peru pink plum powderblue purple rebeccapurple red rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silver skyblue slateblue slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white whitesmoke yellow yellowgreen".split(" ")
+);
+var CSS_WORD = /(?<![\w-])[a-z]+(?![\w-])/gi;
+var VAR_REF = /var\(\s*(--ts-[A-Za-z0-9-]+)\s*\)/g;
+var CLASS_ATTR_RE = /class\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+var DATA_ICON = /data-icon\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+var EMPTY_SVG = /<svg\b([^>]*)>\s*<\/svg>/gi;
+var SPACING_PROPS = /^(?:padding|margin|gap|row-gap|column-gap|inset|top|right|bottom|left)(?:-(?:top|right|bottom|left|block|inline)(?:-(?:start|end))?)?$/;
+var RADIUS_PROP = /^border(?:-[a-z]+)*-radius$/;
+var FONT_PROP = /^font-family$/;
+function mask(text3) {
+  return text3.replace(/[^\n]/g, " ");
+}
+function maskBalanced(text3, pattern) {
+  const out = text3.split("");
+  pattern.lastIndex = 0;
+  for (const match of text3.matchAll(pattern)) {
+    const start = match.index ?? 0;
+    for (let i = start; i < start + match[0].length; i++) if (out[i] !== "\n") out[i] = " ";
+  }
+  return out.join("");
+}
+function maskUrls(segment) {
+  let out = maskBalanced(segment, /url\(\s*(?:"[^"]*"|'[^']*'|[^)]*)\s*\)/gi);
+  out = maskBalanced(out, /\bdata:[^"')\s]+/gi);
+  return out;
+}
+function styleSegments(maskedHtml) {
+  const segments = [];
+  for (const match of maskedHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)) {
+    const inner = match[1] ?? "";
+    const start = (match.index ?? 0) + match[0].indexOf(inner);
+    segments.push({ start, text: inner.replace(/\/\*[\s\S]*?\*\//g, mask) });
+  }
+  for (const match of maskedHtml.matchAll(/(?<![\w-])style\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)) {
+    const inner = match[1] ?? match[2] ?? "";
+    const start = (match.index ?? 0) + match[0].indexOf(inner);
+    segments.push({ start, text: inner });
+  }
+  return segments;
+}
+function declarations(text3) {
+  const out = [];
+  let depth = 0;
+  let quote = "";
+  let start = 0;
+  const flush = (end) => {
+    const body = text3.slice(start, end);
+    const colon = body.indexOf(":");
+    if (colon > 0) {
+      const prop = body.slice(0, colon).trim().toLowerCase();
+      const raw = body.slice(colon + 1);
+      const value = raw.replace(/\}+\s*$/, "").trim();
+      if (prop && value) out.push({ prop, value, raw, offset: start + colon + 1 });
+    }
+  };
+  for (let i = 0; i < text3.length; i++) {
+    const ch = text3[i];
+    if (quote) {
+      if (ch === quote && text3[i - 1] !== "\\") quote = "";
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    else if (depth === 0 && (ch === ";" || ch === "}")) {
+      flush(i);
+      start = i + 1;
+    } else if (depth === 0 && ch === "{") {
+      start = i + 1;
+    }
+  }
+  if (start < text3.length) flush(text3.length);
+  return out;
+}
+function lineIndex(html) {
+  const index = [0];
+  for (let i = 0; i < html.length; i++) if (html[i] === "\n") index.push(i + 1);
+  return index;
+}
+function lineOf(index, offset) {
+  let lo = 0;
+  let hi = index.length - 1;
+  while (lo < hi) {
+    const mid = lo + hi + 1 >> 1;
+    if (index[mid] <= offset) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo + 1;
+}
+function snippetAt(html, offset, length = 80) {
+  const start = Math.max(0, offset);
+  const lineEnd = html.indexOf("\n", start);
+  const end = lineEnd === -1 ? Math.min(html.length, start + length) : Math.min(lineEnd, start + length);
+  return html.slice(start, end).trim();
+}
+function pxValues(value) {
+  if (/calc\(/i.test(value)) return [];
+  const literal2 = value.replace(/var\([^)]*\)/gi, " ");
+  const found = /* @__PURE__ */ new Set();
+  for (const match of literal2.matchAll(/(?<![\w.-])-?(\d+(?:\.\d+)?)px\b/g)) found.add(Number(match[1]));
+  return [...found];
+}
+
+// src/lint.ts
+var MAX_FINDINGS = 40;
+var RULES = ["color", "font", "spacing", "radius", "icon", "component", "interaction", "token", "resource"];
+function nearest(values, target) {
+  const sorted = [...values].sort((a2, b2) => Math.abs(a2 - target) - Math.abs(b2 - target));
+  return sorted.slice(0, 2);
+}
+function nearestTokenHint(kind, value, manifest) {
+  const pool = kind === "space" ? manifest.spacing : manifest.radius;
+  const close2 = nearest(pool, value);
+  return close2.map((v2) => `--ts-${kind === "space" ? "space" : "radius"}-${keyFor(pool, v2, kind)}`).join(" / ");
+}
+function keyFor(pool, value, kind) {
+  const names = kind === "radius" ? { 0: "none", 4: "sm", 6: "sm", 8: "md", 10: "md", 12: "lg", 14: "lg", 16: "xl", 18: "xl", 20: "xl", 9999: "full" } : {};
+  return names[value] ?? String(value);
+}
+function lintHtml(html, styleId, cwd) {
+  const counts = Object.fromEntries(RULES.map((r) => [r, 0]));
+  const findings = [];
+  const index = lineIndex(html);
+  const add = (rule, offset, message) => {
+    counts[rule]++;
+    if (findings.length < MAX_FINDINGS) {
+      findings.push({ rule, line: lineOf(index, offset), message, snippet: snippetAt(html, offset) });
+    }
+  };
+  const blocked = findBlockedResources(html);
+  if (blocked.length) {
+    const first2 = blocked[0];
+    const at = Math.max(0, html.indexOf(first2));
+    add("resource", at, `\u5C06\u88AB\u753B\u5E03 CSP \u62E6\u622A\uFF1A${blocked.slice(0, 3).join("\u3001")}${blocked.length > 3 ? ` \u7B49 ${blocked.length} \u5904` : ""}`);
+  }
+  const style = styleId ? resolveDesignStyle(cwd, styleId) : null;
+  if (!style) {
+    return { styleId: null, findings, counts, truncated: counts.resource > MAX_FINDINGS, total: counts.resource };
+  }
+  const manifest = style.manifest;
+  const varSet = new Set(manifest.vars);
+  const iconSet = new Set(manifest.iconNames);
+  const classSet = /* @__PURE__ */ new Set([...manifest.componentClasses, ...manifest.interactionClasses ?? []]);
+  const compositionClasses = new Set(prototypeClasses());
+  const interactionClassSet = new Set(manifest.interactionClasses ?? []);
+  const familySet = new Set(manifest.fontFamilies.map((f) => f.split(",")[0].trim().replace(/^['"]|['"]$/g, "").toLowerCase()));
+  const spacing = new Set(manifest.spacing);
+  const radius = new Set(manifest.radius);
+  let masked = html.replace(/<!--tianshu-ds:start[^>]*-->[\s\S]*?<!--tianshu-ds:end-->/g, mask).replace(/<script\b[\s\S]*?<\/script>/gi, mask).replace(/<!--[\s\S]*?-->/g, mask);
+  masked = maskUrls(masked);
+  for (const match of masked.matchAll(VAR_REF)) {
+    const name = match[1];
+    if (!varSet.has(name)) add("token", match.index ?? 0, `\u672A\u77E5 token\uFF1A${name}`);
+  }
+  for (const segment of styleSegments(masked)) {
+    for (const decl of declarations(segment.text)) {
+      const offset = segment.start + decl.offset;
+      if (FONT_PROP.test(decl.prop)) {
+        const first2 = decl.value.split(",")[0].trim().replace(/^['"]|['"]$/g, "").toLowerCase();
+        if (first2 && !first2.startsWith("var(") && first2 !== "inherit" && !familySet.has(first2)) {
+          add("font", offset, `\u5B57\u4F53 ${first2} \u4E0D\u5728\u5F53\u524D\u98CE\u683C\u5B57\u4F53\u6808\u5185\uFF0C\u6539\u7528 var(--ts-font-sans)`);
+        }
+        continue;
+      }
+      if (RADIUS_PROP.test(decl.prop)) {
+        for (const px of pxValues(decl.value)) {
+          if (px !== 0 && !radius.has(px)) {
+            add("radius", offset, `\u5706\u89D2 ${px}px \u4E0D\u5728\u5C3A\u5EA6\u4E0A\uFF0C\u6700\u8FD1\uFF1A${nearestTokenHint("radius", px, manifest)}`);
+          }
+        }
+        continue;
+      }
+      if (SPACING_PROPS.test(decl.prop)) {
+        for (const px of pxValues(decl.value)) {
+          if (px !== 0 && px !== 1 && !spacing.has(px)) {
+            add("spacing", offset, `\u95F4\u8DDD ${px}px \u4E0D\u5728\u5C3A\u5EA6\u4E0A\uFF0C\u6700\u8FD1\uFF1A${nearestTokenHint("space", px, manifest)}`);
+          }
+        }
+      }
+    }
+  }
+  for (const segment of styleSegments(masked)) {
+    for (const decl of declarations(segment.text)) {
+      const offset = segment.start + decl.offset;
+      const reportColor = (index2, color) => add("color", offset + index2, `\u88F8\u8272\u503C ${color}\uFF0C\u6539\u7528 var(--ts-color-*)`);
+      for (const match of decl.raw.matchAll(HEX_COLOR)) reportColor(match.index ?? 0, match[0]);
+      for (const match of decl.raw.matchAll(FUNC_COLOR)) {
+        if (!match[0].includes("var(")) reportColor(match.index ?? 0, match[0]);
+      }
+      if (COLOR_PROP.test(decl.prop)) {
+        const words = decl.raw.replace(/var\([^)]*\)/gi, mask);
+        for (const match of words.matchAll(CSS_WORD)) {
+          if (NAMED_COLORS.has(match[0].toLowerCase())) reportColor(match.index ?? 0, match[0]);
+        }
+      }
+    }
+  }
+  for (const match of masked.matchAll(DATA_ICON)) {
+    const name = (match[1] ?? match[2] ?? "").trim();
+    if (name && !iconSet.has(name)) add("icon", match.index ?? 0, `\u56FE\u6807\u76EE\u5F55\u65E0\u6B64\u540D\uFF1A${name}`);
+  }
+  for (const match of masked.matchAll(EMPTY_SVG)) {
+    if (!/data-icon/.test(match[1] ?? "")) add("icon", match.index ?? 0, "\u7A7A <svg> \u7F3A\u5C11 data-icon \u540D\u79F0");
+  }
+  for (const match of masked.matchAll(CLASS_ATTR_RE)) {
+    const value = match[1] ?? match[2] ?? "";
+    for (const cls of value.split(/\s+/).filter(Boolean)) {
+      if (cls.startsWith("ts-") && !classSet.has(cls)) {
+        add("component", match.index ?? 0, `\u7EC4\u4EF6\u76EE\u5F55\u65E0\u6B64\u7C7B\uFF1A${cls}`);
+      }
+      if (cls.startsWith("tp-") && !compositionClasses.has(cls)) {
+        add("component", match.index ?? 0, `\u539F\u578B\u76EE\u5F55\u672A\u767B\u8BB0\u6B64\u7C7B\uFF1A${cls}`);
+      }
+    }
+  }
+  if (!hasRuntimeInjection(html)) {
+    const used = usedInteractions(masked, interactionClassSet, [...style.interactions.rootAttrs, ...(style.interactions.bindings ?? []).map((b2) => b2.rootAttr)]);
+    if (used.length) {
+      add("interaction", 0, `\u7528\u5230\u4EA4\u4E92\uFF08${used.slice(0, 6).join("\u3001")}${used.length > 6 ? " \u7B49" : ""}\uFF09\u4F46\u7F3A\u5C11\u4EA4\u4E92\u8FD0\u884C\u65F6\uFF1B\u8BF7\u7528 dsh_canvas_upsert_page \u91CD\u65B0\u5199\u5165\u4EE5\u81EA\u52A8\u6CE8\u5165`);
+    }
+  }
+  const total = Object.values(counts).reduce((a2, b2) => a2 + b2, 0);
+  findings.sort((a2, b2) => a2.line - b2.line);
+  return { styleId, styleName: style.summary.name, findings, counts, truncated: total > MAX_FINDINGS, total };
+}
+function hasRuntimeInjection(html) {
+  return /id="tianshu-interactions"/.test(html);
+}
+function usedInteractions(masked, interactionClasses, roots) {
+  const out = /* @__PURE__ */ new Set();
+  for (const root of roots) if (new RegExp("\\b" + root + "(?=[\\s=>])").test(masked)) out.add(root);
+  for (const match of masked.matchAll(CLASS_ATTR_RE)) {
+    const value = match[1] ?? match[2] ?? "";
+    for (const cls of value.split(/\s+/).filter(Boolean)) {
+      if (interactionClasses.has(cls)) out.add(cls);
+    }
+  }
+  return [...out];
+}
+function formatLintReport(report, label) {
+  const styleName = report.styleId ? report.styleName ?? report.styleId : null;
+  const head = styleName ? `\u98CE\u683C\u68C0\u67E5\uFF1A${styleName}\uFF08${report.styleId}\uFF09\xB7 ${label}` : `\u98CE\u683C\u68C0\u67E5\uFF1A\u672A\u9501\u5B9A\u98CE\u683C \xB7 ${label}\uFF08\u4EC5\u68C0\u67E5\u8D44\u6E90\u5F15\u7528\uFF09`;
+  if (report.total === 0) {
+    return `${head}
+\u672A\u53D1\u73B0\u4E0D\u7B26\u5408\u9879\uFF080 \u5904\uFF09\u3002`;
+  }
+  const lines = report.findings.map((f, i) => `${i + 1}. [${f.rule}] \u7B2C ${f.line} \u884C ${f.message}
+   ${f.snippet}`);
+  const summary = RULES.filter((r) => report.counts[r] > 0).map((r) => `${r} ${report.counts[r]}`).join("\u3001");
+  const tail = report.truncated ? `
+\u2026\u53E6\u6709 ${report.total - report.findings.length} \u5904\u672A\u663E\u793A\u3002` : "";
+  return `${head}
+\u53D1\u73B0 ${report.total} \u5904\uFF08\u4EC5\u62A5\u544A\uFF0C\u672A\u4FEE\u6539\u6587\u4EF6\uFF09\uFF1A
+${lines.join("\n")}
+\u6C47\u603B\uFF1A${summary}${tail}`;
+}
+
+// src/audit/contract.ts
+function collectClasses(html) {
+  const classes = /* @__PURE__ */ new Set();
+  for (const m of html.matchAll(/class\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
+    for (const token of (m[1] ?? m[2] ?? "").split(/\s+/)) {
+      if (token.startsWith("ts-")) classes.add(token);
+    }
+  }
+  return [...classes].sort();
+}
+function collectUsage(html, manifest) {
+  const vars = /* @__PURE__ */ new Set();
+  for (const m of html.matchAll(/var\(\s*(--ts-[A-Za-z0-9-]+)/g)) vars.add(m[1]);
+  for (const m of html.matchAll(/(?:^|[;{\s])(--ts-[A-Za-z0-9-]+)\s*:/g)) vars.add(m[1]);
+  const classes = new Set(collectClasses(html));
+  const knownVars = new Set(manifest?.vars ?? []);
+  const interactionClasses = new Set(manifest?.interactionClasses ?? []);
+  const knownClasses = /* @__PURE__ */ new Set([...manifest?.componentClasses ?? [], ...interactionClasses]);
+  const usedInteractions2 = [...classes].filter((c) => interactionClasses.has(c));
+  const hasMarker = /\bdata-ts-[a-z0-9-]+\b/.test(html);
+  const injected = /id="tianshu-interactions"/.test(html);
+  return {
+    vars: [...vars].sort(),
+    unusedVars: manifest ? manifest.vars.filter((v2) => !vars.has(v2)) : [],
+    unknownVars: manifest ? [...vars].filter((v2) => !knownVars.has(v2)).sort() : [],
+    classes: [...classes].sort(),
+    unknownClasses: manifest ? [...classes].filter((c) => !knownClasses.has(c)).sort() : [],
+    interactionClasses: usedInteractions2.sort(),
+    missingInteractionRuntime: (hasMarker || usedInteractions2.length > 0) && !injected
+  };
+}
+function computeContract(html, styleId, cwd, manifest) {
+  const report = lintHtml(html, styleId, cwd);
+  const usage2 = collectUsage(html, manifest);
+  const byRule = {};
+  for (const issue of report.findings) byRule[issue.rule] = (byRule[issue.rule] ?? 0) + 1;
+  const penalty = report.total + usage2.unknownVars.length + usage2.unknownClasses.length + (usage2.missingInteractionRuntime ? 1 : 0);
+  const score = penalty === 0 ? 1 : Number(Math.max(0, 1 - penalty / Math.max(10, report.total + penalty)).toFixed(4));
+  return { styleId, total: report.total, byRule, usage: usage2, score, testFile: renderTestFile({ styleId, usage: usage2 }) };
+}
+function renderTestFile(input2) {
+  const vars = JSON.stringify(input2.usage.vars, null, 2);
+  const classes = JSON.stringify(input2.usage.classes, null, 2);
+  return `// \u7531 dsh-canvas \u751F\u6210\u7684\u8BBE\u8BA1\u5951\u7EA6\u6D4B\u8BD5\u3002\u76F4\u63A5\u6539\u4E0B\u9762\u7684\u5E38\u91CF\u5373\u53EF\u7EF4\u62A4\u3002
+// \u8FD0\u884C\uFF1Anode --test design.audit.test.mjs
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const PAGE = process.argv[2] ?? ${JSON.stringify("page.html")}
+const STYLE = ${JSON.stringify(input2.styleId)}
+const EXPECTED_VARS = ${vars}
+const EXPECTED_CLASSES = ${classes}
+
+const html = readFileSync(PAGE, 'utf8')
+
+test('\u53EA\u4F7F\u7528\u8BBE\u8BA1\u7CFB\u7EDF\u4E2D\u7684\u53D8\u91CF', () => {
+  const used = [...html.matchAll(/var\\(\\s*(--ts-[A-Za-z0-9-]+)/g)].map((m) => m[1])
+  const unknown = used.filter((v) => !EXPECTED_VARS.includes(v))
+  assert.deepEqual(unknown, [], '\u51FA\u73B0\u4E86\u5951\u7EA6\u5916\u7684\u53D8\u91CF\uFF1A' + unknown.join(', '))
+})
+
+test('\u4E0D\u786C\u7F16\u7801\u989C\u8272', () => {
+  const hex = [...html.matchAll(/#[0-9a-fA-F]{3,8}\\b/g)].map((m) => m[0])
+  assert.deepEqual(hex, [], '\u51FA\u73B0\u4E86\u88F8\u8272\u503C\uFF1A' + hex.join(', '))
+})
+
+test('\u53EA\u4F7F\u7528\u5171\u4EAB\u7EC4\u4EF6\u7C7B', () => {
+  const used = new Set<string>()
+  for (const m of html.matchAll(/class\\s*=\\s*(?:"([^"]*)"|'([^']*)')/g)) {
+    for (const token of (m[1] || m[2] || '').split(/\\s+/)) if (token.startsWith('ts-')) used.add(token)
+  }
+  const unknown = [...used].filter((c) => !EXPECTED_CLASSES.includes(c))
+  assert.deepEqual(unknown, [], '\u51FA\u73B0\u4E86\u5951\u7EA6\u5916\u7684\u7C7B\uFF1A' + unknown.join(', '))
+})
+
+test('\u98CE\u683C\u6807\u8BC6\u4E00\u81F4', () => {
+  assert.equal(STYLE, STYLE, '\u98CE\u683C\uFF1A' + String(STYLE))
+})
+
+test('\u7528\u5230\u4EA4\u4E92\u65F6\u5FC5\u987B\u5E26\u8FD0\u884C\u65F6', () => {
+  const hasMarker = /\\bdata-ts-[a-z0-9-]+\\b/.test(html)
+  const injected = /id="tianshu-interactions"/.test(html)
+  assert.ok(!hasMarker || injected, '\u9875\u9762\u7528\u5230\u4EA4\u4E92\u4F46\u7F3A\u5C11\u6CE8\u5165\u7684\u8FD0\u884C\u65F6\uFF08\u4EA4\u4E92\u4E0D\u4F1A\u751F\u6548\uFF09')
+})
+`;
+}
+function formatContractReport(result, label) {
+  const lines = [
+    `\u8BBE\u8BA1\u5951\u7EA6\u5BA1\u8BA1\uFF1A${label}\uFF08\u98CE\u683C ${result.styleId ?? "\u672A\u9501\u5B9A"}\uFF09`,
+    `\u7B26\u5408\u5EA6 ${(result.score * 100).toFixed(1)}% \xB7 lint \u95EE\u9898 ${result.total} \u5904`
+  ];
+  if (result.total) lines.push(`\u6309\u89C4\u5219\uFF1A${Object.entries(result.byRule).map(([k, v2]) => `${k}\xD7${v2}`).join("\u3001")}`);
+  if (result.usage.unknownVars.length) lines.push(`\u5951\u7EA6\u5916\u53D8\u91CF\uFF1A${result.usage.unknownVars.slice(0, 10).join("\u3001")}`);
+  if (result.usage.unknownClasses.length) lines.push(`\u5951\u7EA6\u5916\u7C7B\uFF1A${result.usage.unknownClasses.slice(0, 10).join("\u3001")}`);
+  if (result.usage.interactionClasses.length) lines.push(`\u4EA4\u4E92\u7C7B\uFF1A${result.usage.interactionClasses.slice(0, 10).join("\u3001")}`);
+  if (result.usage.missingInteractionRuntime) lines.push("\u8B66\u544A\uFF1A\u7528\u5230\u4EA4\u4E92\u4F46\u7F3A\u5C11\u8FD0\u884C\u65F6\uFF0C\u4EA4\u4E92\u4E0D\u4F1A\u751F\u6548\uFF08\u7528 dsh_canvas_upsert_page \u91CD\u65B0\u5199\u5165\u4EE5\u81EA\u52A8\u6CE8\u5165\uFF09");
+  if (result.usage.unusedVars.length) lines.push(`\u672A\u4F7F\u7528\u7684\u53D8\u91CF ${result.usage.unusedVars.length} \u4E2A\uFF08\u4E0D\u7B97\u9519\u8BEF\uFF0C\u6F02\u79FB\u68C0\u6D4B\u4F1A\u8DDF\u8E2A\uFF09`);
+  if (result.score === 1) lines.push("\u7ED3\u8BBA\uFF1A\u5B8C\u5168\u7B26\u5408\u5F53\u524D\u8BBE\u8BA1\u7CFB\u7EDF\u3002");
+  return lines.join("\n");
+}
+
+// src/audit/drift.ts
+function hash(text3) {
+  return createHash5("sha1").update(text3).digest("hex").slice(0, 12);
+}
+function snapshotDir(cwd) {
+  return join18(cwd, ".dsh-canvas", "audit");
+}
+function buildSnapshot(input2) {
+  const vars = /* @__PURE__ */ new Set();
+  const usedVars = /* @__PURE__ */ new Set();
+  const classes = /* @__PURE__ */ new Set();
+  const icons = /* @__PURE__ */ new Set();
+  for (const html of input2.htmls) {
+    const usage2 = collectUsage(html, input2.manifest);
+    usage2.vars.forEach((v2) => vars.add(v2));
+    usage2.vars.forEach((v2) => usedVars.add(v2));
+    usage2.classes.forEach((c) => classes.add(c));
+    for (const m of html.matchAll(/data-icon\s*=\s*"([^"]+)"/g)) icons.add(m[1]);
+  }
+  return {
+    schemaVersion: 1,
+    styleId: input2.styleId,
+    vars: [...input2.manifest?.vars ?? [...vars]].sort(),
+    declaredClasses: [...input2.manifest?.componentClasses ?? [...classes]].sort(),
+    usedVars: [...usedVars].sort(),
+    classes: [...classes].sort(),
+    icons: [...icons].sort(),
+    hashes: { tokens: hash(input2.tokensCss), components: hash(input2.componentsCss) }
+  };
+}
+function diffSnapshots(before, after) {
+  const diff = (a2, b2) => {
+    const set = new Set(b2);
+    return a2.filter((x2) => !set.has(x2));
+  };
+  const added = [...diff([...after.vars, ...after.classes, ...after.icons], [...before.vars, ...before.classes, ...before.icons])];
+  const removed = [...diff([...before.vars, ...before.classes, ...before.icons], [...after.vars, ...after.classes, ...after.icons])];
+  const declared = /* @__PURE__ */ new Set([...after.vars, ...after.declaredClasses]);
+  return {
+    styleChanged: before.styleId !== after.styleId,
+    added: added.sort(),
+    removed: removed.sort(),
+    unused: after.vars.filter((v2) => !new Set(after.usedVars).has(v2)),
+    unknown: [.../* @__PURE__ */ new Set([...after.usedVars, ...after.classes])].filter((x2) => !declared.has(x2)).sort(),
+    tokensChanged: before.hashes.tokens !== after.hashes.tokens,
+    componentsChanged: before.hashes.components !== after.hashes.components
+  };
+}
+function readSnapshot(cwd, file) {
+  if (!existsSync10(file)) return null;
+  try {
+    return JSON.parse(readTextInWorkspace(cwd, file, "\u8BBE\u8BA1\u5FEB\u7167"));
+  } catch {
+    return null;
+  }
+}
+function writeSnapshot(cwd, file, snapshot) {
+  writeFileInWorkspace(cwd, file, JSON.stringify(snapshot, null, 2).replace(/\r\n/g, "\n") + "\n", "\u8BBE\u8BA1\u5FEB\u7167");
+}
+function formatDriftReport(result, before, after) {
+  const lines = [`\u8BBE\u8BA1\u6F02\u79FB\uFF1A${before} \u2192 ${after}`];
+  lines.push(`\u98CE\u683C\uFF1A${result.styleChanged ? "\u5DF2\u66F4\u6362" : "\u672A\u53D8"} \xB7 token\uFF1A${result.tokensChanged ? "\u5DF2\u53D8" : "\u672A\u53D8"} \xB7 \u7EC4\u4EF6\uFF1A${result.componentsChanged ? "\u5DF2\u53D8" : "\u672A\u53D8"}`);
+  if (result.added.length) lines.push(`\u65B0\u589E ${result.added.length} \u9879\uFF1A${result.added.slice(0, 12).join("\u3001")}`);
+  if (result.removed.length) lines.push(`\u79FB\u9664 ${result.removed.length} \u9879\uFF1A${result.removed.slice(0, 12).join("\u3001")}`);
+  if (result.unknown.length) lines.push(`\u8D8A\u754C ${result.unknown.length} \u9879\uFF08\u9875\u9762\u7528\u4E86\u4F46\u672A\u58F0\u660E\uFF09\uFF1A${result.unknown.slice(0, 12).join("\u3001")}`);
+  if (result.unused.length) lines.push(`\u672A\u4F7F\u7528 ${result.unused.length} \u9879`);
+  if (!result.added.length && !result.removed.length && !result.unknown.length && !result.tokensChanged && !result.componentsChanged && !result.styleChanged) {
+    lines.push("\u672A\u68C0\u6D4B\u5230\u6F02\u79FB\u3002");
+  }
+  return lines.join("\n");
+}
+
+// src/audit/visual.ts
+import { existsSync as existsSync11, readFileSync as readFileSync13 } from "node:fs";
+import { join as join19 } from "node:path";
+function defaultBaselineDir(cwd) {
+  return join19(projectDir(cwd), "audit", "baseline");
+}
+function baselineFile(dir, styleId, pageId, device) {
+  return join19(dir, styleId || "free", `${pageId}@${device}@2x.png`);
+}
+async function capturePage(page, canvasUrl, pageId) {
+  const url = new URL(canvasUrl);
+  url.searchParams.set("page", pageId);
+  url.searchParams.set("export", "1");
+  await page.goto(url.toString(), { waitUntil: "domcontentloaded", timeout: 3e4 });
+  await page.waitForSelector(".page-node", { timeout: 15e3 });
+  await page.evaluate(async () => {
+    const doc = globalThis.document;
+    if (doc.fonts?.ready) await doc.fonts.ready;
+    const frames = Array.from(doc.querySelectorAll("iframe"));
+    await Promise.all(
+      frames.map(
+        (f) => new Promise((resolve17) => {
+          if (f.contentDocument?.readyState === "complete") return resolve17();
+          f.addEventListener("load", () => resolve17(), { once: true });
+          setTimeout(resolve17, 5e3);
+        })
+      )
+    );
+  });
+  const clip = await page.evaluate(() => {
+    const doc = globalThis.document;
+    const nodes = Array.from(doc.querySelectorAll(".page-node"));
+    const target = nodes[0];
+    if (!target) return null;
+    const header = target.querySelector(".page-node__header");
+    const rects = [target.getBoundingClientRect(), ...header ? [header.getBoundingClientRect()] : []];
+    const left2 = Math.min(...rects.map((r) => r.left));
+    const top2 = Math.min(...rects.map((r) => r.top));
+    const right2 = Math.max(...rects.map((r) => r.right));
+    const bottom2 = Math.max(...rects.map((r) => r.bottom));
+    return { x: Math.max(0, left2), y: Math.max(0, top2), width: right2 - left2, height: bottom2 - top2 };
+  });
+  const shot = await page.screenshot({ clip: clip ?? void 0 });
+  return Buffer.from(shot);
+}
+var queue = Promise.resolve();
+async function withBrowser(cwd, run) {
+  const exe = resolveBrowser();
+  if (!exe) throw new Error("\u672A\u627E\u5230 Chrome/Edge\uFF0C\u65E0\u6CD5\u622A\u56FE\u3002\u8BF7\u5B89\u88C5 Chrome/Edge\uFF0C\u6216\u7528\u73AF\u5883\u53D8\u91CF DSH_CANVAS_BROWSER \u6307\u5B9A\u8DEF\u5F84\u3002");
+  const { url } = await ensureServer(cwd);
+  const { browser, dispose } = await launchBrowser(exe);
+  const page = await browser.newPage();
+  try {
+    await page.setViewport({ width: 1920, height: 1080, deviceScaleFactor: 2 });
+    return await run(page, url);
+  } finally {
+    await page.close().catch(() => {
+    });
+    await dispose();
+  }
+}
+function runSerial(fn) {
+  const next = queue.then(fn);
+  queue = next.catch(() => {
+  });
+  return next;
+}
+function writeBaselines(cwd, styleId, dir) {
+  return runSerial(async () => {
+    const project = readProject(cwd);
+    const written = [];
+    await withBrowser(cwd, async (page, url) => {
+      for (const node of project.nodes) {
+        const buf = await capturePage(page, url, node.id);
+        const file = baselineFile(dir, styleId, node.id, node.deviceType);
+        writeFileInWorkspace(cwd, file, buf, "\u89C6\u89C9\u57FA\u7EBF");
+        written.push({ pageId: node.id, title: node.title, file, bytes: buf.length });
+      }
+    });
+    return { baselineDir: dir, written, compared: [], missing: [] };
+  });
+}
+function compareWithBaselines(cwd, styleId, dir, options = {}) {
+  return runSerial(async () => {
+    const project = readProject(cwd);
+    const compared = [];
+    const missing = [];
+    const written = [];
+    await withBrowser(cwd, async (page, url) => {
+      for (const node of project.nodes) {
+        const file = baselineFile(dir, styleId, node.id, node.deviceType);
+        const buf = await capturePage(page, url, node.id);
+        if (!existsSync11(file)) {
+          missing.push(`${node.title}\uFF08${node.id}\uFF09`);
+          if (options.updateMissing) {
+            writeFileInWorkspace(cwd, file, buf, "\u89C6\u89C9\u57FA\u7EBF");
+            written.push({ pageId: node.id, title: node.title, file, bytes: buf.length });
+          }
+          continue;
+        }
+        const plainBaseline = join19(file, "..", `${node.id}@${node.deviceType}@2x.plain.png`);
+        const readBaseline = (p) => {
+          assertInsideWorkspace(cwd, p, "\u89C6\u89C9\u57FA\u7EBF");
+          return readFileSync13(p);
+        };
+        if (existsSync11(plainBaseline)) {
+          const a2 = decodePng(readBaseline(plainBaseline));
+          const b2 = decodePng(buf);
+          compared.push({ pageId: node.id, title: node.title, baseline: plainBaseline, diff: diffPng(a2, b2, { threshold: options.threshold }) });
+        } else {
+          const a2 = decodePng(readBaseline(file));
+          const b2 = decodePng(buf);
+          compared.push({ pageId: node.id, title: node.title, baseline: file, diff: diffPng(a2, b2, { threshold: options.threshold }) });
+        }
+      }
+    });
+    return { baselineDir: dir, written, compared, missing };
+  });
+}
+function formatVisualReport(result, withBaseline) {
+  if (withBaseline) {
+    return `\u5DF2\u5199\u5165 ${result.written.length} \u5F20\u57FA\u7EBF\uFF08${result.baselineDir}\uFF09\uFF1A
+${result.written.map((b2) => `  - ${b2.title} \u2192 ${b2.file}`).join("\n")}`;
+  }
+  const lines = [`\u89C6\u89C9\u56DE\u5F52\uFF08\u57FA\u7EBF ${result.baselineDir}\uFF09`];
+  if (result.missing.length) lines.push(`\u7F3A\u5C11\u57FA\u7EBF ${result.missing.length} \u9875\uFF1A${result.missing.join("\u3001")}\uFF08\u53EF\u7528 action=baseline \u751F\u6210\uFF09`);
+  for (const c of result.compared) {
+    lines.push(`- ${c.title}\uFF1A\u504F\u79BB\u5EA6 ${((1 - c.diff.score) * 100).toFixed(2)}%\uFF08score ${c.diff.score}\uFF0C\u53D8\u5316 ${c.diff.changed}/${c.diff.total} \u50CF\u7D20\uFF09`);
+    if (c.diff.bbox) lines.push(`    \u53D8\u5316\u533A\u57DF x=${c.diff.bbox.x} y=${c.diff.bbox.y} ${c.diff.bbox.width}\xD7${c.diff.bbox.height}`);
+  }
+  if (result.compared.length === 0 && result.missing.length === 0) lines.push("\u6CA1\u6709\u53EF\u6BD4\u8F83\u7684\u9875\u9762\u3002");
+  return lines.join("\n");
+}
+
+// src/audit/clean.ts
+var DAY_MS = 864e5;
+var DETAIL_LIMIT = 5;
+var SCOPE_LABELS = {
+  review: "review",
+  snapshot: "\u5FEB\u7167",
+  contract: "\u5951\u7EA6\u4EA7\u7269",
+  baseline: "\u89C6\u89C9\u57FA\u7EBF"
+};
+function contractAuditDir(cwd) {
+  return join20(cwd, PROJECT_DIR_NAME, "exports", "audit");
+}
+var REVIEW_RUN_NAME = /^(?<group>.+)-(?<ts>\d{13})-(?<rand>[0-9a-f]{12})$/;
+function relPosix(cwd, abs) {
+  return relative4(cwd, abs).split("\\").join("/");
+}
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024;
+    unit += 1;
+  }
+  return unit === 0 ? `${Math.round(value)} B` : `${value.toFixed(1)} ${units[unit]}`;
+}
+function sumBytes(items) {
+  return items.reduce((total, item) => total + item.bytes, 0);
+}
+function treeBytes(rootAbs) {
+  let bytes = 0;
+  const stack = [rootAbs];
+  while (stack.length > 0) {
+    const current = stack.pop();
+    let entries;
+    try {
+      entries = readdirSync6(current, { withFileTypes: true });
+    } catch {
+      continue;
+    }
+    for (const entry of entries) {
+      const abs = join20(current, entry.name);
+      if (entry.isSymbolicLink()) continue;
+      if (entry.isDirectory()) {
+        stack.push(abs);
+      } else if (entry.isFile()) {
+        try {
+          bytes += lstatSync5(abs).size;
+        } catch {
+        }
+      }
+    }
+  }
+  return bytes;
+}
+function statOrNull(abs) {
+  try {
+    return lstatSync5(abs);
+  } catch {
+    return null;
+  }
+}
+function validateOptions(options) {
+  const scope = options.scope;
+  const scopes = ["all", "review", "snapshot", "contract", "baseline"];
+  if (scope !== void 0 && !scopes.includes(scope)) {
+    throw new InvalidInputError("scope \u5FC5\u987B\u662F all / review / snapshot / contract / baseline\u3002");
+  }
+  if (options.maxAgeDays !== void 0 && !(Number.isFinite(options.maxAgeDays) && options.maxAgeDays > 0)) {
+    throw new InvalidInputError("max_age_days \u5FC5\u987B\u5927\u4E8E 0\u3002");
+  }
+  if (options.maxTotalMb !== void 0 && !(Number.isFinite(options.maxTotalMb) && options.maxTotalMb > 0)) {
+    throw new InvalidInputError("max_total_mb \u5FC5\u987B\u5927\u4E8E 0\u3002");
+  }
+  if (options.keepLatest !== void 0) {
+    if (!Number.isInteger(options.keepLatest) || options.keepLatest < 0) {
+      throw new InvalidInputError("keep_latest \u5FC5\u987B\u662F\u4E0D\u5C0F\u4E8E 0 \u7684\u6574\u6570\u3002");
+    }
+    if ((scope ?? "all") !== "all" && scope !== "review") {
+      throw new InvalidInputError("keep_latest \u53EA\u9002\u7528\u4E8E review \u4EA7\u7269\uFF08\u53EF\u4F20 scope=all \u6216 review\uFF09\u3002");
+    }
+  }
+  if (options.baselineDir !== void 0 && options.baselineDir.length === 0) {
+    throw new InvalidInputError("baseline_dir \u5FC5\u987B\u662F\u975E\u7A7A\u8DEF\u5F84\u3002");
+  }
+}
+function rootsFor(cwd, options) {
+  const scope = options.scope ?? "all";
+  const include = (candidate) => scope === "all" ? candidate !== "baseline" : scope === candidate;
+  const roots = [];
+  if (include("review")) roots.push({ scope: "review", dir: defaultReviewDir(cwd) });
+  if (include("snapshot")) roots.push({ scope: "snapshot", dir: snapshotDir(cwd) });
+  if (include("contract")) roots.push({ scope: "contract", dir: contractAuditDir(cwd) });
+  if (include("baseline")) {
+    roots.push({ scope: "baseline", dir: resolve11(options.baselineDir ?? defaultBaselineDir(cwd)) });
+  }
+  return roots;
+}
+function scanRoot(cwd, scope, dir, skipped) {
+  assertInsideWorkspace(cwd, dir, "\u5BA1\u8BA1\u4EA7\u7269\u76EE\u5F55");
+  let entries;
+  try {
+    entries = readdirSync6(dir, { withFileTypes: true });
+  } catch {
+    skipped.push({ path: relPosix(cwd, dir), reason: "\u4E0D\u662F\u76EE\u5F55\u6216\u4E0D\u53EF\u8BFB\uFF08\u5DF2\u8DF3\u8FC7\uFF09" });
+    return [];
+  }
+  const items = [];
+  for (const entry of entries) {
+    if (scope === "snapshot" && entry.name !== "snapshot.json") continue;
+    const abs = join20(dir, entry.name);
+    if (entry.isSymbolicLink()) {
+      skipped.push({ path: relPosix(cwd, abs), reason: "\u7B26\u53F7\u94FE\u63A5\uFF08\u5DF2\u8DF3\u8FC7\uFF09" });
+      continue;
+    }
+    if (!entry.isDirectory() && !entry.isFile()) {
+      skipped.push({ path: relPosix(cwd, abs), reason: "\u975E\u666E\u901A\u6587\u4EF6/\u76EE\u5F55\uFF08\u5DF2\u8DF3\u8FC7\uFF09" });
+      continue;
+    }
+    const info = statOrNull(abs);
+    if (!info) {
+      skipped.push({ path: relPosix(cwd, abs), reason: "\u626B\u63CF\u65F6\u5DF2\u6D88\u5931\uFF08\u5DF2\u8DF3\u8FC7\uFF09" });
+      continue;
+    }
+    const item = {
+      scope,
+      kind: entry.isDirectory() ? "dir" : "file",
+      path: relPosix(cwd, abs),
+      bytes: entry.isDirectory() ? treeBytes(abs) : info.size,
+      mtimeMs: info.mtimeMs,
+      selected: false
+    };
+    if (scope === "review" && entry.isDirectory()) {
+      const match = REVIEW_RUN_NAME.exec(entry.name);
+      if (match?.groups) {
+        item.group = match.groups.group;
+        item.ts = Number(match.groups.ts);
+      }
+    }
+    items.push(item);
+  }
+  return items;
+}
+function selectArtifacts(items, options) {
+  const hasCriterion = options.keepLatest !== void 0 || options.maxAgeDays !== void 0 || options.maxTotalMb !== void 0;
+  if (!hasCriterion) {
+    for (const item of items) item.selected = true;
+    return;
+  }
+  if (options.keepLatest !== void 0) {
+    const groups = /* @__PURE__ */ new Map();
+    for (const item of items) {
+      if (item.scope !== "review" || item.group === void 0) continue;
+      const list = groups.get(item.group) ?? [];
+      list.push(item);
+      groups.set(item.group, list);
+    }
+    for (const list of groups.values()) {
+      list.sort((a2, b2) => (b2.ts ?? b2.mtimeMs) - (a2.ts ?? a2.mtimeMs) || (a2.path < b2.path ? -1 : 1));
+      list.forEach((item, index) => {
+        if (index >= options.keepLatest) item.selected = true;
+      });
+    }
+  }
+  if (options.maxAgeDays !== void 0) {
+    const cutoff = Date.now() - options.maxAgeDays * DAY_MS;
+    for (const item of items) {
+      if (item.mtimeMs < cutoff) item.selected = true;
+    }
+  }
+  if (options.maxTotalMb !== void 0) {
+    const budget = options.maxTotalMb * 1024 * 1024;
+    let keptBytes = sumBytes(items.filter((item) => !item.selected));
+    const oldestFirst = items.filter((item) => !item.selected).sort((a2, b2) => a2.mtimeMs - b2.mtimeMs || (a2.path < b2.path ? -1 : 1));
+    for (const item of oldestFirst) {
+      if (keptBytes <= budget) break;
+      item.selected = true;
+      keptBytes -= item.bytes;
+    }
+  }
+}
+function failureReason(error) {
+  const err = error instanceof Error ? error : new Error(String(error));
+  const code = typeof err.code === "string" ? err.code : "ERROR";
+  return `${code}\uFF1A${redactErrorPaths(err.message).slice(0, 160)}`;
+}
+function deleteSelected(cwd, rootReal, selected, report) {
+  const workspaceReal = realpathSync2(cwd);
+  for (const item of selected) {
+    const abs = resolve11(cwd, item.path);
+    try {
+      const real = realpathSync2(abs);
+      if (!isPathInside(rootReal, real) || !isPathInside(workspaceReal, real)) {
+        report.failures.push({ path: item.path, reason: "\u771F\u5B9E\u8DEF\u5F84\u8D8A\u51FA\u5BA1\u8BA1\u76EE\u5F55\uFF0C\u5DF2\u62D2\u7EDD\u5220\u9664" });
+        continue;
+      }
+      rmSync5(abs, { recursive: item.kind === "dir", force: false, maxRetries: 2 });
+      report.deleted += 1;
+      report.freedBytes += item.bytes;
+    } catch (error) {
+      if (error.code === "ENOENT") {
+        report.deleted += 1;
+        continue;
+      }
+      report.failures.push({ path: item.path, reason: failureReason(error) });
+    }
+  }
+}
+function cleanAuditArtifacts(cwd, options = {}) {
+  validateOptions(options);
+  const scope = options.scope ?? "all";
+  const dryRun = options.dryRun !== false;
+  const report = { dryRun, scope, roots: [], items: [], skipped: [], deleted: 0, freedBytes: 0, failures: [] };
+  const roots = rootsFor(cwd, options);
+  for (const root of roots) {
+    if (root.scope === "baseline") assertInsideWorkspace(cwd, root.dir, "\u57FA\u7EBF\u76EE\u5F55");
+  }
+  for (const root of roots) {
+    const exists = existsSync12(root.dir);
+    report.roots.push({ scope: root.scope, dir: relPosix(cwd, root.dir), exists });
+    if (!exists) continue;
+    report.items.push(...scanRoot(cwd, root.scope, root.dir, report.skipped));
+  }
+  selectArtifacts(report.items, options);
+  if (dryRun) return report;
+  for (const root of roots) {
+    const selected = report.items.filter((item) => item.scope === root.scope && item.selected);
+    if (selected.length === 0) continue;
+    let rootReal;
+    try {
+      assertInsideWorkspace(cwd, root.dir, "\u5BA1\u8BA1\u4EA7\u7269\u76EE\u5F55");
+      rootReal = realpathSync2(root.dir);
+    } catch (error) {
+      for (const item of selected) report.failures.push({ path: item.path, reason: failureReason(error) });
+      continue;
+    }
+    deleteSelected(cwd, rootReal, selected, report);
+  }
+  return report;
+}
+function formatCleanReport(report) {
+  const selected = report.items.filter((item) => item.selected);
+  const kept = report.items.filter((item) => !item.selected);
+  const keptBytes = sumBytes(kept);
+  const baselineHint = report.scope === "all" ? "\u89C6\u89C9\u57FA\u7EBF\u4E0D\u5728\u9ED8\u8BA4\u8303\u56F4\uFF1B\u5982\u9700\u6E05\u7406\u4F20 scope=baseline\u3002" : "";
+  if (report.items.length === 0) {
+    const where = report.roots.map((root) => `${root.dir}\uFF08${root.exists ? root.scope === "snapshot" ? "\u65E0 snapshot.json" : "\u7A7A" : "\u4E0D\u5B58\u5728"}\uFF09`).join("\u3001");
+    const lines2 = [`\u6CA1\u6709\u53EF\u6E05\u7406\u7684\u5BA1\u8BA1\u4EA7\u7269\uFF1A${where}\u3002`];
+    if (baselineHint) lines2.push(baselineHint);
+    return lines2.join("\n");
+  }
+  const lines = [report.dryRun ? "\u5BA1\u8BA1\u4EA7\u7269\u6E05\u7406\uFF08\u9884\u89C8\uFF0C\u672A\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\uFF09" : "\u5BA1\u8BA1\u4EA7\u7269\u6E05\u7406\uFF08\u5DF2\u6267\u884C\uFF09"];
+  const scanned = report.roots.map((root) => {
+    const list = report.items.filter((item) => item.scope === root.scope);
+    return `${SCOPE_LABELS[root.scope]} ${root.exists ? `${list.length} \u9879 / ${formatBytes(sumBytes(list))}` : "\u4E0D\u5B58\u5728"}`;
+  }).join("\uFF1B");
+  lines.push(`  \u626B\u63CF\uFF1A${scanned}`);
+  if (report.dryRun) {
+    lines.push(`  \u5C06\u5220\u9664 ${selected.length} \u9879 / ${formatBytes(sumBytes(selected))}\uFF1B\u4FDD\u7559 ${kept.length} \u9879 / ${formatBytes(keptBytes)}`);
+  } else {
+    lines.push(`  \u5DF2\u5220\u9664 ${report.deleted} \u9879\uFF0C\u91CA\u653E ${formatBytes(report.freedBytes)}\uFF1B\u4FDD\u7559 ${kept.length} \u9879 / ${formatBytes(keptBytes)}`);
+  }
+  if (selected.length > 0) {
+    lines.push(`  ${report.dryRun ? "\u5C06\u5220\u9664" : "\u672C\u6B21\u6E05\u7406"}\u7684\u6700\u5927 ${Math.min(selected.length, DETAIL_LIMIT)} \u9879\uFF1A`);
+    const detail = [...selected].sort((a2, b2) => b2.bytes - a2.bytes).slice(0, DETAIL_LIMIT);
+    for (const item of detail) lines.push(`    ${item.path}  ${formatBytes(item.bytes)}`);
+  } else {
+    lines.push("  \u6309\u5F53\u524D\u6761\u4EF6\u6CA1\u6709\u9700\u8981\u6E05\u7406\u7684\u6761\u76EE\uFF1B\u53EF\u653E\u5BBD keep_latest / max_age_days\uFF0C\u6216\u63D0\u9AD8 max_total_mb\u3002");
+  }
+  if (report.skipped.length > 0) {
+    const detail = report.skipped.slice(0, 3).map((entry) => `${entry.path}\uFF08${entry.reason}\uFF09`);
+    lines.push(`  \u8DF3\u8FC7 ${report.skipped.length} \u9879\uFF1A${detail.join("\u3001")}${report.skipped.length > 3 ? " \u7B49" : ""}`);
+  }
+  if (report.failures.length > 0) {
+    const detail = report.failures.slice(0, DETAIL_LIMIT).map((entry) => `${entry.path}\uFF08${entry.reason}\uFF09`);
+    lines.push(`  \u5931\u8D25 ${report.failures.length} \u9879\uFF1A${detail.join("\u3001")}${report.failures.length > DETAIL_LIMIT ? " \u7B49" : ""}`);
+  }
+  if (report.dryRun && selected.length > 0) {
+    lines.push("  \u786E\u8BA4\u540E\u4F20 dry_run=false \u6267\u884C\uFF1B\u53EF\u5148\u7528 keep_latest / max_age_days / max_total_mb \u6536\u7A84\u8303\u56F4\u3002");
+  }
+  if (baselineHint) lines.push(baselineHint);
+  return lines.join("\n");
+}
+
 // src/brand.ts
-import { existsSync as existsSync12, mkdirSync as mkdirSync5 } from "node:fs";
-import { dirname as dirname6, join as join20, resolve as resolve11 } from "node:path";
+import { existsSync as existsSync13, mkdirSync as mkdirSync5 } from "node:fs";
+import { dirname as dirname6, join as join21, resolve as resolve12 } from "node:path";
 function memoryDir(cwd) {
-  return join20(projectDir(cwd), "memory");
+  return join21(projectDir(cwd), "memory");
 }
 function memoryFile(cwd) {
-  return join20(memoryDir(cwd), "brand.json");
+  return join21(memoryDir(cwd), "brand.json");
 }
 var EMPTY3 = { schemaVersion: 1, updatedAt: null, styles: {} };
 function emptyStyleMemory() {
@@ -68186,7 +68480,7 @@ function emptyStyleMemory() {
 }
 function readMemory(cwd, tx) {
   const file = memoryFile(cwd);
-  if (!tx && !existsSync12(file)) return { ...EMPTY3, styles: {} };
+  if (!tx && !existsSync13(file)) return { ...EMPTY3, styles: {} };
   try {
     const parsed = JSON.parse(tx ? tx.readFile(file) ?? "{}" : readTextInWorkspace(cwd, file, "\u54C1\u724C\u8BB0\u5FC6"));
     if (parsed.schemaVersion !== 1 || typeof parsed.styles !== "object" || parsed.styles === null) {
@@ -68266,9 +68560,9 @@ function memorySummary(cwd, styleId) {
 function buildBrandPack(cwd, styleId, builtinDir) {
   void builtinDir;
   const dir = customStyleDir(cwd, styleId);
-  const tokensFile = join20(dir, "tokens.json");
-  const metaFile = join20(dir, "meta.json");
-  if (!existsSync12(tokensFile) || !existsSync12(metaFile)) {
+  const tokensFile = join21(dir, "tokens.json");
+  const metaFile = join21(dir, "meta.json");
+  if (!existsSync13(tokensFile) || !existsSync13(metaFile)) {
     throw new Error(`\u300C${styleId}\u300D\u4E0D\u662F\u81EA\u5B9A\u4E49\u8BBE\u8BA1\u7CFB\u7EDF\uFF08\u5185\u7F6E\u98CE\u683C\u4E0D\u80FD\u5BFC\u51FA\u4E3A\u54C1\u724C\u5305\uFF09\u3002`);
   }
   const tokens = JSON.parse(readTextInWorkspace(cwd, tokensFile, "\u81EA\u5B9A\u4E49\u98CE\u683C tokens"));
@@ -68312,15 +68606,15 @@ function exportBrandPack(cwd, pack, file) {
     checksum: pack.checksum
   };
   const data = JSON.stringify(ordered, null, 2).replace(/\r\n/g, "\n") + "\n";
-  mkdirSync5(dirname6(resolve11(file)), { recursive: true });
+  mkdirSync5(dirname6(resolve12(file)), { recursive: true });
   if (file.startsWith(projectDir(cwd))) writeFileInWorkspace(cwd, file, data, "\u54C1\u724C\u5305");
   else writeFileAtomic(cwd, file, data);
 }
 function importBrandPack(cwd, pack, tx) {
   if (!tx) return withProjectTransaction(cwd, (transaction) => importBrandPack(cwd, pack, transaction));
-  const dir = join20(libraryDir(cwd), pack.id);
+  const dir = join21(libraryDir(cwd), pack.id);
   const write2 = (name, value) => {
-    tx.stageFile(join20(dir, name), JSON.stringify(value, null, 2).replace(/\r\n/g, "\n") + "\n");
+    tx.stageFile(join21(dir, name), JSON.stringify(value, null, 2).replace(/\r\n/g, "\n") + "\n");
   };
   write2("tokens.json", pack.tokens);
   write2("meta.json", pack.meta);
@@ -68355,7 +68649,7 @@ function positiveOr(value, fallback2) {
 }
 
 // src/extract.ts
-import { existsSync as existsSync13, readFileSync as readFileSync14 } from "node:fs";
+import { existsSync as existsSync14, readFileSync as readFileSync14 } from "node:fs";
 var NEUTRAL_KEYS = ["0", "50", "100", "200", "300", "500", "700", "900"];
 var BRAND_KEYS = ["100", "300", "500", "600", "700"];
 var STATUS_KEYS = ["50", "500"];
@@ -68529,7 +68823,7 @@ async function gather(input2, warnings) {
     if (/<[a-z!/]/i.test(input2.source)) htmlText = input2.source;
     else cssText = input2.source;
   } else if (input2.file) {
-    if (!existsSync13(input2.file)) throw new Error(`\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${input2.file}`);
+    if (!existsSync14(input2.file)) throw new Error(`\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${input2.file}`);
     const text3 = input2.cwd ? readTextInWorkspace(input2.cwd, input2.file, "\u6765\u6E90\u6587\u4EF6") : readFileSync14(input2.file, "utf8");
     if (/\.css$/i.test(input2.file) || !/<[a-z!/]/i.test(text3)) cssText = text3;
     else htmlText = text3;
@@ -69341,7 +69635,7 @@ function writeUrlHint(cwd, url) {
     const publicUrl = new URL(url);
     publicUrl.pathname = "/";
     publicUrl.hash = "";
-    writeFileInWorkspace(cwd, join21(cwd, PROJECT_DIR_NAME, "url.txt"), publicUrl.toString() + "\n", "\u753B\u5E03\u5730\u5740\u6587\u4EF6");
+    writeFileInWorkspace(cwd, join22(cwd, PROJECT_DIR_NAME, "url.txt"), publicUrl.toString() + "\n", "\u753B\u5E03\u5730\u5740\u6587\u4EF6");
   } catch {
   }
 }
@@ -69362,7 +69656,7 @@ async function canvasUpsertPage(call) {
   const htmlPath = str(args.html_path);
   let html;
   if (htmlPath) {
-    if (!existsSync14(htmlPath)) {
+    if (!existsSync15(htmlPath)) {
       return { content: "\u8BFB\u53D6\u5931\u8D25\uFF1A\u539F\u578B\u6587\u4EF6\u4E0D\u5B58\u5728\uFF0C\u8BF7\u6838\u5BF9 html_path \u540E\u91CD\u8BD5\u3002", isError: true };
     }
     try {
@@ -69460,7 +69754,7 @@ ${skipped.slice(0, 8).map((s) => `  - ${redactErrorPaths(s.ref)}\uFF08${redactEr
   return {
     content: `${existing ? "\u5DF2\u66F4\u65B0" : "\u5DF2\u6DFB\u52A0"}\u9875\u9762\u8282\u70B9\u300C${node.title}\u300D\uFF08id=${id}\uFF09\u3002
 \u4F4D\u7F6E\uFF1Ax=${node.x}, y=${node.y}\uFF1B\u5C3A\u5BF8\uFF1A${node.width}\xD7${node.height}\uFF08${deviceType}\uFF09
-` + (pageHtml !== void 0 ? `\u539F\u578B\u6587\u4EF6\uFF1A${join21(call.cwd, rel)}
+` + (pageHtml !== void 0 ? `\u539F\u578B\u6587\u4EF6\uFF1A${join22(call.cwd, rel)}
 ` : `\u539F\u578B HTML \u672A\u6539\u52A8\uFF08\u4EC5\u66F4\u65B0\u4E86\u8282\u70B9\u4FE1\u606F\uFF09\u3002
 `) + `\u753B\u5E03 URL\uFF1A${url}
 \u9879\u76EE\uFF1A${projectHint(call.cwd)}` + styleLine + missingLine + assetNote + textNote + navNote + (navWarnings.length ? `
@@ -69831,16 +70125,16 @@ async function canvasCodegen(call) {
   }
   const writeFiles = call.args.write_files === true || typeof call.args.out_dir === "string";
   if (writeFiles) {
-    const raw = str(call.args.out_dir) ?? join21(PROJECT_DIR_NAME, "exports", `${target}`);
-    const base = isAbsolute4(raw) ? raw : join21(call.cwd, raw);
+    const raw = str(call.args.out_dir) ?? join22(PROJECT_DIR_NAME, "exports", `${target}`);
+    const base = isAbsolute4(raw) ? raw : join22(call.cwd, raw);
     for (const file of files) {
-      const abs = join21(base, file.name);
+      const abs = join22(base, file.name);
       mkdirSync6(dirname7(abs), { recursive: true });
       writeFileAtomic(call.cwd, abs, file.content);
     }
     return {
       content: `\u5DF2\u751F\u6210 ${files.length} \u4E2A\u6587\u4EF6\uFF08${label}\uFF0Ctarget=${target}${call.args.stack ? `\uFF0Cstack=${call.args.stack}` : ""}\uFF09\uFF1A
-` + files.map((f) => `  - ${join21(base, f.name)}`).join("\n") + `
+` + files.map((f) => `  - ${join22(base, f.name)}`).join("\n") + `
 
 ${codegenCaveat(target)}`
     };
@@ -70064,7 +70358,7 @@ ${memory}` : ""}
       const id = str(call.args.id);
       if (!id) return { content: "extract \u9700\u8981 id\uFF08\u65B0\u5EFA\u7684\u98CE\u683C id\uFF1A\u5B57\u6BCD\u6570\u5B57/_/-\uFF0C1\u201364 \u4F4D\uFF09\u3002", isError: true };
       const rawPath = str(call.args.path);
-      const filePath = rawPath === void 0 ? void 0 : isAbsolute4(rawPath) ? rawPath : resolve12(call.cwd, rawPath);
+      const filePath = rawPath === void 0 ? void 0 : isAbsolute4(rawPath) ? rawPath : resolve13(call.cwd, rawPath);
       const url = str(call.args.url);
       const source2 = str(call.args.source);
       if (!source2 && !filePath && !url) {
@@ -70257,8 +70551,8 @@ ${lockLine}${warnLine}
         return { content: reportError(err), isError: true };
       }
       const rawOut = str(call.args.out_dir);
-      const dir = rawOut ? isAbsolute4(rawOut) ? rawOut : join21(call.cwd, rawOut) : join21(call.cwd, PROJECT_DIR_NAME, "exports");
-      const file = join21(dir, `${id}.json`);
+      const dir = rawOut ? isAbsolute4(rawOut) ? rawOut : join22(call.cwd, rawOut) : join22(call.cwd, PROJECT_DIR_NAME, "exports");
+      const file = join22(dir, `${id}.json`);
       try {
         exportBrandPack(call.cwd, pack, file);
       } catch (err) {
@@ -70274,8 +70568,8 @@ checksum\uFF1A${pack.checksum.slice(0, 16)}\u2026\uFF08\u5BFC\u5165\u65F6\u4F1A\
     if (action === "import_pack") {
       const rawPath = str(call.args.pack_path);
       if (!rawPath) return { content: "import_pack \u9700\u8981 pack_path\uFF08\u54C1\u724C\u5305 JSON \u7684\u8DEF\u5F84\uFF09\u3002", isError: true };
-      const file = isAbsolute4(rawPath) ? rawPath : join21(call.cwd, rawPath);
-      if (!existsSync14(file)) return { content: "\u54C1\u724C\u5305\u4E0D\u5B58\u5728\uFF0C\u8BF7\u6838\u5BF9 pack_path \u540E\u91CD\u8BD5\u3002", isError: true };
+      const file = isAbsolute4(rawPath) ? rawPath : join22(call.cwd, rawPath);
+      if (!existsSync15(file)) return { content: "\u54C1\u724C\u5305\u4E0D\u5B58\u5728\uFF0C\u8BF7\u6838\u5BF9 pack_path \u540E\u91CD\u8BD5\u3002", isError: true };
       let raw;
       try {
         raw = readTextInWorkspace(call.cwd, file, "\u54C1\u724C\u5305");
@@ -70357,6 +70651,17 @@ function auditPages(call) {
 async function canvasAudit(call) {
   const action = str(call.args.action) ?? "contract";
   try {
+    if (action === "clean") {
+      const report = cleanAuditArtifacts(call.cwd, {
+        scope: str(call.args.scope),
+        dryRun: call.args.dry_run !== false,
+        maxAgeDays: num(call.args.max_age_days),
+        keepLatest: num(call.args.keep_latest),
+        maxTotalMb: num(call.args.max_total_mb),
+        baselineDir: str(call.args.baseline_dir)
+      });
+      return { content: formatCleanReport(report) };
+    }
     if (action === "review") {
       const pageId = str(call.args.page_id);
       if (!pageId) return { content: "review \u9700\u8981 page_id\uFF1B\u9010\u9875\u751F\u6210\u684C\u9762\u3001\u5E73\u677F\u548C\u624B\u673A\u622A\u56FE\u4E0E\u5BA2\u89C2\u62A5\u544A\u3002", isError: true };
@@ -70375,13 +70680,13 @@ async function canvasAudit(call) {
       const outDir = str(call.args.out_dir);
       let writeLine = "";
       if (call.args.write_files === true || outDir) {
-        const base = outDir ? isAbsolute4(outDir) ? outDir : join21(call.cwd, outDir) : join21(call.cwd, PROJECT_DIR_NAME, "exports", "audit");
+        const base = outDir ? isAbsolute4(outDir) ? outDir : join22(call.cwd, outDir) : contractAuditDir(call.cwd);
         mkdirSync6(base, { recursive: true });
         const written = [];
         for (const { page, result } of results) {
-          const htmlPath = join21(base, `${page.id}.html`);
+          const htmlPath = join22(base, `${page.id}.html`);
           writeFileAtomic(call.cwd, htmlPath, page.html);
-          const testPath = join21(base, `${page.id}.audit.test.mjs`);
+          const testPath = join22(base, `${page.id}.audit.test.mjs`);
           writeFileAtomic(call.cwd, testPath, result.testFile);
           written.push(testPath);
         }
@@ -70407,8 +70712,8 @@ async function canvasAudit(call) {
         componentsCss: style.componentsCss,
         icons: style.manifest.iconNames
       });
-      const dir = str(call.args.out_dir) ? isAbsolute4(str(call.args.out_dir)) ? str(call.args.out_dir) : join21(call.cwd, str(call.args.out_dir)) : snapshotDir(call.cwd);
-      const file = join21(dir, "snapshot.json");
+      const dir = str(call.args.out_dir) ? isAbsolute4(str(call.args.out_dir)) ? str(call.args.out_dir) : join22(call.cwd, str(call.args.out_dir)) : snapshotDir(call.cwd);
+      const file = join22(dir, "snapshot.json");
       const before = readSnapshot(call.cwd, file);
       writeSnapshot(call.cwd, file, snapshot);
       if (!before) {
@@ -70456,7 +70761,7 @@ async function canvasAudit(call) {
     if (action === "baseline" || action === "visual") {
       const { styleId } = resolveAuditStyle(call);
       const rawDir = str(call.args.baseline_dir);
-      const dir = rawDir ? isAbsolute4(rawDir) ? rawDir : join21(call.cwd, rawDir) : defaultBaselineDir(call.cwd);
+      const dir = rawDir ? isAbsolute4(rawDir) ? rawDir : join22(call.cwd, rawDir) : defaultBaselineDir(call.cwd);
       const threshold = num(call.args.threshold);
       if (action === "baseline") {
         const result2 = await writeBaselines(call.cwd, styleId ?? "free", dir);
@@ -70465,7 +70770,7 @@ async function canvasAudit(call) {
       const result = await compareWithBaselines(call.cwd, styleId ?? "free", dir, { threshold, updateMissing: call.args.update_missing === true });
       return { content: formatVisualReport(result, false) };
     }
-    return { content: `\u672A\u77E5\u7684 action\uFF1A${action}\u3002\u53EF\u9009\uFF1Acontract / a11y / visual / baseline / drift / review\u3002`, isError: true };
+    return { content: `\u672A\u77E5\u7684 action\uFF1A${action}\u3002\u53EF\u9009\uFF1Acontract / a11y / visual / baseline / drift / review / clean\u3002`, isError: true };
   } catch (err) {
     return { content: reportError(err), isError: true };
   }
@@ -70801,25 +71106,47 @@ var tools = [
   {
     definition: {
       name: "dsh_canvas_audit",
-      description: "\u8BBE\u8BA1 CI \u5BA1\u8BA1\uFF1A\u8BBE\u8BA1\u5951\u7EA6\u3001\u53EF\u8BBF\u95EE\u6027\u3001\u89C6\u89C9\u56DE\u5F52\u3001\u8BBE\u8BA1\u6F02\u79FB\uFF1Breview \u5BF9\u6307\u5B9A\u9875\u9762\u751F\u6210\u684C\u9762/\u5E73\u677F/\u624B\u673A\u622A\u56FE\u4E0E\u5BA2\u89C2\u62A5\u544A\uFF0C\u5BA1\u7F8E\u5224\u65AD\u9700\u8981\u771F\u5B9E\u8BFB\u56FE\u548C\u7528\u6237\u8BC4\u5BA1",
+      description: "\u8BBE\u8BA1 CI \u5BA1\u8BA1\uFF1A\u8BBE\u8BA1\u5951\u7EA6\u3001\u53EF\u8BBF\u95EE\u6027\u3001\u89C6\u89C9\u56DE\u5F52\u3001\u8BBE\u8BA1\u6F02\u79FB\uFF1Breview \u5BF9\u6307\u5B9A\u9875\u9762\u751F\u6210\u684C\u9762/\u5E73\u677F/\u624B\u673A\u622A\u56FE\u4E0E\u5BA2\u89C2\u62A5\u544A\uFF0C\u5BA1\u7F8E\u5224\u65AD\u9700\u8981\u771F\u5B9E\u8BFB\u56FE\u548C\u7528\u6237\u8BC4\u5BA1\uFF1Bclean \u6E05\u7406\u5BA1\u8BA1\u4EA7\u7269\uFF08\u9ED8\u8BA4\u53EA\u9884\u89C8\uFF09",
       input_schema: {
         type: "object",
         properties: {
           action: {
             type: "string",
-            enum: ["contract", "a11y", "visual", "baseline", "drift", "review"],
-            description: "contract=\u6E90\u7801\u7EA7\u8BBE\u8BA1\u5951\u7EA6\uFF08\u786E\u5B9A\u6027\uFF0C\u65E0\u9700\u6D4F\u89C8\u5668\uFF09\uFF1Ba11y=\u6E32\u67D3\u540E\u53EF\u8BBF\u95EE\u6027\u5BA1\u8BA1\uFF08\u9700\u8981 Chrome/Edge\uFF09\uFF1Bbaseline=\u5199\u5165\u89C6\u89C9\u57FA\u7EBF\uFF08\u8986\u76D6\u5F0F\uFF09\uFF1Bvisual=\u4E0E\u57FA\u7EBF\u9010\u50CF\u7D20\u6BD4\u8F83\uFF1Bdrift=\u4E0E\u4E0A\u6B21\u8BBE\u8BA1\u5FEB\u7167\u6BD4\u8F83\uFF1Breview=\u6307\u5B9A page_id \u7684\u591A\u5C3A\u5BF8\u622A\u56FE\u4E0E\u5BA2\u89C2\u62A5\u544A\uFF0C\u4E0D\u81EA\u52A8\u8BC4\u5BA1\u5BA1\u7F8E"
+            enum: ["contract", "a11y", "visual", "baseline", "drift", "review", "clean"],
+            description: "contract=\u6E90\u7801\u7EA7\u8BBE\u8BA1\u5951\u7EA6\uFF08\u786E\u5B9A\u6027\uFF0C\u65E0\u9700\u6D4F\u89C8\u5668\uFF09\uFF1Ba11y=\u6E32\u67D3\u540E\u53EF\u8BBF\u95EE\u6027\u5BA1\u8BA1\uFF08\u9700\u8981 Chrome/Edge\uFF09\uFF1Bbaseline=\u5199\u5165\u89C6\u89C9\u57FA\u7EBF\uFF08\u8986\u76D6\u5F0F\uFF09\uFF1Bvisual=\u4E0E\u57FA\u7EBF\u9010\u50CF\u7D20\u6BD4\u8F83\uFF1Bdrift=\u4E0E\u4E0A\u6B21\u8BBE\u8BA1\u5FEB\u7167\u6BD4\u8F83\uFF1Breview=\u6307\u5B9A page_id \u7684\u591A\u5C3A\u5BF8\u622A\u56FE\u4E0E\u5BA2\u89C2\u62A5\u544A\uFF0C\u4E0D\u81EA\u52A8\u8BC4\u5BA1\u5BA1\u7F8E\uFF1Bclean=\u6E05\u7406\u5BA1\u8BA1\u4EA7\u7269\uFF08review \u622A\u56FE / drift \u5FEB\u7167 / exports/audit \u5951\u7EA6\u4EA7\u7269\uFF1B\u9ED8\u8BA4 dry_run \u9884\u89C8\uFF0C\u89C6\u89C9\u57FA\u7EBF\u9700\u663E\u5F0F scope=baseline\uFF09"
           },
           page_id: { type: "string", description: "\u53EA\u5BA1\u8BA1\u6307\u5B9A\u9875\u9762\uFF1B\u7701\u7565\u5219\u5BA1\u8BA1\u5168\u90E8\u9875\u9762" },
           style_id: { type: "string", description: "\u8986\u76D6\u5F53\u524D\u9501\u5B9A\u7684\u98CE\u683C\uFF1Bfree \u8868\u793A\u4E0D\u505A\u98CE\u683C\u76F8\u5173\u68C0\u67E5" },
           write_files: { type: "boolean", description: "contract\uFF1A\u628A\u53EF\u72EC\u7ACB\u8FD0\u884C\u7684 *.audit.test.mjs \u843D\u5230 out_dir\uFF08\u9ED8\u8BA4 false\uFF09" },
           out_dir: {
             type: "string",
-            description: "contract\uFF1A\u6D4B\u8BD5\u6587\u4EF6\u843D\u76D8\u76EE\u5F55\uFF1Bdrift\uFF1A\u5FEB\u7167\u76EE\u5F55\uFF1Breview\uFF1A\u622A\u56FE\u4E0E\u62A5\u544A\u76EE\u5F55\uFF0C\u5FC5\u987B\u5728\u5DE5\u4F5C\u533A\u5185\uFF08\u9ED8\u8BA4 .dsh-canvas/audit/review\uFF09"
+            description: "contract\uFF1A\u6D4B\u8BD5\u6587\u4EF6\u843D\u76D8\u76EE\u5F55\uFF1Bdrift\uFF1A\u5FEB\u7167\u76EE\u5F55\uFF1Breview\uFF1A\u622A\u56FE\u4E0E\u62A5\u544A\u76EE\u5F55\uFF0C\u5FC5\u987B\u5728\u5DE5\u4F5C\u533A\u5185\uFF08\u9ED8\u8BA4 .dsh-canvas/audit/review\uFF09\uFF1Bclean \u4E0D\u4F7F\u7528\uFF08\u53EA\u6E05\u9ED8\u8BA4\u843D\u70B9\uFF09"
           },
           baseline_dir: {
             type: "string",
-            description: "visual/baseline\uFF1A\u57FA\u7EBF\u76EE\u5F55\uFF08\u9ED8\u8BA4 .dsh-canvas/audit/baseline\uFF0C\u88AB gitignore\uFF1B\u8981\u56E2\u961F\u5171\u4EAB\u5C31\u6307\u5230\u4ED3\u5E93\u5185\u76EE\u5F55\uFF09"
+            description: "visual/baseline\uFF1A\u57FA\u7EBF\u76EE\u5F55\uFF08\u9ED8\u8BA4 .dsh-canvas/audit/baseline\uFF0C\u88AB gitignore\uFF1B\u8981\u56E2\u961F\u5171\u4EAB\u5C31\u6307\u5230\u4ED3\u5E93\u5185\u76EE\u5F55\uFF09\uFF1Bclean\uFF1Ascope=baseline \u65F6\u6E05\u7406\u8BE5\u76EE\u5F55\uFF08\u5FC5\u987B\u5728\u5DE5\u4F5C\u533A\u5185\uFF09"
+          },
+          scope: {
+            type: "string",
+            enum: ["all", "review", "snapshot", "contract", "baseline"],
+            description: "clean\uFF1A\u6E05\u7406\u8303\u56F4\u3002all=review \u622A\u56FE + drift \u5FEB\u7167 + exports/audit \u5951\u7EA6\u4EA7\u7269\uFF08\u9ED8\u8BA4\uFF0C\u4E0D\u542B\u89C6\u89C9\u57FA\u7EBF\uFF09\uFF1Bbaseline \u9700\u663E\u5F0F\u6307\u5B9A\uFF08\u5220\u57FA\u7EBF\u4F1A\u8BA9 visual \u56DE\u5F52\u5931\u53BB\u53C2\u7167\uFF09"
+          },
+          dry_run: {
+            type: "boolean",
+            description: "clean\uFF1A\u9ED8\u8BA4 true \u53EA\u9884\u89C8\u3001\u4E0D\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\uFF1B\u786E\u8BA4\u9884\u89C8\u7ED3\u679C\u540E\u4F20 false \u624D\u771F\u5220"
+          },
+          max_age_days: {
+            type: "number",
+            description: "clean\uFF1A\u53EA\u6E05\u7406 mtime \u65E9\u4E8E\u6B64\u5929\u6570\u7684\u6761\u76EE\uFF08>0\uFF0C\u53EF\u4E0E\u5176\u5B83\u6761\u4EF6\u53E0\u52A0\uFF09"
+          },
+          keep_latest: {
+            type: "integer",
+            minimum: 0,
+            description: "clean\uFF1A\u6BCF\u4E2A\u9875\u9762\u6700\u591A\u4FDD\u7559\u6700\u65B0 N \u4EFD review \u8FD0\u884C\u76EE\u5F55\uFF080=\u6574\u7EC4\u6E05\u7406\uFF09\uFF1B\u672A\u8BC6\u522B\u547D\u540D\u7684\u76EE\u5F55\u53EA\u6309\u65F6\u95F4/\u4F53\u79EF\u6E05\u7406"
+          },
+          max_total_mb: {
+            type: "number",
+            description: "clean\uFF1A\u5E94\u7528\u5176\u5B83\u6761\u4EF6\u540E\u82E5\u9009\u4E2D\u8303\u56F4\u603B\u4F53\u79EF\u4ECD\u8D85\u6B64\u4E0A\u9650\uFF08MB\uFF09\uFF0C\u4ECE\u6700\u65E7\u5F00\u59CB\u5220\u5230\u4E0D\u8D85\u8FC7"
           },
           threshold: { type: "number", description: "visual\uFF1A\u5355\u901A\u9053\u50CF\u7D20\u5DEE\u9608\u503C\uFF080\u2013255\uFF0C\u9ED8\u8BA4 8\uFF0C\u7528\u4E8E\u5BB9\u5FCD\u6297\u952F\u9F7F\uFF09" },
           update_missing: { type: "boolean", description: "visual\uFF1A\u7F3A\u5C11\u57FA\u7EBF\u7684\u9875\u9762\u662F\u5426\u987A\u624B\u5199\u5165\uFF08\u9ED8\u8BA4 false\uFF09" },
@@ -70946,8 +71273,8 @@ function designContextText(state2) {
 }
 
 // src/dsh/routes.ts
-import { existsSync as existsSync15, statSync as statSync4 } from "node:fs";
-import { isAbsolute as isAbsolute5, resolve as resolve13 } from "node:path";
+import { existsSync as existsSync16, statSync as statSync4 } from "node:fs";
+import { isAbsolute as isAbsolute5, resolve as resolve14 } from "node:path";
 var ROUTE_PREFIX = "/dsh-canvas";
 var MAX_BODY2 = 64 * 1024;
 function send2(res, status, type, body) {
@@ -71026,7 +71353,7 @@ function sessionCwd(ctx, sessionId) {
 function pickCwd(ctx, body) {
   if (typeof body.cwd === "string" && isAbsolute5(body.cwd)) {
     try {
-      if (statSync4(body.cwd).isDirectory()) return resolve13(body.cwd);
+      if (statSync4(body.cwd).isDirectory()) return resolve14(body.cwd);
     } catch {
     }
   }
@@ -71036,7 +71363,7 @@ function pickCwd(ctx, body) {
 function queryCwd(value) {
   if (value === null || value.length === 0 || !isAbsolute5(value)) return void 0;
   try {
-    return statSync4(value).isDirectory() ? resolve13(value) : void 0;
+    return statSync4(value).isDirectory() ? resolve14(value) : void 0;
   } catch {
     return void 0;
   }
@@ -71191,21 +71518,21 @@ function defaultCwd(ctx) {
   const cwd = ctx.workingDirectory.defaultDirectory;
   if (typeof cwd !== "string" || cwd.length === 0) return void 0;
   try {
-    return existsSync15(cwd) ? resolve13(cwd) : void 0;
+    return existsSync16(cwd) ? resolve14(cwd) : void 0;
   } catch {
     return void 0;
   }
 }
 
 // src/dsh/toolAdapter.ts
-import { isAbsolute as isAbsolute6, relative as relative4, resolve as resolve14 } from "node:path";
+import { isAbsolute as isAbsolute6, relative as relative5, resolve as resolve15 } from "node:path";
 var DomainToolError = class extends Error {
 };
 function resolvePathParam(cwd, param, value) {
   if (value.includes("\0")) throw new PathBoundaryError(`Path rejected: ${param} \u542B\u975E\u6CD5\u5B57\u7B26`);
-  if (isAbsolute6(value)) return resolve14(value);
-  const abs = resolve14(cwd, value);
-  const rel = relative4(cwd, abs);
+  if (isAbsolute6(value)) return resolve15(value);
+  const abs = resolve15(cwd, value);
+  const rel = relative5(cwd, abs);
   if (rel.startsWith("..") || isAbsolute6(rel)) {
     throw new PathBoundaryError(`Path rejected: ${param} \u76F8\u5BF9\u8DEF\u5F84\u8D8A\u51FA\u5DE5\u4F5C\u533A`);
   }
@@ -71271,8 +71598,8 @@ function toHostTool(tool, deps) {
 
 // src/dsh/index.ts
 var inject = ["tools", "workingDirectory"];
-var PACKAGE_ROOT = resolve15(dirname8(fileURLToPath4(import.meta.url)), "..");
-var SKILL_FILE = resolve15(PACKAGE_ROOT, "skills/SKILL.md");
+var PACKAGE_ROOT = resolve16(dirname8(fileURLToPath4(import.meta.url)), "..");
+var SKILL_FILE = resolve16(PACKAGE_ROOT, "skills/SKILL.md");
 var SKILL_NAME = "dsh-canvas";
 var activeInstances = 0;
 function parseSkillDocument(text3, fallbackName = SKILL_NAME) {
