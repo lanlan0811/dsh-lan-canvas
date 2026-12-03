@@ -165,15 +165,6 @@ export function CanvasPanel({ ctx, t, useSessions, useSessionStatus }: Props): R
             type: 'button', className: 'dshc-btn', onClick: exitDesign, disabled: exiting,
           }, t('panel.exitDesign')))),
       React.createElement('div', { className: 'dshc-body' },
-        chatOpen && React.createElement(CanvasChat, {
-          ctx,
-          t,
-          sessionId: currentSessionId,
-          useSessions,
-          useSessionStatus,
-          onClose: closeChat,
-          onOpenConversation: backToChat,
-        }),
         React.createElement('div', { className: 'dshc-stage' },
           // 画布与 DSH 页面跨源（画布服务独立端口）。Chromium 的 clipboard-write
           // Permissions Policy 默认只给同源文档；不委派时选中面板的「复制修改请求」
@@ -205,7 +196,16 @@ export function CanvasPanel({ ctx, t, useSessions, useSessionStatus }: Props): R
             onClick: toggleChat,
           },
           React.createElement(ChatIcon, { size: 19 }),
-          React.createElement('span', { className: 'dshc-ball__dot', 'data-state': state, 'aria-hidden': true }))))))
+          React.createElement('span', { className: 'dshc-ball__dot', 'data-state': state, 'aria-hidden': true })),
+        chatOpen && React.createElement(CanvasChat, {
+          ctx,
+          t,
+          sessionId: currentSessionId,
+          useSessions,
+          useSessionStatus,
+          onClose: closeChat,
+          onOpenConversation: backToChat,
+        })))))
 }
 
 /** 订阅浏览器内的设计状态镜像。 */

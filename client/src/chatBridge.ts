@@ -46,6 +46,7 @@ export interface SubmissionHandleLike {
 
 /** `SessionFace` 里画布内对话用到的部分（其余字段不关心）。 */
 export interface SessionFaceLike extends SnapshotSource<SessionSnapshotLike> {
+  projections?: { faceOf(key: string): SnapshotSource<unknown> }
   prompt(
     content: readonly { type: 'text'; text: string }[],
     mode: 'queue' | 'steer',
@@ -95,7 +96,7 @@ export interface ResolvedChat {
   reason: ChatUnavailable | null
 }
 
-export type ChatRole = 'user' | 'assistant' | 'tool' | 'error'
+export type ChatRole = 'user' | 'assistant' | 'tool' | 'error' | 'context' | 'meta'
 
 export interface ChatRow {
   key: string
@@ -106,6 +107,10 @@ export interface ChatRow {
   pending?: boolean
   /** 助手正在流式输出。 */
   running?: boolean
+  /** 助手的思考过程（折叠展示）。 */
+  reasoning?: string
+  /** 工具行的结构化信息，供界面按语言拼状态。 */
+  tool?: { name: string; state: 'running' | 'done' | 'failed' }
 }
 
 /** 一次会话可用的 Host 服务（缺失即降级）。 */
@@ -156,12 +161,24 @@ function textOfAssistant(blocks: unknown): string {
   return parts.join('\n').trim()
 }
 
-function toolLabel(root: unknown): string {
-  if (!root || typeof root !== 'object') return '工具调用'
-  const typed = root as { name?: unknown; phase?: unknown; kind?: unknown; isError?: unknown }
-  const name = typeof typed.name === 'string' && typed.name.length > 0 ? typed.name : '工具调用'
-  if (typed.kind === 'tool-result') return typed.isError === true ? `${name} · 失败` : `${name} · 完成`
-  return `${name} · 运行中`
+function textOfReasoning(blocks: unknown): string {
+  if (!Array.isArray(blocks)) return ''
+  const parts: string[] = []
+  for (const block of blocks) {
+    if (!block || typeof block !== 'object') continue
+    const typed = block as { kind?: unknown; text?: unknown }
+    if (typed.kind === 'reasoning' && typeof typed.text === 'string') parts.push(typed.text)
+  }
+  return parts.join('\n').trim()
+}
+
+function toolLabel(root: unknown): NonNullable<ChatRow['tool']> {
+  const fallback = { name: '工具调用', state: 'running' as const }
+  if (!root || typeof root !== 'object') return fallback
+  const typed = root as { name?: unknown; kind?: unknown; isError?: unknown }
+  const name = typeof typed.name === 'string' && typed.name.length > 0 ? typed.name : fallback.name
+  if (typed.kind === 'tool-result') return { name, state: typed.isError === true ? 'failed' : 'done' }
+  return { name, state: 'running' }
 }
 
 function rowTime(data: unknown): number {
@@ -171,10 +188,7 @@ function rowTime(data: unknown): number {
 }
 
 const MAX_ROWS = 80
-const SKIPPED_KINDS = new Set([
-  'context', 'turn-trigger', 'turn-process', 'turn-tail', 'compaction',
-  'command', 'unknown', 'model-retry', 'turn-max-tokens',
-])
+const SKIPPED_KINDS = new Set(['turn-process', 'turn-tail', 'unknown'])
 
 /**
  * 把 Chat 目标快照折成画布内对话可渲染的行。
@@ -203,19 +217,44 @@ export function chatRows(
         const text = textOfContent(data?.content)
         if (!text) continue
         rows.push({ key: `node:${key}`, role: 'user', text, time: rowTime(data) })
-      } else if (kind === 'assistant') {
+      } else if (kind === 'assistant-step' || kind === 'assistant') {
         const text = textOfAssistant(data?.blocks)
         const status = data?.status
         if (!text && status !== 'running') continue
         rows.push({
           key: `node:${key}`,
           role: 'assistant',
-          text: text || '正在回复…',
+          text,
           time: rowTime(data),
           running: status === 'running',
+          reasoning: textOfReasoning(data?.blocks) || undefined,
         })
-      } else if (kind === 'tool') {
-        rows.push({ key: `node:${key}`, role: 'tool', text: toolLabel(data?.root), time: rowTime(data) })
+      } else if (kind === 'tool-call' || kind === 'tool') {
+        const tool = toolLabel(data?.root)
+        rows.push({ key: `node:${key}`, role: 'tool', text: tool.name, time: rowTime(data), tool })
+      } else if (kind === 'context') {
+        const producer = data?.producer as { label?: unknown; name?: unknown; role?: unknown } | undefined
+        const label = typeof producer?.label === 'string'
+          ? producer.label
+          : typeof producer?.name === 'string' ? producer.name : ''
+        const body = textOfContent(data?.content)
+        const text = (label || body.split('\n')[0] || '上下文').slice(0, 120)
+        rows.push({ key: `node:${key}`, role: 'context', text, time: rowTime(data) })
+      } else if (kind === 'command') {
+        const name = typeof data?.name === 'string' ? data.name : ''
+        const args = typeof data?.args === 'string' ? data.args.trim() : ''
+        rows.push({ key: `node:${key}`, role: 'meta', text: `命令 · ${name}${args ? ` ${args}` : ''}`.slice(0, 140), time: rowTime(data) })
+      } else if (kind === 'compaction') {
+        rows.push({ key: `node:${key}`, role: 'meta', text: '上下文已压缩', time: rowTime(data) })
+      } else if (kind === 'turn-trigger') {
+        const text = textOfContent(data?.content) || '继续处理'
+        rows.push({ key: `node:${key}`, role: 'meta', text: text.slice(0, 140), time: rowTime(data) })
+      } else if (kind === 'model-retry') {
+        rows.push({ key: `node:${key}`, role: 'meta', text: '模型请求重试', time: rowTime(data) })
+      } else if (kind === 'turn-max-tokens') {
+        rows.push({ key: `node:${key}`, role: 'meta', text: '输出达到上限，本轮提前结束', time: rowTime(data) })
+      } else if (kind === 'question-reply') {
+        rows.push({ key: `node:${key}`, role: 'meta', text: '已回答提问', time: rowTime(data) })
       } else if (kind === 'turn-error') {
         const message = typeof data?.message === 'string' && data.message.length > 0 ? data.message : '本轮执行失败'
         rows.push({ key: `node:${key}`, role: 'error', text: message, time: rowTime(data) })
@@ -297,4 +336,111 @@ export function sessionRunning(binding: SessionBindingLike | null): boolean {
   } catch {
     return false
   }
+}
+
+export interface UserQuestionOptionLike {
+  label: string
+  description?: string
+}
+
+export interface UserQuestionItemLike {
+  id: string
+  question: string
+  detail?: string
+  header?: string
+  options?: readonly UserQuestionOptionLike[]
+  multiSelect?: boolean
+  intent?: { kind?: string }
+}
+
+export interface PendingQuestionLike {
+  callId: string
+  questions: readonly UserQuestionItemLike[]
+  state: 'open' | 'continued'
+}
+
+/** `userQuestions` 投影的订阅面；宿主未提供时返回 null。 */
+export function questionFaceOf(binding: SessionBindingLike | null): SnapshotSource<unknown> | null {
+  const face = binding?.session?.projections?.faceOf?.('userQuestions')
+  return face ?? null
+}
+
+/** 会话状态里的待处理提问（宿主的 PendingQuestion 读面，含阻塞式提问）。 */
+export interface PendingQuestionInteractionLike {
+  kind: 'question' | 'plan-review'
+  key: string
+  questions: readonly UserQuestionItemLike[]
+  callId?: string
+  review?: unknown
+  answer?(answer: { answers: readonly { id: string; selected: string[]; custom?: string }[] }): Promise<unknown>
+  dismiss?(): Promise<unknown> | void
+}
+
+/** 从 `useSessionStatus` 的条目里取出待回答的提问（没有则 null）。 */
+export function questionInteractionOf(
+  status: { pendingInteraction?: unknown } | undefined,
+): PendingQuestionInteractionLike | null {
+  const pending = status?.pendingInteraction as PendingQuestionInteractionLike | undefined
+  return pending && (pending.kind === 'question' || pending.kind === 'plan-review') ? pending : null
+}
+
+/** 当前仍可回答的第一个提问（DSH 的「需要确认」卡片）。 */
+export function pendingQuestionOf(binding: SessionBindingLike | null): PendingQuestionLike | null {
+  const face = questionFaceOf(binding)
+  if (!face) return null
+  try {
+    const snapshot = face.getSnapshot() as { active?: readonly PendingQuestionLike[] } | undefined
+    const active = Array.isArray(snapshot?.active) ? snapshot.active : []
+    return active.length > 0 ? active[0] ?? null : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 提交一条提问的回答（与宿主提问卡相同的公开 Remote 接口）。
+ * @param ctx - 客户端上下文。
+ * @param sessionId - 会话 id。
+ * @param callId - 提问对应的 tool call。
+ * @param answers - 每个问题一条 `{ id, selected, custom? }`。
+ */
+export async function answerUserQuestion(
+  ctx: ClientContext,
+  sessionId: string,
+  callId: string,
+  answers: readonly { id: string; selected: string[]; custom?: string }[],
+): Promise<void> {
+  const remote = ctx.get('remote') as {
+    userQuestions?: {
+      answer(session: string, call: string, answer: unknown): Promise<{ ok?: boolean; error?: { message?: string } }>
+    }
+  } | undefined
+  if (typeof remote?.userQuestions?.answer !== 'function') throw new Error('宿主未提供提问回答接口')
+  const result = await remote.userQuestions.answer(sessionId, callId, { answers })
+  if (result?.ok !== true) throw new Error(result?.error?.message ?? '回答失败')
+}
+
+/** 会话状态里的待处理审批（宿主 PendingApproval 的公开读面）。 */
+export interface PendingApprovalLike {
+  kind: 'approval'
+  key: string
+  toolName?: string
+  reason?: string
+  displayReason?: { en?: string; [locale: string]: string | undefined }
+  answer?(outcome: 'allowed-once' | 'rejected'): Promise<void>
+}
+
+/** 从 `useSessionStatus` 的条目里取出待审批请求（没有则 null）。 */
+export function approvalOf(status: { pendingInteraction?: unknown } | undefined): PendingApprovalLike | null {
+  const pending = status?.pendingInteraction as PendingApprovalLike | undefined
+  return pending && pending.kind === 'approval' ? pending : null
+}
+
+/** 提交一次审批决定：允许一次 / 拒绝。 */
+export async function decideApproval(
+  approval: PendingApprovalLike,
+  outcome: 'allowed-once' | 'rejected',
+): Promise<void> {
+  if (typeof approval.answer !== 'function') throw new Error('宿主未提供审批接口')
+  await approval.answer(outcome)
 }

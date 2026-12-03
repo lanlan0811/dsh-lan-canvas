@@ -46,6 +46,27 @@ const dict = ${JSON.stringify({
   'chat.placeholder': '在画布内继续对话…',
   'chat.notReadyPlaceholder': '会话准备中…',
   'chat.running': '代理运行中',
+  'chat.idle': '空闲',
+  'chat.thinking': '正在思考…',
+  'chat.reasoning': '思考过程',
+  'chat.errorTitle': '本轮执行失败',
+  'chat.toolRunning': '运行中',
+  'chat.toolDone': '完成',
+  'chat.toolFailed': '失败',
+  'chat.enterHint': 'Enter 发送 · Shift+Enter 换行',
+  'chat.contextInjected': '上下文注入',
+  'chat.questionTitle': '需要确认',
+  'chat.questionInput': '输入你的答案',
+  'chat.questionSkip': '跳过',
+  'chat.questionSubmit': '提交',
+  'chat.questionFailed': '回答失败，请重试。',
+  'chat.questionMultiple': '该提问包含多个问题，请在完整对话中回答。',
+  'chat.planTitle': '计划确认',
+  'chat.approvalTitle': '需要授权',
+  'chat.approvalText': '本次工具调用需要你的许可',
+  'chat.approvalAllow': '允许一次',
+  'chat.approvalReject': '拒绝',
+  'chat.approvalFailed': '审批失败，请重试。',
   'chat.sending': '发送中',
   'chat.send': '发送',
   'chat.stop': '停止',
@@ -62,13 +83,56 @@ const state = window.__state = {
   sendCalls: [],
   cancelCalls: [],
   selections: [],
+  question: { active: [] },
+  answers: [],
+  approval: undefined,
+  approvalDecisions: [],
+  questionInteraction: undefined,
+  questionAnswers: [],
 }
 const chatListeners = new Set()
 const sessionListeners = new Set()
+const questionListeners = new Set()
 const emitChat = () => { for (const fn of [...chatListeners]) fn() }
 const emitSession = () => { for (const fn of [...sessionListeners]) fn() }
+const emitQuestion = () => { for (const fn of [...questionListeners]) fn() }
 window.__emitChat = emitChat
 window.__emitSession = emitSession
+window.__setQuestion = (active) => { state.question = { active }; emitQuestion() }
+window.__setApproval = (toolName, reason) => {
+  state.approval = {
+    kind: 'approval',
+    key: 'approval:1',
+    toolName,
+    reason,
+    answer(outcome) {
+      state.approvalDecisions.push(outcome)
+      state.approval = undefined
+      emitSession()
+      return Promise.resolve()
+    },
+  }
+  emitSession()
+}
+window.__setQuestionInteraction = (questions) => {
+  state.questionInteraction = {
+    kind: 'question',
+    key: 'question:s-main:call-9',
+    questions,
+    answer({ answers }) {
+      state.questionAnswers.push(answers)
+      state.questionInteraction = undefined
+      emitSession()
+      return Promise.resolve()
+    },
+    dismiss() {
+      state.questionInteraction = undefined
+      emitSession()
+      return Promise.resolve()
+    },
+  }
+  emitSession()
+}
 window.nodeOf = (kind, data, visibility) => ({ kind, data, visibility })
 window.__setChat = (order, nodes) => {
   state.chat = { order, nodes: new Map(nodes) }
@@ -80,9 +144,17 @@ const chatTarget = {
   subscribe: (fn) => { chatListeners.add(fn); return () => chatListeners.delete(fn) },
 }
 
+const questionFace = {
+  getSnapshot: () => state.question,
+  subscribe: (fn) => { questionListeners.add(fn); return () => questionListeners.delete(fn) },
+}
+
 const session = {
   getSnapshot: () => ({ running: state.running, pendingSubmissions: state.pending }),
   subscribe: (fn) => { sessionListeners.add(fn); return () => sessionListeners.delete(fn) },
+  projections: {
+    faceOf: (key) => (key === 'userQuestions' ? questionFace : { getSnapshot: () => undefined, subscribe: () => () => {} }),
+  },
   beginSubmission: ({ text }) => {
     const entry = { text, time: Date.now(), placement: 'transcript' }
     state.pending = [...state.pending, entry]
@@ -125,6 +197,18 @@ const ctx = {
   get(name) {
     if (name === 'sessions') return sessions
     if (name === 'uiConversation') return uiConversation
+    if (name === 'remote') {
+      return {
+        userQuestions: {
+          answer(sessionId, callId, answer) {
+            state.answers.push({ sessionId, callId, answer })
+            state.question = { active: [] }
+            emitQuestion()
+            return Promise.resolve({ ok: true })
+          },
+        },
+      }
+    }
     return undefined
   },
 }
@@ -150,7 +234,10 @@ createRoot(document.getElementById('root')).render(React.createElement(panel.ren
       's-main': { id: 's-main', cwd: '/tmp/dsh-canvas-chat', title: '画布任务', retainedBy: { mainView: 1 } },
     },
   }),
-  useSessionStatus: (selector) => selector(new Map([['s-main', { running: state.running }]])),
+  useSessionStatus: (selector) => selector(new Map([['s-main', {
+    running: state.running,
+    pendingInteraction: state.approval ?? state.questionInteraction,
+  }]])),
 }))
 `
 
@@ -196,13 +283,23 @@ test('画布内对话：悬浮球开合、发送/停止、Chat 渲染与完整�
     // 1) 默认收起；悬浮球只开对话，不切回对话主面板。
     assert.equal(await page.$eval(BALL, (el) => el.getAttribute('aria-expanded')), 'false')
     assert.equal(await page.$(CHAT), null, '默认不展开画布内对话')
+    const canvasWidth = await page.$eval('.dshc-frame', (el) => el.getBoundingClientRect().width)
     await page.click(BALL)
     await page.waitForSelector(CHAT)
     assert.equal(await page.$eval(BALL, (el) => el.getAttribute('aria-expanded')), 'true')
     assert.deepEqual(await page.evaluate(() => window.__state.selections), [], '点悬浮球不得切走画布面板')
     await page.waitForFunction(() => document.activeElement?.classList.contains('dshc-chat__input'))
-    assert.match(await page.$eval('.dshc-chat__title', (el) => el.textContent), /画布对话/)
-    assert.match(await page.$eval('.dshc-chat__sub', (el) => el.textContent), /画布任务/)
+    assert.match(await page.$eval('.dshc-chat__title', (el) => el.textContent), /画布任务/)
+    // 浮窗：绝对定位盖在画布上，不挤压画布宽度。
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.dshc-chat')).position), 'absolute')
+    const box = await page.$eval('.dshc-chat', (el) => {
+      const rect = el.getBoundingClientRect()
+      return { x: rect.x, width: rect.width, bottom: window.innerHeight - rect.bottom }
+    })
+    assert.ok(box.x <= 20, `浮窗应贴住画布左侧：${box.x}`)
+    assert.ok(box.width >= 380 && box.width <= 480, `浮窗宽度应在 380–480px：${box.width}`)
+    assert.ok(box.bottom <= 120 && box.bottom > 30, `浮窗应位于悬浮球上方：${box.bottom}`)
+    assert.equal(Math.round(await page.$eval('.dshc-frame', (el) => el.getBoundingClientRect().width)), Math.round(canvasWidth), '浮窗不得挤压画布')
 
     // 2) 画布内发送：queue + 本地回显，输入框清空。
     await page.type('.dshc-chat__input', '继续把首页的按钮改成主色')
@@ -210,38 +307,102 @@ test('画布内对话：悬浮球开合、发送/停止、Chat 渲染与完整�
     await page.waitForFunction(() => window.__state.sendCalls.length === 1)
     const sent = await page.evaluate(() => window.__state.sendCalls[0])
     assert.deepEqual(sent, { text: '继续把首页的按钮改成主色', mode: 'queue', requestId: 'req-0' })
-    await page.waitForFunction(() => document.querySelector('.dshc-msg--pending .dshc-msg__text')?.textContent.includes('继续把首页'))
-    assert.match(await page.$eval('.dshc-msg--pending .dshc-msg__meta', (el) => el.textContent), /发送中/)
+    await page.waitForFunction(() => document.querySelector('.dshc-msg__bubble[data-pending="true"]')?.textContent.includes('继续把首页'))
+    assert.match(await page.$eval('.dshc-msg__pending', (el) => el.textContent), /发送中/)
     assert.equal(await page.$eval('.dshc-chat__input', (el) => el.value), '', '发送成功后清空输入框')
 
-    // 3) Chat 快照渲染：用户/助手/工具/错误，隐藏节点跳过；回显落盘后消失。
+    // 3) Chat 快照渲染：用户气泡、Markdown 助手正文、工具行、错误行；隐藏节点跳过。
     await page.evaluate(() => {
       window.__state.pending = []
       window.__setChat(
-        ['u1', 'a1', 't1', 'e1', 'hidden1'],
+        ['c1', 'u1', 'a1', 't1', 'm1', 'e1', 'hidden1'],
         [
+          ['c1', nodeOf('context', { seq: 0, time: 0, content: [{ type: 'text', text: 'AGENTS.md, CLAUDE.md' }], producer: { label: 'AGENTS.md, CLAUDE.md' } })],
           ['u1', nodeOf('user', { seq: 1, time: 1, content: [{ type: 'text', text: '继续把首页的按钮改成主色' }] })],
-          ['a1', nodeOf('assistant', { status: 'settled', turn: 1, step: 1, blocks: [{ kind: 'text', text: '已把主按钮改成品牌色。' }], time: 2 })],
-          ['t1', nodeOf('tool', { root: { name: 'apply_patch', kind: 'tool-result', isError: false } })],
+          ['a1', nodeOf('assistant-step', {
+            status: 'settled',
+            turn: 1,
+            step: 1,
+            time: 2,
+            blocks: [
+              { kind: 'reasoning', text: '先定位主按钮，再换成品牌色。' },
+              { kind: 'text', text: '已把 **主按钮** 改成品牌色。\n\n```css\n.ts-btn{color:var(--ts-color-brand-primary)}\n```\n\n- 见 `.ts-btn`' },
+            ],
+          })],
+          ['t1', nodeOf('tool-call', { root: { name: 'apply_patch', kind: 'tool-result', isError: false } })],
+          ['m1', nodeOf('command', { name: 'npm test', args: null, outcome: { kind: 'success' }, time: 3 })],
           ['e1', nodeOf('turn-error', { message: '模型请求失败：超时', time: 3 })],
           ['hidden1', { kind: 'user', visibility: 'hidden', data: { content: [{ type: 'text', text: '不应显示' }] } }],
         ],
       )
       window.__emitSession()
     })
-    await page.waitForFunction(() => [...document.querySelectorAll('.dshc-msg__text')].some((el) => el.textContent.includes('已把主按钮改成品牌色')))
-    const texts = await page.$$eval('.dshc-msg', (nodes) => nodes.map((el) => ({
-      role: el.getAttribute('data-role'),
-      text: el.querySelector('.dshc-msg__text')?.textContent ?? '',
-    })))
-    assert.ok(texts.some((row) => row.role === 'user' && row.text.includes('继续把首页')), JSON.stringify(texts))
-    assert.ok(texts.some((row) => row.role === 'assistant' && row.text.includes('品牌色')), JSON.stringify(texts))
-    assert.ok(texts.some((row) => row.role === 'tool' && row.text.includes('apply_patch · 完成')), JSON.stringify(texts))
-    assert.ok(texts.some((row) => row.role === 'error' && row.text.includes('超时')), JSON.stringify(texts))
-    assert.ok(!texts.some((row) => row.text.includes('不应显示')), '隐藏节点不得渲染')
-    assert.equal(await page.$('.dshc-msg--pending'), null, '回显落盘后必须消失')
+    await page.waitForFunction(() => document.querySelector('.dshc-md strong')?.textContent === '主按钮')
+    const rows = await page.$$eval('.dshc-msg, .dshc-tool, .dshc-error', (nodes) => nodes.map((el) => el.textContent ?? ''))
+    assert.ok(rows.some((text) => text.includes('继续把首页')), JSON.stringify(rows))
+    assert.ok(rows.some((text) => text.includes('品牌色')), JSON.stringify(rows))
+    assert.ok(rows.some((text) => text.includes('apply_patch') && text.includes('完成')), JSON.stringify(rows))
+    assert.ok(rows.some((text) => text.includes('本轮执行失败') && text.includes('超时')), JSON.stringify(rows))
+    assert.ok(!rows.some((text) => text.includes('不应显示')), '隐藏节点不得渲染')
+    assert.equal(await page.$('.dshc-msg__bubble[data-pending="true"]'), null, '回显落盘后必须消失')
+    // 助手正文按 DSH 对话排版：粗体、行内代码、围栏代码、列表、思考过程折叠。
+    assert.equal(await page.$eval('.dshc-md__pre code', (el) => el.textContent), '.ts-btn{color:var(--ts-color-brand-primary)}')
+    assert.ok(await page.$('.dshc-md__ul li'), '列表项应渲染为 li')
+    assert.match(await page.$eval('.dshc-reasoning summary', (el) => el.textContent), /思考过程/)
+    assert.match(await page.$eval('.dshc-context', (el) => el.textContent), /上下文注入 · AGENTS\.md/)
+    assert.ok(await page.$('.dshc-meta'), '命令等元信息行应渲染')
+    assert.match(await page.$eval('.dshc-meta', (el) => el.textContent), /命令 · npm test/)
 
-    // 4) 运行中显示停止；点停止只调用 cancel，不重复发送。
+    // 4) 提问卡：选项 + 自定义答案，走宿主 userQuestions Remote 接口回答。
+    await page.evaluate(() => window.__setQuestion([{
+      callId: 'call-1',
+      state: 'open',
+      questions: [{
+        id: 'q1',
+        question: '你希望我执行哪件事？',
+        options: [{ label: '查看仓库现状' }, { label: '运行 CI 并修复' }],
+      }],
+    }]))
+    await page.waitForSelector('.dshc-question')
+    assert.match(await page.$eval('.dshc-question__text', (el) => el.textContent), /你希望我执行哪件事/)
+    const optionTexts = await page.$$eval('.dshc-question__option', (nodes) => nodes.map((node) => node.textContent ?? ''))
+    assert.ok(optionTexts.some((text) => text.includes('运行 CI 并修复')), JSON.stringify(optionTexts))
+    await page.evaluate(() => {
+      const target = [...document.querySelectorAll('.dshc-question__option')].find((node) => node.textContent?.includes('运行 CI 并修复'))
+      if (!target) throw new Error('缺少选项')
+      target.click()
+    })
+    await page.type('.dshc-question__input', '顺便更新文档')
+    await page.click('.dshc-question__submit')
+    await page.waitForFunction(() => !document.querySelector('.dshc-question'))
+    const answered = await page.evaluate(() => window.__state.answers[0])
+    assert.equal(answered.callId, 'call-1')
+    assert.deepEqual(answered.answer.answers, [{ id: 'q1', selected: ['运行 CI 并修复'], custom: '顺便更新文档' }])
+
+    // 5) 工具授权卡：允许一次 / 拒绝，走宿主 PendingApproval.answer。
+    await page.evaluate(() => window.__setApproval('bash', '写入工作区文件'))
+    await page.waitForSelector('.dshc-approval')
+    assert.match(await page.$eval('.dshc-approval .dshc-question__detail', (el) => el.textContent), /bash.*写入工作区文件/)
+    await page.click('.dshc-approval .dshc-question__submit')
+    await page.waitForFunction(() => window.__state.approvalDecisions.length === 1)
+    assert.deepEqual(await page.evaluate(() => window.__state.approvalDecisions), ['allowed-once'])
+    await page.waitForFunction(() => !document.querySelector('.dshc-approval'))
+
+    // 6) 宿主待处理提问（阻塞式，不在投影里）：同样能在浮窗内作答。
+    await page.evaluate(() => window.__setQuestionInteraction([{
+      id: 'q2',
+      question: '你发来的是「1」，我不确定指哪件事？',
+      options: [{ label: '查看仓库现状' }, { label: '继续修复' }],
+    }]))
+    await page.waitForSelector('.dshc-question')
+    assert.match(await page.$eval('.dshc-question__text', (el) => el.textContent), /你发来的是/)
+    await page.click('.dshc-question__option:nth-child(1)')
+    await page.click('.dshc-question__submit')
+    await page.waitForFunction(() => window.__state.questionAnswers.length === 1)
+    assert.deepEqual(await page.evaluate(() => window.__state.questionAnswers[0]), [{ id: 'q2', selected: ['查看仓库现状'] }])
+    await page.waitForFunction(() => !document.querySelector('.dshc-question'))
+
+    // 7) 运行中显示停止；点停止只调用 cancel，不重复发送。
     await page.evaluate(() => { window.__state.running = true; window.__emitSession() })
     await page.waitForSelector('.dshc-chat__send--stop')
     await page.click('.dshc-chat__send--stop')
@@ -257,7 +418,7 @@ test('画布内对话：悬浮球开合、发送/停止、Chat 渲染与完整�
     await page.focus('.dshc-chat__input')
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.querySelector('.dshc-chat'))
-    assert.equal(await page.evaluate(() => document.activeElement?.classList.contains('dshc-ball')), true, '关闭后焦点回到悬浮球')
+    await page.waitForFunction(() => document.activeElement?.classList.contains('dshc-ball'))
     await page.click(BALL)
     await page.waitForSelector(CHAT)
     await page.click('[aria-label="收起对话"]')
