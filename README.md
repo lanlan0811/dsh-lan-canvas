@@ -178,6 +178,7 @@ npm run check:bundle   # 清单/patch/locale/icon/SKILL/9 工具 + 技能 + 4 �
 npm run check:pack     # npm pack 真实发行清单（含 cordis.patch.yml，不得含 .map）
 npm run verify:codegen # 代码生成快照
 npm run verify:prototypes  # 真实浏览器评审：32 个原型 + 3 个方向 × 2 示例 = 38 个任务，每个出 1440/768/390 三张截图
+node scripts/benchmark-canvas-pan.mjs  # 可选：30 页 / 10% 缩放平移基准（Issue #11 前后对比，写入 .tmp/）
 ```
 
 要求：CI 全绿；只在 `main` 分支提交；中文提交信息；发布前更新 `release/release-<版本>.md`。**npm 包统一在本机发布**：先执行 `npm publish --access public --ignore-scripts`，再推送 tag；`release.yml` 会校验该版本已存在于 npm，随后创建 GitHub Release 并附带 `.tgz`（不再由 workflow 执行 `npm publish`）。

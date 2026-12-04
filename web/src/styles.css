@@ -45,13 +45,26 @@ button {
 }
 
 /* ---------- 画布工作面 ---------- */
+/* 网格层：外层只裁剪，点阵画在内层 tile 上一次栅格化。
+   平移时由 GridLayer 只改 transform，避免每帧 background-position 触发整屏重绘。 */
 .grid-layer {
   position: absolute;
   inset: 0;
   z-index: var(--z-canvas);
+  overflow: hidden;
   pointer-events: none;
   background-color: var(--canvas);
+}
+
+.grid-layer__dots {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% + var(--grid-step) * 2);
+  height: calc(100% + var(--grid-step) * 2);
   background-image: radial-gradient(var(--dot) 1px, transparent 1.2px);
+  background-position: 0 0;
+  will-change: transform;
 }
 
 .react-flow {

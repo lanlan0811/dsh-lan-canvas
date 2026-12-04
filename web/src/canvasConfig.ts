@@ -32,3 +32,5 @@ export const canvasConfig: Partial<ReactFlowProps<PageFlowNode, Edge>> = {
 }
 
 export const GRID_STEP = 12
+/** 低缩放时把网格步长翻倍到的屏幕下限：保证点阵不变成噪声。 */
+export const GRID_MIN_SCREEN_STEP = 16
