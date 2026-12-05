@@ -33,7 +33,7 @@ whenToUse: 用户要做页面/原型/设计稿、画布、前端界面设计，�
   不要用 emoji 当图标，不要外链图标库 / 字体。
   只有静态 HTML 里的图标会展开；脚本要用图标时，把它写在 `<template>` 里再克隆，不要写在 JS 字符串中。
 - 需要内容匹配的完整原型：dsh_canvas_style（action=prototype，prototype_id=<id>）；新原型用登记的 tp-* 局部类与根节点作用域 CSS，可用 clamp/grid 比例组织布局，不关闭旧 token 和组件校验。
-- 需要旧骨架：`dsh_canvas_style`（action=template，template_id=dashboard|landing）取完整 HTML，改内容后交给 `dsh_canvas_upsert_page`。
+- 需要旧骨架：`dsh_canvas_style`（action=template，template_id=dashboard|landing|showcase）取完整 HTML，改内容后交给 `dsh_canvas_upsert_page`。
 - 每次写完页面调用 `dsh_canvas_check_style`（只报告）；有 color / font / spacing / icon / component 命中就修掉再交付。
   每页只做一轮检查，改完即交付，不要反复检查同一页。
   **不要**把检查清单原样念给用户，除非用户问。
@@ -75,7 +75,7 @@ whenToUse: 用户要做页面/原型/设计稿、画布、前端界面设计，�
 用户要「专属设计系统」时用 `dsh_canvas_design_system`（见第 2 步的自定义分支）。要点：
 
 - **只在本工作区生效**，存在 `.dsh-canvas/library/`（随项目数据一起被 gitignore，不随仓库分发）。
-- **只能改 token，不能扩展组件/图标/交互**：`ts-*` 组件类（26 个）、图标名（77 个）与交互库（23 个模式）都是共享的，
+- **只能改 token，不能扩展组件/图标/交互**：`ts-*` 组件类（26 个）、图标名（77 个）与交互库（25 个模式）都是共享的，
   自定义风格只决定它们的颜色 / 字体 / 间距 / 圆角 / 阴影 / 尺寸。不要发明新的 `ts-` 类或图标名。
 - **变量名必须与内置风格完全一致**（工具会校验），值自由。
 - **tokens 契约**（`dsh_canvas_design_system` 的 `create` 参数；值自由、键名固定）：
@@ -135,7 +135,7 @@ slug 歧义会**直接报错**，改用真实 id 或 `data-nav`。`edges`（画�
 - 先 `dsh_canvas_style`（action=get）看「交互库」清单；取某个交互的骨架用
   `dsh_canvas_style`（action=interaction, interaction_id=tabs|modal|drawer|dropdown|accordion|toast|
   tooltip|loading-skeleton|progress|form-validation|segmented|switch|stepper|pagination|sortable-table|date-picker|
-  scroll-progress|sticky-header|scroll-reveal|tilt-card|mobile-nav|copy-code|toc-outline）。
+  scroll-progress|hero-glow|sticky-header|carousel|scroll-reveal|tilt-card|mobile-nav|copy-code|toc-outline）。
 - 用 `data-ts-*` 根标记 + 交互 `ts-*` 类表达（如 `<div class="ts-i-tabs" data-ts-tabs>`）；
   可用类与结构以 action=interaction 返回的说明为准，**不要发明新的 ts- 类**。
 - 只有页面用到交互时才会注入运行时；未用的页面保持轻量。切换/解绑风格会连带剥离运行时。

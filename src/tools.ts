@@ -1640,7 +1640,7 @@ export const tools: TpiTool[] = [
             type: 'string',
             description: '风格 id（set/get/template/interaction/codegen 使用），内置或自定义均可；free 表示解除锁定',
           },
-          template_id: { type: 'string', description: 'action=template 时使用：模板 id（如 dashboard / landing）' },
+          template_id: { type: 'string', description: 'action=template 时使用：模板 id（dashboard / landing / showcase）' },
           prototype_id: { type: 'string', description: 'prototype：中性原型 ID，省略列出所有摘要；指定后返回完整 HTML、内容要求及响应式说明' },
           direction_id: { type: 'string', enum: ['editorial-narrative', 'product-evidence', 'brand-poster'], description: 'direction：视觉方向 ID；省略列出摘要。方向与风格、原型分别选择' },
           brief: {

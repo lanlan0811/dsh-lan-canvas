@@ -89,6 +89,14 @@
       "description": "浅蓝紫铺底、白卡片托起内容，柔和蓝作主操作、樱粉作点缀；大圆角与彩色柔光投影带来通透感，标题用几何无衬线字体、正文行距宽松。适合个人主页、作品集与轻营销落地页。",
       "tags": ["aurora", "periwinkle", "soft"],
       "swatches": ["#f2f4ff", "#ffffff", "#4a6fd8", "#f77daa"]
+    },
+    {
+      "id": "deepmind-gemini",
+      "name": "Gemini 风",
+      "tagline": "纯白石墨、Gemini 蓝光晕、胶囊与渐显",
+      "description": "纯白纸面配石墨黑主操作，Gemini 蓝只出现在链接、焦点与数据强调；48px 胶囊按钮、16px 圆角卡片与 36px 大圆角面板，首屏蓝色光晕、发丝分隔线与入视口渐显动效，适合 AI 模型发布页、开发者营销站与产品介绍页。",
+      "tags": ["ai", "gradient", "light", "dark"],
+      "swatches": ["#ffffff", "#f8f9fc", "#3186ff", "#121317"]
     }
   ]
 }

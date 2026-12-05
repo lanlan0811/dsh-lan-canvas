@@ -81,12 +81,23 @@ test('交互库：dsh_canvas_style get 列清单，action=interaction 取骨架'
   try {
     await tools.dsh_canvas_style.execute({ input: { action: 'set', style_id: 'apple' }, cwd })
     const get = await tools.dsh_canvas_style.execute({ input: { action: 'get' }, cwd })
-    assert.match(get.content, /交互库（23）/)
+    assert.match(get.content, /交互库（25）/)
 
     const one = await tools.dsh_canvas_style.execute({ input: { action: 'interaction', interaction_id: 'modal' }, cwd })
     assert.ok(!one.isError, one.content)
     assert.ok(one.content.includes('ts-i-modal'), '应含骨架与类')
     assert.ok(one.content.includes('data-ts-modal'))
+
+    const carousel = await tools.dsh_canvas_style.execute({ input: { action: 'interaction', interaction_id: 'carousel' }, cwd })
+    assert.ok(!carousel.isError, carousel.content)
+    assert.ok(carousel.content.includes('ts-i-carousel'), '应含轮播骨架与类')
+    assert.ok(carousel.content.includes('data-ts-carousel'))
+    assert.match(carousel.content, /ArrowLeft|Home|End/, '应说明键盘契约')
+
+    const hero = await tools.dsh_canvas_style.execute({ input: { action: 'interaction', interaction_id: 'hero-glow' }, cwd })
+    assert.ok(!hero.isError, hero.content)
+    assert.ok(hero.content.includes('ts-i-hero'), '应含光晕骨架与类')
+    assert.ok(hero.content.includes('data-ts-hero'))
 
     const bad = await tools.dsh_canvas_style.execute({ input: { action: 'interaction', interaction_id: 'nope' }, cwd })
     assert.equal(bad.isError, true)

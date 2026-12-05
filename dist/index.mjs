@@ -71027,7 +71027,7 @@ var tools = [
             type: "string",
             description: "\u98CE\u683C id\uFF08set/get/template/interaction/codegen \u4F7F\u7528\uFF09\uFF0C\u5185\u7F6E\u6216\u81EA\u5B9A\u4E49\u5747\u53EF\uFF1Bfree \u8868\u793A\u89E3\u9664\u9501\u5B9A"
           },
-          template_id: { type: "string", description: "action=template \u65F6\u4F7F\u7528\uFF1A\u6A21\u677F id\uFF08\u5982 dashboard / landing\uFF09" },
+          template_id: { type: "string", description: "action=template \u65F6\u4F7F\u7528\uFF1A\u6A21\u677F id\uFF08dashboard / landing / showcase\uFF09" },
           prototype_id: { type: "string", description: "prototype\uFF1A\u4E2D\u6027\u539F\u578B ID\uFF0C\u7701\u7565\u5217\u51FA\u6240\u6709\u6458\u8981\uFF1B\u6307\u5B9A\u540E\u8FD4\u56DE\u5B8C\u6574 HTML\u3001\u5185\u5BB9\u8981\u6C42\u53CA\u54CD\u5E94\u5F0F\u8BF4\u660E" },
           direction_id: { type: "string", enum: ["editorial-narrative", "product-evidence", "brand-poster"], description: "direction\uFF1A\u89C6\u89C9\u65B9\u5411 ID\uFF1B\u7701\u7565\u5217\u51FA\u6458\u8981\u3002\u65B9\u5411\u4E0E\u98CE\u683C\u3001\u539F\u578B\u5206\u522B\u9009\u62E9" },
           brief: {
