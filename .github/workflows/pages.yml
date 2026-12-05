@@ -30,6 +30,9 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          # 首次运行时自动把仓库的 Pages 源切换为 GitHub Actions
+          enablement: true
 
       # 官网是纯静态站（无构建、无依赖），直接把目录作为站点根上传。
       - name: Upload site artifact
