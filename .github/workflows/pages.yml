@@ -43,14 +43,21 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+        continue-on-error: true
 
       # GitHub Pages 服务端偶尔返回 "Deployment failed, try again later."，
-      # 等一会儿再试一次，避免每次都要人工重跑。
+      # 等一会儿再试一次；第一步用 continue-on-error，避免重试成功仍被判失败。
       - name: Wait before retry
-        if: failure()
+        if: steps.deployment.outcome == 'failure'
         run: sleep 20
 
       - name: Retry deploy
         id: deployment-retry
-        if: failure()
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
+
+      - name: Fail when both deploy attempts failed
+        if: steps.deployment.outcome == 'failure' && steps.deployment-retry.outcome == 'failure'
+        run: |
+          echo "::error::GitHub Pages 两次部署都失败，请到 Actions 查看日志后重跑。"
+          exit 1
