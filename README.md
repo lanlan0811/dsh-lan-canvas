@@ -4,6 +4,8 @@
 
 这是一个把「无限画布 + 前端原型 + 设计风格 + 审计」搬进 DeepSeek Harness 主面板的 bundle：代理用 9 个 `dsh_canvas_*` 工具往画布上写页面，人在画布里浏览、批注、预览、导出，用输入区「设计」入口（或 `/design`）选一套设计系统后再让代理生成。
 
+> **官网**：https://lanlan0811.github.io/dsh-lan-canvas/ ｜ 源码在 `official-website/`，由 GitHub Pages 自动发布
+
 > 命名说明：项目/仓库/npm 包名统一使用 **dsh-lan-canvas**（npm 为 `dsh-lan-canvas`）。客户端 bundle 的**模块工厂 id** 必须等于 npm 包名（`dsh-lan-canvas`）；面板/槽位 key（`dsh-canvas`）、`/dsh-canvas/*` 路由、`dsh_canvas_*` 工具名、`dsh-canvas` 技能名与 `.dsh-canvas/` 数据目录是**内部稳定标识**，不随包名变化。
 
 ## 与 Tianshu-Canvas 的关系
