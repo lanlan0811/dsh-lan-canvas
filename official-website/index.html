@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsh-lan-canvas · 无限画布设计工作台</title>
+<meta name="description" content="dsh-lan-canvas 是 DeepSeek Harness 的无限画布设计工作台：9 个 dsh_canvas_* 工具把前端原型写进可平移缩放的画布，锁定项目级设计风格，支持元素批注、设计审计与生产代码导出。">
+<meta property="og:title" content="dsh-lan-canvas · 无限画布设计工作台">
+<meta property="og:description" content="让 AI 写的前端原型落在一块能改的画布上：锁定风格、选中批注、审计后导出可上线代码。">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap site-head__inner">
+    <a class="brand" href="index.html" aria-label="dsh-lan-canvas 首页">
+      <svg class="brand__mark" viewBox="0 0 128 128" role="img" aria-label="画布图标">
+        <defs><linearGradient id="mark-head" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ts-color-brand-600)"/><stop offset="1" stop-color="var(--ts-color-status-success)"/></linearGradient></defs>
+        <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#mark-head)"/>
+        <g fill="none" stroke="var(--ts-color-action-primary-text)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M28 50V28h22"/><path d="M100 50V28H78"/><path d="M28 78v22h22"/><path d="M100 78v22H78"/>
+          <circle cx="64" cy="64" r="14"/><path d="M42 42l12 12M86 42L74 54M42 86l12-12M86 86L74 74"/>
+        </g>
+      </svg>
+      <span class="brand__text">
+        <span class="brand__name">dsh-lan-canvas</span>
+        <span class="brand__ver">v1.2.4</span>
+      </span>
+    </a>
+    <nav class="nav" id="primary-nav" aria-label="主导航">
+      <a class="nav__link" href="#features">功能</a>
+      <a class="nav__link" href="#workflow">工作流</a>
+      <a class="nav__link" href="#system">设计系统</a>
+      <a class="nav__link" href="install.html">安装</a>
+      <a class="nav__link" href="changelog.html">更新日志</a>
+    </nav>
+    <div class="head__actions">
+      <a class="ts-btn ts-btn--ghost ts-btn--sm" href="https://github.com/lanlan0811/dsh-lan-canvas"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>GitHub</a>
+      <a class="ts-btn ts-btn--primary ts-btn--sm" href="install.html">安装</a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="展开导航">
+        <svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero__glow" aria-hidden="true"></div>
+    <div class="hero__inner">
+      <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>DeepSeek Harness 插件</p>
+      <h1 class="display-1">AI 画的原型，<br>在<em>一块画布</em>上定稿</h1>
+      <p class="lede">9 个 <code>dsh_canvas_*</code> 工具把前端原型写进可平移缩放的画布，锁定一套项目级风格后每页自动套同一份 token；在画布上选中元素写一句批注，代理按 xpath 回写，交付前跑一遍审计，再导出 React、CSS 变量或原生规格。</p>
+      <div class="hero__actions">
+        <a class="ts-btn ts-btn--primary ts-btn--lg" href="install.html"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>安装画布</a>
+        <a class="ts-btn ts-btn--secondary ts-btn--lg" href="#workflow"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>看它怎么工作</a>
+      </div>
+      <div class="pkg">
+        <span class="pkg__label"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>dsh-lan-canvas</span>
+        <button class="pkg__copy" type="button" data-copy="dsh-lan-canvas">
+          <svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>复制包名
+        </button>
+      </div>
+      <p class="hero__note">在 DSH 的 Plugins 里点 Add plugin，填上面这个包名；需要 Node 24.22.1 以上</p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <section class="manifesto" aria-label="产品概览">
+      <p class="manifesto__line">原型不离开对话：写进画布、选中、批注、审计，<span class="manifesto__quiet">最后导出成能进仓库的代码。</span></p>
+      <p class="manifesto__facts">9 工具 · 13 风格 · 26 交互 ·<br class="br-mobile">10 动效 · 8 代码目标 · 7 审计动作</p>
+    </section>
+  </div>
+
+  <section class="section" id="workflow">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker"><span class="kicker__rule" aria-hidden="true"></span>工作流</p>
+        <h2 class="title-2">三步，从一句话到可交付的原型</h2>
+        <p class="lede-2">画布不是第二个编辑器，它接在对话后面：代理写、你在画布上指、代理改、再一起过检查。</p>
+      </div>
+      <div class="workflow" data-workflow>
+        <div class="workflow__tabs" role="tablist" aria-label="工作流步骤" aria-orientation="vertical">
+          <button class="workflow__tab" id="wf-tab-1" type="button" role="tab" aria-selected="true" aria-controls="wf-panel-1" tabindex="0" data-step="1">
+            <span class="workflow__no">01</span>
+            <span class="workflow__tabtitle">让代理写页面</span>
+          </button>
+          <button class="workflow__tab" id="wf-tab-2" type="button" role="tab" aria-selected="false" aria-controls="wf-panel-2" tabindex="-1" data-step="2">
+            <span class="workflow__no">02</span>
+            <span class="workflow__tabtitle">在画布上改</span>
+          </button>
+          <button class="workflow__tab" id="wf-tab-3" type="button" role="tab" aria-selected="false" aria-controls="wf-panel-3" tabindex="-1" data-step="3">
+            <span class="workflow__no">03</span>
+            <span class="workflow__tabtitle">过检查再交付</span>
+          </button>
+        </div>
+        <div class="workflow__panels">
+          <div class="workflow__panel" id="wf-panel-1" role="tabpanel" aria-labelledby="wf-tab-1" tabindex="0" data-panel="1">
+            <p class="workflow__kicker">写入</p>
+            <h3 class="workflow__title">说清页面与受众，代理一次写一个节点</h3>
+            <p class="workflow__desc">代理调 <span class="mono">dsh_canvas_open</span> 起画布，再用 <span class="mono">upsert_page</span> 一次写一个页面节点。节点按 desktop / tablet / mobile 三档尺寸渲染，长页不会被压扁；页面里的链接会自动连成虚线。</p>
+            <div class="workflow__tools"><span class="chip">dsh_canvas_open</span><span class="chip">upsert_page</span></div>
+          </div>
+          <div class="workflow__panel" id="wf-panel-2" role="tabpanel" aria-labelledby="wf-tab-2" tabindex="0" data-panel="2" hidden>
+            <p class="workflow__kicker">批注与回写</p>
+            <h3 class="workflow__title">选中哪个元素，改的就是哪一处</h3>
+            <p class="workflow__desc">Ctrl / ⌘ 点击选中元素，写一句批注；画布把 xpath 与当前文案交回代理，代理重写该页。新增页面后，页面之间的虚线跳转自动补齐。</p>
+            <div class="workflow__tools"><span class="chip">get_state</span><span class="chip">comments</span><span class="chip">arrange</span></div>
+          </div>
+          <div class="workflow__panel" id="wf-panel-3" role="tabpanel" aria-labelledby="wf-tab-3" tabindex="0" data-panel="3" hidden>
+            <p class="workflow__kicker">检查与交付</p>
+            <h3 class="workflow__title">先过检查，再决定导出成什么</h3>
+            <p class="workflow__desc"><span class="mono">check_style</span> 逐页核对风格，<span class="mono">audit</span> 跑源码契约、可访问性与视觉回归；确认后导出 PNG / ZIP，或按目标导出 React、CSS 变量与多端规格。</p>
+            <div class="workflow__tools"><span class="chip">check_style</span><span class="chip">audit</span><span class="chip">codegen</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker"><span class="kicker__rule" aria-hidden="true"></span>画布能力</p>
+        <h2 class="title-2">画布上不只有截图</h2>
+        <p class="lede-2">每个页面都是真实渲染的 HTML，节点之间有跳转关系，选中和批注会回到代理手里。</p>
+      </div>
+      <div class="features">
+        <div class="board">
+          <span class="board__caption"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>画布界面示意 · 非实拍截图</span>
+
+          <svg class="board__arrow" viewBox="0 0 300 110" aria-hidden="true">
+            <path d="M6 94C84 34 190 22 292 50" fill="none" stroke="var(--ts-color-border-strong)" stroke-width="1.4" stroke-dasharray="6 8" stroke-linecap="round"/>
+            <path d="M292 50L276 40M292 50L274 62" fill="none" stroke="var(--ts-color-border-strong)" stroke-width="1.4" stroke-linecap="round"/>
+          </svg>
+
+          <button class="board__card board__card--a" type="button" data-board-card data-name="首页" data-meta="page-01" data-xpath="/body/section[1]/main/div[1]" data-element="main" aria-pressed="false">
+            <span class="board__head"><i class="board__dot" aria-hidden="true"></i><span class="board__pname">首页</span><span class="board__meta">page-01</span></span>
+            <span class="wire wire--w80"></span>
+            <span class="wire wire--w56"></span>
+            <span class="wire wire--media"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9" r="1.6"/><path d="M21 16l-5-5-9 9"/></svg></span>
+          </button>
+
+          <button class="board__card board__card--b is-selected" type="button" data-board-card data-name="功能页" data-meta="page-02" data-xpath="/body/section[1]/div[1]/h1" data-element="h1" aria-pressed="true">
+            <span class="board__head"><i class="board__dot" aria-hidden="true"></i><span class="board__pname">功能页</span><span class="board__meta">page-02</span></span>
+            <span class="wire wire--grid">
+              <span class="wire__cell"><i class="wire__line"></i><i class="wire__line wire__line--s"></i></span>
+              <span class="wire__cell"><i class="wire__line"></i><i class="wire__line wire__line--s"></i></span>
+              <span class="wire__cell"><i class="wire__line"></i><i class="wire__line wire__line--s"></i></span>
+              <span class="wire__cell"><i class="wire__line"></i><i class="wire__line wire__line--s"></i></span>
+            </span>
+          </button>
+
+          <button class="board__card board__card--c" type="button" data-board-card data-name="更新日志" data-meta="page-03" data-xpath="/body/section[1]/section[2]/article[1]/h2" data-element="h2" aria-pressed="false">
+            <span class="board__head"><i class="board__dot" aria-hidden="true"></i><span class="board__pname">更新日志</span><span class="board__meta">page-03</span></span>
+            <span class="wire wire--bars">
+              <i class="bar bar--h1"></i><i class="bar bar--h2"></i><i class="bar bar--h3"></i><i class="bar bar--hi bar--h4"></i>
+            </span>
+          </button>
+
+          <button class="board__card board__card--d" type="button" data-board-card data-name="安装文档" data-meta="page-04" data-xpath="/body/section[1]/article[1]/h3" data-element="h3" aria-pressed="false">
+            <span class="board__head"><i class="board__dot" aria-hidden="true"></i><span class="board__pname">安装文档</span><span class="board__meta">page-04</span></span>
+            <span class="wire wire--w80"></span>
+            <span class="wire wire--w56"></span>
+            <span class="wire wire--w80"></span>
+            <span class="wire wire--w56"></span>
+          </button>
+
+          <div class="board__pin" aria-hidden="true">1</div>
+          <div class="board__bubble"><b>元素批注</b>标题和卡片标题重了，改成「功能页」。</div>
+
+          <div class="board__inspector" aria-live="polite" data-board-inspector>
+            <div class="board__insp-head"><span>检查器</span><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></div>
+            <div class="board__insp-row"><span>选中页面</span><span class="ts-badge ts-badge--info" data-insp-name>功能页</span></div>
+            <div class="board__xpath" data-insp-xpath>/body/section[1]/div[1]/h1</div>
+            <div class="board__insp-actions">
+              <span class="ts-btn ts-btn--secondary ts-btn--sm"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.8"/></svg>预览此页</span>
+              <span class="ts-btn ts-btn--ghost ts-btn--sm">复制修改请求</span>
+            </div>
+            <div class="board__rule"></div>
+            <div class="board__insp-foot"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/></svg>1 条批注待处理</div>
+            <div class="board__rule"></div>
+            <div class="board__insp-row"><span>页面</span><span class="mono" data-insp-meta>page-02</span></div>
+            <div class="board__insp-row"><span>风格</span><span>Gemini 风</span></div>
+          </div>
+
+          <div class="board__zoom"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>62%<svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></div>
+
+          <svg class="board__cursor" width="26" height="30" viewBox="0 0 26 30" aria-hidden="true">
+            <path d="M2 2l20 12-8.4 1.6L10 28z" fill="var(--ts-color-action-primary)" stroke="var(--ts-color-bg-canvas)" stroke-width="1.6"/>
+          </svg>
+        </div>
+
+        <ul class="capabilities">
+          <li class="capability">
+            <p class="capability__title">无限画布与自动排布</p>
+            <p class="capability__desc">按页面实测内容高度计算行高，七页长短不一也不会互相压住；缩放 10% 平移仍按帧预算走。</p>
+          </li>
+          <li class="capability">
+            <p class="capability__title">元素选中与批注回写</p>
+            <p class="capability__desc">选中元素拿到的 xpath 与文案直接交给代理，改稿不用描述“左边那个按钮”。</p>
+          </li>
+          <li class="capability">
+            <p class="capability__title">页面跳转自动连线</p>
+            <p class="capability__desc">原型里的 <span class="mono">&lt;a href&gt;</span> 与 <span class="mono">data-nav</span> 会被解析成只读虚线箭头，手绘连线优先。</p>
+          </li>
+          <li class="capability">
+            <p class="capability__title">预览与设备切换</p>
+            <p class="capability__desc">网页 / 平板 / 手机 / 自定义尺寸，整页滚动预览；预览里的问题照样按选中与批注回流。</p>
+          </li>
+          <li class="capability">
+            <p class="capability__title">导出 PNG 与多页 ZIP</p>
+            <p class="capability__desc">ZIP 里有 index.html、pages/*.html 与共享的 tokens.css / components.css，解压就能打开。</p>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="system">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker"><span class="kicker__rule" aria-hidden="true"></span>设计与审计</p>
+        <h2 class="title-2">一套风格，整站同源</h2>
+        <p class="lede-2">风格锁定在工作区的 <span class="mono">.dsh-canvas/project.json</span>，新页面自动套用；审计把“看起来还行”变成可复现的结论。</p>
+      </div>
+      <div class="duo">
+        <div class="panel">
+          <p class="panel__head"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg>设计系统</p>
+          <p class="panel__desc">写入时自动注入 token 与组件样式，页面里只写 <span class="mono">var(--ts-*)</span> 与 <span class="mono">ts-*</span> 类。也能从现有 HTML / CSS / URL 反抽取一套，或从仓库里的 shadcn、Ant Design 主题导入。</p>
+          <div class="kv">
+            <div class="kv__row"><span class="kv__key">内置风格</span><span class="kv__val">13 套，含 Gemini 风、DSH 风、极简与 Apple 风</span></div>
+            <div class="kv__row"><span class="kv__key">交互模式</span><span class="kv__val">26 个，tabs / modal / drawer / split-button 等</span></div>
+            <div class="kv__row"><span class="kv__key">动效</span><span class="kv__val">10 个，与交互库独立，按需注入运行时</span></div>
+            <div class="kv__row"><span class="kv__key">图标</span><span class="kv__val">77 个，统一 SVG，不用 emoji 当图标</span></div>
+            <div class="kv__row"><span class="kv__key">页面模板</span><span class="kv__val">4 个：dashboard / landing / showcase / product-launch</span></div>
+            <div class="kv__row"><span class="kv__key">品牌包</span><span class="kv__val">导出为单个 JSON，含 token、记忆与校验和</span></div>
+          </div>
+        </div>
+        <div class="panel">
+          <p class="panel__head"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M7.5 12.5l3 3 6-6"/></svg>审计与检查</p>
+          <p class="panel__desc"><span class="mono">check_style</span> 在每次写入后核对 token、类名、图标与动效；<span class="mono">dsh_canvas_audit</span> 提供 7 个动作，从源码契约一直到三尺寸截图。</p>
+          <div class="kv">
+            <div class="kv__row"><span class="kv__key">contract</span><span class="kv__val">源码级设计契约，不依赖浏览器，可独立跑进 CI</span></div>
+            <div class="kv__row"><span class="kv__key">a11y</span><span class="kv__val">对比度、可访问名、表单标签、焦点样式、目标尺寸</span></div>
+            <div class="kv__row"><span class="kv__key">visual</span><span class="kv__val">与视觉基线逐像素比较，给出偏离度分数</span></div>
+            <div class="kv__row"><span class="kv__key">drift</span><span class="kv__val">与上一次设计快照比，回答这次改版偏离了什么</span></div>
+            <div class="kv__row"><span class="kv__key">review</span><span class="kv__val">1440 / 768 / 390 三尺寸截图与客观几何报告</span></div>
+            <div class="kv__row"><span class="kv__key">clean</span><span class="kv__val">清理审计产物，默认只预览，确认后才删除</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--plain" id="export">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="kicker"><span class="kicker__rule" aria-hidden="true"></span>导出</p>
+        <h2 class="title-2">交付的是能进仓库的代码</h2>
+        <p class="lede-2">同一个页面可以按目标导出，Web 目标是真实组件代码，多端目标是主题与规格清单。</p>
+      </div>
+      <div class="table-wrap">
+        <table class="rows">
+          <thead>
+            <tr><th>目标</th><th>产物</th><th>说明</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>React + TSX</td><td>组件文件 + 类型声明</td><td>生成后过一遍 tsc，作为可编译的起点</td></tr>
+            <tr><td>CSS 变量</td><td><code>tokens.css</code> + 无框架 HTML</td><td>最轻的一档，直接静态托管</td></tr>
+            <tr><td>Tailwind</td><td>主题配置与样式片段</td><td>沿用现有 Tailwind 工程</td></tr>
+            <tr><td>shadcn</td><td>组件 props + 主题变量</td><td>依赖 <code>@/components/ui/*</code>，需自行安装合并</td></tr>
+            <tr><td>Ant Design</td><td><code>ConfigProvider</code> 主题 + 组件</td><td>按 AntD v5 token 结构生成</td></tr>
+            <tr><td>iOS / Android / 小程序</td><td>主题文件 + <code>design-spec.md</code></td><td>页面代码按规格自写，真机校对</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="callout">
+        <svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
+        <span>多端产物是主题与规格，不是可直接运行的原生工程；HTML 到原生必然有损（flex、grid、伪元素、自定义滚动无法一一对应），不要按像素级还原验收。</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="cta">
+      <div>
+        <h2 class="cta__title">装一次，画布常驻左侧栏</h2>
+        <p class="cta__desc">装完会多出 9 个工具与一个技能，输入框左侧多一个「设计」入口。风格锁在工作区，数据只写 <span class="mono">.dsh-canvas/</span>。</p>
+      </div>
+      <div class="cta__side">
+        <div class="installer" data-installer>
+          <div class="installer__tabs" role="tablist" aria-label="安装方式">
+            <button class="installer__tab is-active" type="button" role="tab" aria-selected="true" data-install="npm">npm</button>
+            <button class="installer__tab" type="button" role="tab" aria-selected="false" data-install="git">仓库 URL</button>
+            <button class="installer__tab" type="button" role="tab" aria-selected="false" data-install="tgz">tarball</button>
+          </div>
+          <div class="installer__cmd">
+            <code data-install-code>dsh-lan-canvas</code>
+            <button class="installer__copy" type="button" data-copy="dsh-lan-canvas" aria-label="复制安装目标">
+              <svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>复制
+            </button>
+          </div>
+          <p class="installer__hint" data-install-hint>在 Plugins 里点 Add plugin，把这一行填进去</p>
+        </div>
+        <div class="cta__buttons">
+          <a class="btn-invert" href="install.html"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>安装文档</a>
+          <a class="btn-outline-light" href="https://github.com/lanlan0811/dsh-lan-canvas/releases"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>GitHub Release</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__grid">
+      <div>
+        <div class="foot__brand">
+          <svg class="foot__mark" viewBox="0 0 128 128" role="img" aria-label="画布图标">
+            <defs><linearGradient id="mark-foot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ts-color-brand-600)"/><stop offset="1" stop-color="var(--ts-color-status-success)"/></linearGradient></defs>
+            <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#mark-foot)"/>
+            <g fill="none" stroke="var(--ts-color-action-primary-text)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M28 50V28h22"/><path d="M100 50V28H78"/><path d="M28 78v22h22"/><path d="M100 78v22H78"/>
+              <circle cx="64" cy="64" r="14"/><path d="M42 42l12 12M86 42L74 54M42 86l12-12M86 86L74 74"/>
+            </g>
+          </svg>
+          <span class="brand__name">dsh-lan-canvas</span>
+        </div>
+        <p class="foot__desc">由 Tianshu-Canvas 移植的 DeepSeek Harness 无限画布设计工作台。可交互原型写入画布，人在画布上批注，代理按 xpath 回写。</p>
+      </div>
+      <div class="foot__col">
+        <h2>产品</h2>
+        <ul>
+          <li><a href="#features">画布能力</a></li>
+          <li><a href="#workflow">工作流</a></li>
+          <li><a href="#system">设计与审计</a></li>
+          <li><a href="#export">导出</a></li>
+        </ul>
+      </div>
+      <div class="foot__col">
+        <h2>文档</h2>
+        <ul>
+          <li><a href="install.html">安装与上手</a></li>
+          <li><a href="changelog.html">更新日志</a></li>
+          <li><a href="https://github.com/lanlan0811/dsh-lan-canvas/blob/main/docs/DETAIL.md">产品详情</a></li>
+          <li><a href="https://github.com/lanlan0811/dsh-lan-canvas/issues">问题反馈</a></li>
+        </ul>
+      </div>
+      <div class="foot__col">
+        <h2>项目</h2>
+        <ul>
+          <li><a href="https://www.npmjs.com/package/dsh-lan-canvas">npm · dsh-lan-canvas</a></li>
+          <li><a href="https://github.com/lanlan0811/dsh-lan-canvas">GitHub 仓库</a></li>
+          <li><a href="https://github.com/lanlan0811/dsh-lan-canvas/releases">Release</a></li>
+          <li><a href="https://github.com/lanlan0811/dsh-lan-canvas/blob/main/LICENSE">Apache-2.0</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot__bottom">
+      <span>dsh-lan-canvas v1.2.4 · Apache-2.0 · 数据只写工作区 .dsh-canvas/</span>
+      <span>本站不含 CDN、外链字体与第三方脚本</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/site.js" defer></script>
+</body>
+</html>

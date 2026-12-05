@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>更新日志 · dsh-lan-canvas</title>
+<meta name="description" content="dsh-lan-canvas 更新日志：1.2.4 移植 DSH 风与独立动效库，1.2.3 引入 Gemini 风，1.2.x 的排布与性能修复，以及画布内对话的历史。">
+<meta property="og:title" content="更新日志 · dsh-lan-canvas">
+<meta property="og:description" content="1.2.4 移植 DSH 风与独立动效库；1.2.3 引入 Gemini 风；1.2.x 的排布与性能修复。">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/tokens.css">
+<link rel="stylesheet" href="assets/css/components.css">
+<link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+
+<header class="site-head">
+  <div class="wrap site-head__inner">
+    <a class="brand" href="index.html" aria-label="dsh-lan-canvas 首页">
+      <svg class="brand__mark" viewBox="0 0 128 128" role="img" aria-label="画布图标">
+        <defs><linearGradient id="mark-head" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ts-color-brand-600)"/><stop offset="1" stop-color="var(--ts-color-status-success)"/></linearGradient></defs>
+        <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#mark-head)"/>
+        <g fill="none" stroke="var(--ts-color-action-primary-text)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M28 50V28h22"/><path d="M100 50V28H78"/><path d="M28 78v22h22"/><path d="M100 78v22H78"/>
+          <circle cx="64" cy="64" r="14"/><path d="M42 42l12 12M86 42L74 54M42 86l12-12M86 86L74 74"/>
+        </g>
+      </svg>
+      <span class="brand__text">
+        <span class="brand__name">dsh-lan-canvas</span>
+        <span class="brand__ver">v1.2.4</span>
+      </span>
+    </a>
+    <nav class="nav" id="primary-nav" aria-label="主导航">
+      <a class="nav__link" href="index.html#features">功能</a>
+      <a class="nav__link" href="index.html#workflow">工作流</a>
+      <a class="nav__link" href="index.html#system">设计系统</a>
+      <a class="nav__link" href="install.html">安装</a>
+      <a class="nav__link" href="changelog.html" aria-current="page">更新日志</a>
+    </nav>
+    <div class="head__actions">
+      <a class="ts-btn ts-btn--ghost ts-btn--sm" href="https://github.com/lanlan0811/dsh-lan-canvas"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>GitHub</a>
+      <a class="ts-btn ts-btn--primary ts-btn--sm" href="install.html">安装</a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="展开导航">
+        <svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="page-hero">
+    <div class="wrap">
+      <p class="kicker"><span class="kicker__rule" aria-hidden="true"></span>更新日志</p>
+      <h1 class="page-hero__title">从移植到 1.2.4</h1>
+      <p class="page-hero__desc">这里只写已经发布的内容。细节、验收记录与兼容性边界以仓库 <span class="mono">release/</span> 目录下的发布说明为准，标签是 <span class="mono">v&lt;版本&gt;</span>。</p>
+    </div>
+  </section>
+
+  <section class="section section--plain" id="log">
+    <div class="wrap">
+      <div class="releases">
+        <article class="release">
+          <div class="release__head">
+            <span class="release__ver">v1.2.4</span>
+            <span class="release__date">2026-12-05</span>
+            <span class="ts-badge ts-badge--info">最新</span>
+          </div>
+          <p class="release__summary">移植上游 Tianshu-Canvas v1.1.3：新增第 13 套内置风格「DSH 风」、独立动效库（10 个模式）、交互 split-button，以及 product-launch 产品发布页模板。画布 UI、9 个工具、4 条路由、项目格式与权限模型保持不变。</p>
+          <ul class="release__list">
+            <li>DSH 风：近黑画布配半透明玻璃面板、发丝描边与纯白胶囊主操作，深空蓝只作链接与焦点；标题用 Montserrat 气质字体栈与 0.22em 眉标字距。</li>
+            <li>动效库与交互库完全独立：动效有自己的根属性与样式类前缀，构建期拒绝交互根属性与交互样式类。</li>
+            <li>按需注入：只用纯 CSS 动效时只注入 <span class="mono">motions.css</span>，只有 rise-in 或页面级暂停才注入 <span class="mono">motions.js</span>。</li>
+            <li>split-button 修复上游「回写目标覆盖主按钮图标」的隐患：优先回写主按钮内部的文案节点，保留图标。</li>
+            <li>product-launch 模板修复 <span class="mono">ts-m-stagger</span> 的 <span class="mono">display: contents</span> 覆盖网格、导致能力卡塌成一列的问题。</li>
+          </ul>
+        </article>
+
+        <article class="release">
+          <div class="release__head">
+            <span class="release__ver">v1.2.3</span>
+            <span class="release__date">2026-12-05</span>
+          </div>
+          <p class="release__summary">移植 Tianshu-Canvas v1.1.2 的设计系统更新：第 12 套内置风格「Gemini 风」，交互库 23 → 25，新增 showcase 模型发布页模板。</p>
+          <ul class="release__list">
+            <li>Gemini 风：纯白纸面配石墨黑主操作 <span class="mono">#121317</span>，Gemini 蓝只用于链接、焦点与数据强调；48px 胶囊按钮、16px 卡片、36px 大圆角面板。</li>
+            <li>新增 <span class="mono">hero-glow</span> 首屏光晕（指针跟随，触摸与键盘不受影响）与 <span class="mono">carousel</span> 卡片轮播（←→ / Home / End 可翻页）。</li>
+            <li>showcase 模板：光晕首屏 → 能力卡三栏 → 基准数据表 → 评价轮播 → 双入口行动区；宽屏轮播加 900px 限宽，保证翻页按钮有效。</li>
+          </ul>
+        </article>
+
+        <article class="release">
+          <div class="release__head">
+            <span class="release__ver">v1.2.2</span>
+            <span class="release__date">2026-12-05</span>
+          </div>
+          <p class="release__summary">修复 Issue #12：页面内容高度不一致时，点「自动排布」后节点互相堆叠。根因是排布只用设备设计高度，而画布实际渲染高度是 <span class="mono">max(设计高度, 实测内容高度)</span>。</p>
+          <ul class="release__list">
+            <li>七页声明 800×600、内容高度交替 300 / 1400 时，旧逻辑行坐标按 600 计算，长页会越过下一行起点。</li>
+            <li>修复后按实测高度计算，行坐标 <span class="mono">0 / 1542 / 3084</span>，真实 DOM 两两不重叠。</li>
+          </ul>
+        </article>
+
+        <article class="release">
+          <div class="release__head">
+            <span class="release__ver">v1.2.1</span>
+            <span class="release__date">2026-12-05</span>
+          </div>
+          <p class="release__summary">修复 Issue #11：30 个页面缩到最小 10% 后拖拽平移卡顿。根因是网格层每帧修改 <span class="mono">background-position</span>，30 个 iframe 同时可见时反复重绘整屏点阵。</p>
+          <ul class="release__list">
+            <li>网格改为「一次栅格化、平移只移动合成层」，同机基准 p95 帧间隔 16.9ms → 10.8ms（-36%）。</li>
+            <li>页面内容与交互保持不变。</li>
+          </ul>
+        </article>
+
+        <article class="release">
+          <div class="release__head">
+            <span class="release__ver">v1.2.0</span>
+            <span class="release__date">2026-12-03</span>
+          </div>
+          <p class="release__summary">画布内对话升级为独立的对话悬浮窗：点左下角悬浮球即可在画布上直接对话、回答提问、处理工具授权，不再切回对话主面板，也不挤压画布。原计划的 1.1.10 合并进 1.2.0。</p>
+          <ul class="release__list">
+            <li>悬浮球从「切回对话」改为「开 / 收悬浮窗」：约 440×590，锚定左下、覆盖画布，Escape 可收起。</li>
+            <li>读真实会话数据：用户消息、助手回复、工具调用、上下文注入、命令执行、压缩与重试都会显示。</li>
+            <li>提问卡、计划确认卡与工具授权卡都能在浮窗内作答；有待回答或待授权时头部显示状态，不伪装成「正在思考」。</li>
+          </ul>
+        </article>
+
+        <article class="release">
+          <div class="release__head">
+            <span class="release__ver">v1.1.9</span>
+            <span class="release__date">2026-12-02</span>
+          </div>
+          <p class="release__summary">画布内直接对话与审计产物清理入口。9 个工具、4 条路由、技能与 <span class="mono">.dsh-canvas/</span> 数据格式保持不变。</p>
+          <ul class="release__list">
+            <li>悬浮球不再切回对话主面板，改为开 / 收左侧「画布对话」面板，可直接发送、停止并实时查看会话消息。</li>
+            <li><span class="mono">dsh_canvas_audit action=clean</span> 默认只预览，<span class="mono">dry_run=false</span> 才删除，可用 <span class="mono">keep_latest</span> / <span class="mono">max_age_days</span> / <span class="mono">max_total_mb</span> 收窄范围。</li>
+          </ul>
+        </article>
+
+        <article class="release">
+          <div class="release__head">
+            <span class="release__ver">v1.1.8</span>
+            <span class="release__date">2026-11-30</span>
+          </div>
+          <p class="release__summary">画布前端 UI 同步 Tianshu-Canvas v1.1.1 的「极简风」重写。只移植前端 UI，9 个工具、4 条路由、技能与项目数据格式不变；DSH 专属能力（自动排布、总预览、派生跳转连线、设计模式）全部保留。</p>
+        </article>
+      </div>
+
+      <div class="older">
+        <p class="kicker"><span class="kicker__rule" aria-hidden="true"></span>更早的里程碑</p>
+        <div class="older__list">
+          <div class="older__row"><span class="v">v1.1.0</span><span class="d">2026-11-23</span><span class="t">npm 包名从 dsh-canvas 迁移到 dsh-lan-canvas，内部稳定标识保持不变</span></div>
+          <div class="older__row"><span class="v">v1.0.0</span><span class="d">2026-11-23</span><span class="t">首个 DeepSeek Harness 正式版：9 个工具 + 技能 + /design 设计模式，数据目录改为 .dsh-canvas/</span></div>
+          <div class="older__row"><span class="v">v0.9.5</span><span class="d">2026-11-23</span><span class="t">Tianshu TPI 插件时期最后一版，之后完整移植为 DSH bundle</span></div>
+        </div>
+        <p class="muted" style="margin-top: var(--ts-space-5); font-size: var(--ts-fs-sm); line-height: var(--ts-lh-relaxed);">0.1.0 到 1.1.7 的逐条记录（2026-11-04 起）与每个版本的验收表，见 GitHub Release 与仓库 <span class="mono">release/</span> 目录，目前共 58 份发布说明。</p>
+        <div class="cta__buttons" style="margin-top: var(--ts-space-6);">
+          <a class="ts-btn ts-btn--secondary" href="https://github.com/lanlan0811/dsh-lan-canvas/releases"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>在 GitHub 看全部 Release</a>
+          <a class="ts-btn ts-btn--ghost" href="install.html"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>安装最新版</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot__grid">
+      <div>
+        <div class="foot__brand">
+          <svg class="foot__mark" viewBox="0 0 128 128" role="img" aria-label="画布图标">
+            <defs><linearGradient id="mark-foot" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--ts-color-brand-600)"/><stop offset="1" stop-color="var(--ts-color-status-success)"/></linearGradient></defs>
+            <rect x="4" y="4" width="120" height="120" rx="26" fill="url(#mark-foot)"/>
+            <g fill="none" stroke="var(--ts-color-action-primary-text)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M28 50V28h22"/><path d="M100 50V28H78"/><path d="M28 78v22h22"/><path d="M100 78v22H78"/>
+              <circle cx="64" cy="64" r="14"/><path d="M42 42l12 12M86 42L74 54M42 86l12-12M86 86L74 74"/>
+            </g>
+          </svg>
+          <span class="brand__name">dsh-lan-canvas</span>
+        </div>
+        <p class="foot__desc">由 Tianshu-Canvas 移植的 DeepSeek Harness 无限画布设计工作台。可交互原型写入画布，人在画布上批注，代理按 xpath 回写。</p>
+      </div>
+      <div class="foot__col">
+        <h2>产品</h2>
+        <ul>
+          <li><a href="index.html#features">画布能力</a></li>
+          <li><a href="index.html#workflow">工作流</a></li>
+          <li><a href="index.html#system">设计与审计</a></li>
+          <li><a href="index.html#export">导出</a></li>
+        </ul>
+      </div>
+      <div class="foot__col">
+        <h2>文档</h2>
+        <ul>
+          <li><a href="install.html">安装与上手</a></li>
+          <li><a href="changelog.html">更新日志</a></li>
+          <li><a href="https://github.com/lanlan0811/dsh-lan-canvas/blob/main/docs/DETAIL.md">产品详情</a></li>
+          <li><a href="https://github.com/lanlan0811/dsh-lan-canvas/issues">问题反馈</a></li>
+        </ul>
+      </div>
+      <div class="foot__col">
+        <h2>项目</h2>
+        <ul>
+          <li><a href="https://www.npmjs.com/package/dsh-lan-canvas">npm · dsh-lan-canvas</a></li>
+          <li><a href="https://github.com/lanlan0811/dsh-lan-canvas">GitHub 仓库</a></li>
+          <li><a href="https://github.com/lanlan0811/dsh-lan-canvas/releases">Release</a></li>
+          <li><a href="https://github.com/lanlan0811/dsh-lan-canvas/blob/main/LICENSE">Apache-2.0</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot__bottom">
+      <span>dsh-lan-canvas v1.2.4 · Apache-2.0 · 数据只写工作区 .dsh-canvas/</span>
+      <span>本站不含 CDN、外链字体与第三方脚本</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/js/site.js" defer></script>
+</body>
+</html>
