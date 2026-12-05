@@ -1676,6 +1676,18 @@ table.rows td code {
 
 /* ---------- 按钮动态反馈（主区域） ---------- */
 
+/* 只有非画布卡片的按钮需要 relative 作为涟漪定位上下文；画布卡片保持 absolute 布局。 */
+main .ts-btn,
+main .pkg__copy,
+main .cmd__copy,
+main .installer__tab,
+main .installer__copy,
+main .workflow__tab,
+main .btn-invert,
+main .btn-outline-light {
+  position: relative;
+}
+
 main .ts-btn,
 main .pkg__copy,
 main .cmd__copy,
@@ -1685,7 +1697,6 @@ main .workflow__tab,
 main .board__card,
 main .btn-invert,
 main .btn-outline-light {
-  position: relative;
   overflow: hidden;
   transition:
     translate var(--ts-motion-fast) var(--ts-motion-easing),
