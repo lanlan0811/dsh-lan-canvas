@@ -54,6 +54,8 @@ CLAUDE.md
 # 画布项目数据（工作区内，不应入库）
 .dsh-canvas/
 
+official-website/
+
 # Frameworks / bundlers
 .vite/
 .next/
