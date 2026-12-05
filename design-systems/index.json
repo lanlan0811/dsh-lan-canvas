@@ -97,6 +97,14 @@
       "description": "纯白纸面配石墨黑主操作，Gemini 蓝只出现在链接、焦点与数据强调；48px 胶囊按钮、16px 圆角卡片与 36px 大圆角面板，首屏蓝色光晕、发丝分隔线与入视口渐显动效，适合 AI 模型发布页、开发者营销站与产品介绍页。",
       "tags": ["ai", "gradient", "light", "dark"],
       "swatches": ["#ffffff", "#f8f9fc", "#3186ff", "#121317"]
+    },
+    {
+      "id": "deepseek-harness",
+      "name": "DSH 风",
+      "tagline": "近黑玻璃、深空蓝、胶囊按钮、逐段入场",
+      "description": "近黑画布上铺半透明玻璃面板与细描边，主操作是一枚纯白胶囊按钮，深空蓝只作链接与焦点；标题 0.22em 大字距眉标、Montserrat 大标题，配合模糊上浮入场与循环演示动效，适合 AI Agent 发布会、开发者产品页与暗色营销站。",
+      "tags": ["dark", "glass", "pill", "ai"],
+      "swatches": ["#0a0a0a", "#141414", "#4d6bfe", "#ffffff"]
     }
   ]
 }

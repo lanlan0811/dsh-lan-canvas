@@ -33,8 +33,8 @@ whenToUse: 用户要做页面/原型/设计稿、画布、前端界面设计，�
   不要用 emoji 当图标，不要外链图标库 / 字体。
   只有静态 HTML 里的图标会展开；脚本要用图标时，把它写在 `<template>` 里再克隆，不要写在 JS 字符串中。
 - 需要内容匹配的完整原型：dsh_canvas_style（action=prototype，prototype_id=<id>）；新原型用登记的 tp-* 局部类与根节点作用域 CSS，可用 clamp/grid 比例组织布局，不关闭旧 token 和组件校验。
-- 需要旧骨架：`dsh_canvas_style`（action=template，template_id=dashboard|landing|showcase）取完整 HTML，改内容后交给 `dsh_canvas_upsert_page`。
-- 每次写完页面调用 `dsh_canvas_check_style`（只报告）；有 color / font / spacing / icon / component 命中就修掉再交付。
+- 需要旧骨架：`dsh_canvas_style`（action=template，template_id=dashboard|landing|showcase|product-launch）取完整 HTML，改内容后交给 `dsh_canvas_upsert_page`。
+- 每次写完页面调用 `dsh_canvas_check_style`（只报告）；有 color / font / spacing / icon / component / interaction / motion 命中就修掉再交付。
   每页只做一轮检查，改完即交付，不要反复检查同一页。
   **不要**把检查清单原样念给用户，除非用户问。
 - 换风格用 `dsh_canvas_style set`：所有页面会被重写、画布自动刷新；告知用户即可。
@@ -75,7 +75,7 @@ whenToUse: 用户要做页面/原型/设计稿、画布、前端界面设计，�
 用户要「专属设计系统」时用 `dsh_canvas_design_system`（见第 2 步的自定义分支）。要点：
 
 - **只在本工作区生效**，存在 `.dsh-canvas/library/`（随项目数据一起被 gitignore，不随仓库分发）。
-- **只能改 token，不能扩展组件/图标/交互**：`ts-*` 组件类（26 个）、图标名（77 个）与交互库（25 个模式）都是共享的，
+- **只能改 token，不能扩展组件/图标/交互/动效**：`ts-*` 组件类（26 个）、图标名（77 个）、交互库（26 个模式）与动效库（10 个模式）都是共享的，
   自定义风格只决定它们的颜色 / 字体 / 间距 / 圆角 / 阴影 / 尺寸。不要发明新的 `ts-` 类或图标名。
 - **变量名必须与内置风格完全一致**（工具会校验），值自由。
 - **tokens 契约**（`dsh_canvas_design_system` 的 `create` 参数；值自由、键名固定）：
@@ -133,7 +133,7 @@ slug 歧义会**直接报错**，改用真实 id 或 `data-nav`。`edges`（画�
 界面交互**不要自己写一套 JS**——用交互库声明式标记，写入时工具会自动注入共享样式与运行时：
 
 - 先 `dsh_canvas_style`（action=get）看「交互库」清单；取某个交互的骨架用
-  `dsh_canvas_style`（action=interaction, interaction_id=tabs|modal|drawer|dropdown|accordion|toast|
+  `dsh_canvas_style`（action=interaction, interaction_id=tabs|modal|drawer|dropdown|split-button|accordion|toast|
   tooltip|loading-skeleton|progress|form-validation|segmented|switch|stepper|pagination|sortable-table|date-picker|
   scroll-progress|hero-glow|sticky-header|carousel|scroll-reveal|tilt-card|mobile-nav|copy-code|toc-outline）。
 - 用 `data-ts-*` 根标记 + 交互 `ts-*` 类表达（如 `<div class="ts-i-tabs" data-ts-tabs>`）；
@@ -142,6 +142,18 @@ slug 歧义会**直接报错**，改用真实 id 或 `data-nav`。`edges`（画�
 - **硬约束（违反会失效）**：脚本只能内联写在 `<script>`；**禁止 `fetch`/XHR**（页面 CSP 禁 connect）；
   **禁止 `localStorage`/`sessionStorage`/`document.cookie`**（iframe 无同源，会抛异常），需要状态就用内存变量；
   表单只做前端校验（`form-action 'none'`，不会真的提交）。脚本动态生成的元素在画布上不可选中回写。
+
+### 页面动效（动效库，独立于交互库）
+
+动效只管「怎么动」，交互只管「怎么响应操作」；两者不要混用，也不要自己写动画 JS：
+
+- 先 `dsh_canvas_style`（action=get）看「动效库」清单；取骨架用
+  `dsh_canvas_style`（action=motion, motion_id=enter-blur|stagger|rise-in|press-ripple|clip-reveal|
+  float-loop|pulse-dot|shimmer|disclose|marquee）。
+- 用 `data-ts-m-*` 根标记 + `ts-m-*` 类；纯 CSS 动效不会注入脚本，只有 `rise-in` 与
+  `data-ts-m-pausable` 页面暂停才注入 `motions.js`。写入时自动按需注入。
+- 减少动效时统一缩短到 0.01ms；循环动效不要用于承载信息，装饰元素加 `aria-hidden`。
+- 动效库与交互库分别校验：动效条目不得出现 `ts-i-*` 或交互根属性，反之亦然。
 
 ## 迭代与交付（v0.2.0）
 
@@ -282,7 +294,7 @@ slug 歧义会**直接报错**，改用真实 id 或 `data-nav`。`edges`（画�
 | `dsh_canvas_upsert_page` | 新增页面，或更新已有页面（HTML / 标题 / 位置 / 尺寸）；`inline_assets` 可内联被拦资源 | 已 `dsh_canvas_open` 且已生成原型后；重命名、移动也用它 |
 | `dsh_canvas_get_state` | 读取页面列表、连线、用户当前选中项、画布 URL | 需要查看/确认，或用户选中元素后据此修改 |
 | `dsh_canvas_arrange` | 删除 / 复制页面、连线 / 取消连线（`action` 选择） | 编排画布、表达页面流程时 |
-| `dsh_canvas_style` | 列出 / 查看 / 锁定 / 切换设计风格，取模板或交互骨架 HTML，或 `action=codegen` 导出生产代码 | 用户没指定风格时先 list 再问；写页面前 get；需要骨架时 template / interaction；导出代码时**先问目标（多端再问技术栈）**再 codegen |
+| `dsh_canvas_style` | 列出 / 查看 / 锁定 / 切换设计风格，取模板、交互或动效骨架 HTML，或 `action=codegen` 导出生产代码 | 用户没指定风格时先 list 再问；写页面前 get；需要骨架时 template / interaction / motion；导出代码时**先问目标（多端再问技术栈）**再 codegen |
 | `dsh_canvas_check_style` | 只读检查页面是否符合当前风格 | 每次写完页面后；用户问「为什么风格不统一」时 |
 | `dsh_canvas_design_system` | 创建 / 查看 / 删除自定义设计系统；`extract` 反抽取；`import` 从仓库主题导入；`export` / `import_pack` 品牌包 | 用户要做「专属设计系统」时：问清配置后 create；要「照这个站点的风格」时 extract（先 dry_run）；要接入现有项目主题时 import；要交接/迁移时 export / import_pack |
 | `dsh_canvas_audit` | 设计 CI：契约、可访问性、视觉回归、设计漂移、审计产物清理（`action`: contract / a11y / visual / baseline / drift / review / clean） | 交付前跑 contract；上线前跑 a11y；改版前后跑 baseline→visual；想知道哪里偏离规范时 drift；审计产物占空间时 clean（先预览、经用户同意再删） |

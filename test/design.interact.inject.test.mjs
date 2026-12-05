@@ -81,7 +81,7 @@ test('交互库：dsh_canvas_style get 列清单，action=interaction 取骨架'
   try {
     await tools.dsh_canvas_style.execute({ input: { action: 'set', style_id: 'apple' }, cwd })
     const get = await tools.dsh_canvas_style.execute({ input: { action: 'get' }, cwd })
-    assert.match(get.content, /交互库（25）/)
+    assert.match(get.content, /交互库（26）/)
 
     const one = await tools.dsh_canvas_style.execute({ input: { action: 'interaction', interaction_id: 'modal' }, cwd })
     assert.ok(!one.isError, one.content)
@@ -98,6 +98,11 @@ test('交互库：dsh_canvas_style get 列清单，action=interaction 取骨架'
     assert.ok(!hero.isError, hero.content)
     assert.ok(hero.content.includes('ts-i-hero'), '应含光晕骨架与类')
     assert.ok(hero.content.includes('data-ts-hero'))
+
+    const split = await tools.dsh_canvas_style.execute({ input: { action: 'interaction', interaction_id: 'split-button' }, cwd })
+    assert.ok(!split.isError, split.content)
+    assert.ok(split.content.includes('ts-i-split'), '应含分裂按钮骨架与类')
+    assert.ok(split.content.includes('data-ts-split'))
 
     const bad = await tools.dsh_canvas_style.execute({ input: { action: 'interaction', interaction_id: 'nope' }, cwd })
     assert.equal(bad.isError, true)

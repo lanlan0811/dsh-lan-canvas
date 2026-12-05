@@ -8,7 +8,7 @@
  * 其中命名色只查 color/background/border 等颜色相关属性。
  */
 import { findBlockedResources } from './resources.js'
-import { resolveDesignStyle, type DesignManifest } from './design.js'
+import { motionUsage, resolveDesignStyle, type DesignManifest } from './design.js'
 import { prototypeClasses } from './prototypes.js'
 import {
   CLASS_ATTR_RE as CLASS_ATTR,
@@ -33,7 +33,7 @@ import {
   maskUrls,
 } from './cssParse.js'
 
-export type LintRule = 'color' | 'font' | 'spacing' | 'radius' | 'icon' | 'component' | 'interaction' | 'token' | 'resource'
+export type LintRule = 'color' | 'font' | 'spacing' | 'radius' | 'icon' | 'component' | 'interaction' | 'motion' | 'token' | 'resource'
 
 export interface LintFinding {
   rule: LintRule
@@ -54,7 +54,7 @@ export interface LintReport {
 
 const MAX_FINDINGS = 40
 
-const RULES: LintRule[] = ['color', 'font', 'spacing', 'radius', 'icon', 'component', 'interaction', 'token', 'resource']
+const RULES: LintRule[] = ['color', 'font', 'spacing', 'radius', 'icon', 'component', 'interaction', 'motion', 'token', 'resource']
 
 function nearest<T extends number>(values: T[], target: number): T[] {
   const sorted = [...values].sort((a, b) => Math.abs(a - target) - Math.abs(b - target))
@@ -107,7 +107,7 @@ export function lintHtml(html: string, styleId: string | null, cwd?: string): Li
   const varSet = new Set(manifest.vars)
   const iconSet = new Set(manifest.iconNames)
   // 交互库独有类也是合法 ts-* 类，与组件类合并，避免误报「组件目录无此类」。
-  const classSet = new Set([...manifest.componentClasses, ...(manifest.interactionClasses ?? [])])
+  const classSet = new Set([...manifest.componentClasses, ...(manifest.interactionClasses ?? []), ...(manifest.motionClasses ?? [])])
   const compositionClasses = new Set(prototypeClasses())
   const interactionClassSet = new Set(manifest.interactionClasses ?? [])
   const familySet = new Set(manifest.fontFamilies.map((f) => f.split(',')[0]!.trim().replace(/^['"]|['"]$/g, '').toLowerCase()))
@@ -207,6 +207,16 @@ export function lintHtml(html: string, styleId: string | null, cwd?: string): Li
     }
   }
 
+  // 6.5) 动效：用到动效标记/类但缺动效样式，或需要脚本的动效缺运行时。
+  const motion = motionUsage(html, style)
+  if (motion.ids.length || motion.pause) {
+    if (!hasMotionInjection(html)) {
+      add('motion', 0, `用到动效（${[...motion.ids, ...(motion.pause ? ['页面暂停'] : [])].slice(0, 6).join('、')}）但缺少动效库样式；请用 dsh_canvas_upsert_page 重新写入以自动注入`)
+    } else if (!hasMotionRuntime(html) && (motion.pause || motion.ids.some((id) => style.motions.catalog[id]?.requiresScript))) {
+      add('motion', 0, '用到需要脚本的动效（如 rise-in / 页面暂停）但缺少动效运行时；请用 dsh_canvas_upsert_page 重新写入以自动注入')
+    }
+  }
+
   const total = Object.values(counts).reduce((a, b) => a + b, 0)
   findings.sort((a, b) => a.line - b.line)
   return { styleId, styleName: style.summary.name, findings, counts, truncated: total > MAX_FINDINGS, total }
@@ -215,6 +225,15 @@ export function lintHtml(html: string, styleId: string | null, cwd?: string): Li
 /** 原始 HTML 里是否存在注入的交互运行时（style/script）。 */
 function hasRuntimeInjection(html: string): boolean {
   return /id="tianshu-interactions"/.test(html)
+}
+
+/** 原始 HTML 里是否存在注入的动效库样式 / 运行时。 */
+function hasMotionInjection(html: string): boolean {
+  return /id="tianshu-motions"/.test(html)
+}
+
+function hasMotionRuntime(html: string): boolean {
+  return /<script id="tianshu-motions"/.test(html)
 }
 
 /** 掩码后的页面正文里用到了哪些交互（命中 data-ts-* 根属性或交互独有类）。 */

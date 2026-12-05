@@ -62339,7 +62339,7 @@ ${darkLines.join("\n")}
   }
   return css;
 }
-function buildManifest(tokens, { icons, componentClasses, interactionClasses, interactionIds }) {
+function buildManifest(tokens, { icons, componentClasses, interactionClasses, interactionIds, motionClasses, motionIds }) {
   const { vars, resolvedSemantic } = flattenTokens(tokens);
   return {
     schema: "tianshu-design-manifest/1",
@@ -62353,6 +62353,8 @@ function buildManifest(tokens, { icons, componentClasses, interactionClasses, in
     componentClasses: [...componentClasses],
     interactionClasses: [...interactionClasses ?? []],
     interactionIds: [...interactionIds ?? []],
+    motionClasses: [...motionClasses ?? []],
+    motionIds: [...motionIds ?? []],
     resolvedSemantic
   };
 }
@@ -62625,7 +62627,8 @@ function sharedAssets(builtinDir, builtinId, iconStyle) {
   const templates = readJson(join4(dir, "templates.json"), "templates.json");
   const raw = readJson(join4(dir, "icons.json"), "icons.json");
   const interactions = readInteractionLibrary(dir);
-  return { componentsCss, templates, icons: { viewBox: raw.viewBox, stroke: iconStyle, icons: raw.icons }, interactions };
+  const motions = readMotionLibrary(dir);
+  return { componentsCss, templates, icons: { viewBox: raw.viewBox, stroke: iconStyle, icons: raw.icons }, interactions, motions };
 }
 function readInteractionLibrary(dir) {
   const empty = { css: "", js: "", catalog: {}, rootAttrs: [] };
@@ -62648,14 +62651,35 @@ function readInteractionLibrary(dir) {
     return empty;
   }
 }
-function assertCoversSharedVars(manifest, componentsCss, templates, interactionsCss, errors) {
+function readMotionLibrary(dir) {
+  const empty = { css: "", js: "", catalog: {}, rootAttrs: [] };
+  try {
+    const doc = readJson(join4(dir, "motions.json"), "motions.json");
+    const catalog = {};
+    const rootAttrs = [];
+    for (const entry of doc.motions ?? []) {
+      catalog[entry.id] = entry;
+      if (entry.rootAttr) rootAttrs.push(entry.rootAttr);
+    }
+    return {
+      css: readFileSync3(join4(dir, "motions.css"), "utf8"),
+      js: readFileSync3(join4(dir, "motions.js"), "utf8"),
+      catalog,
+      rootAttrs
+    };
+  } catch {
+    return empty;
+  }
+}
+function assertCoversSharedVars(manifest, componentsCss, templates, interactionsCss, errors, motionsCss = "") {
   const known = new Set(manifest.vars);
   const needed = collectVars(componentsCss);
   for (const v2 of collectVars(interactionsCss)) needed.add(v2);
+  for (const v2 of collectVars(motionsCss)) needed.add(v2);
   for (const tpl of Object.values(templates)) for (const v2 of collectVars(tpl.html)) needed.add(v2);
   const missing = [...needed].filter((v2) => !known.has(v2));
   if (missing.length) {
-    errors.push(`tokens \u7F3A\u5C11\u5171\u4EAB\u7EC4\u4EF6/\u6A21\u677F/\u4EA4\u4E92\u6240\u9700\u7684\u53D8\u91CF\uFF08\u4F1A\u6837\u5F0F\u60AC\u7A7A\uFF09\uFF1A${missing.slice(0, 8).join("\u3001")}${missing.length > 8 ? ` \u7B49 ${missing.length} \u4E2A` : ""}`);
+    errors.push(`tokens \u7F3A\u5C11\u5171\u4EAB\u7EC4\u4EF6/\u6A21\u677F/\u4EA4\u4E92/\u52A8\u6548\u6240\u9700\u7684\u53D8\u91CF\uFF08\u4F1A\u6837\u5F0F\u60AC\u7A7A\uFF09\uFF1A${missing.slice(0, 8).join("\u3001")}${missing.length > 8 ? ` \u7B49 ${missing.length} \u4E2A` : ""}`);
   }
 }
 function loadCustomSummaries(cwd, builtinDir) {
@@ -62691,7 +62715,9 @@ function compileCustomStyle(cwd, id, builtinDir, tx) {
     icons: contract.iconNames,
     componentClasses: contract.componentClasses,
     interactionClasses: contract.interactionClasses,
-    interactionIds: contract.interactionIds
+    interactionIds: contract.interactionIds,
+    motionClasses: contract.motionClasses,
+    motionIds: contract.motionIds
   });
   const templates = shared.templates;
   const summary = {
@@ -62707,10 +62733,17 @@ function compileCustomStyle(cwd, id, builtinDir, tx) {
       icons: manifest.iconNames.length,
       components: contract.componentCount,
       templates: Object.keys(templates).length,
-      interactions: Object.keys(shared.interactions.catalog).length
+      interactions: Object.keys(shared.interactions.catalog).length,
+      motions: Object.keys(shared.motions.catalog).length
     },
     templates: Object.entries(templates).map(([tid, t]) => ({ id: tid, name: t.name, device: t.device })),
     interactions: Object.values(shared.interactions.catalog).map((it) => ({
+      id: it.id,
+      name: it.name,
+      category: it.category,
+      requiresScript: it.requiresScript
+    })),
+    motions: Object.values(shared.motions.catalog).map((it) => ({
       id: it.id,
       name: it.name,
       category: it.category,
@@ -62724,7 +62757,8 @@ function compileCustomStyle(cwd, id, builtinDir, tx) {
     manifest,
     icons: shared.icons,
     templates,
-    interactions: shared.interactions
+    interactions: shared.interactions,
+    motions: shared.motions
   };
 }
 var sharedContractCache = /* @__PURE__ */ new Map();
@@ -62743,6 +62777,8 @@ function sharedContract(builtinDir) {
     iconNames: Object.keys(icons.icons),
     interactionClasses: manifest.interactionClasses ?? [],
     interactionIds: manifest.interactionIds ?? [],
+    motionClasses: manifest.motionClasses ?? [],
+    motionIds: manifest.motionIds ?? [],
     componentCount: index.styles[0]?.counts?.components ?? 0
   };
   sharedContractCache.set(builtinDir, value);
@@ -62796,11 +62832,13 @@ function createCustomStyle(cwd, id, tokensIn, metaIn, builtinDir, options, tx) {
     icons: contract.iconNames,
     componentClasses: contract.componentClasses,
     interactionClasses: contract.interactionClasses,
-    interactionIds: contract.interactionIds
+    interactionIds: contract.interactionIds,
+    motionClasses: contract.motionClasses,
+    motionIds: contract.motionIds
   }) : null;
   if (manifest) {
-    const { componentsCss, templates, interactions } = sharedAssets(builtinDir, contract.builtinId, iconStyle);
-    assertCoversSharedVars(manifest, componentsCss, templates, interactions.css, errors);
+    const { componentsCss, templates, interactions, motions } = sharedAssets(builtinDir, contract.builtinId, iconStyle);
+    assertCoversSharedVars(manifest, componentsCss, templates, interactions.css, errors, motions.css);
     const builtinManifest = readJson(
       join4(builtinDir, "styles", contract.builtinId, "tokens.manifest.json"),
       "tokens.manifest.json"
@@ -62918,7 +62956,8 @@ function resolveDesignStyle(cwd, id) {
         manifest: readJson2(join5(dir, "tokens.manifest.json")),
         icons: readJson2(join5(dir, "icons.json")),
         templates: readJson2(join5(dir, "templates.json")),
-        interactions: readInteractionLibrary2(dir)
+        interactions: readInteractionLibrary2(dir),
+        motions: readMotionLibrary2(dir)
       };
     } catch (err) {
       throw new Error(`\u8BBE\u8BA1\u98CE\u683C\u300C${id}\u300D\u7684\u6784\u5EFA\u4EA7\u7269\u4E0D\u5B8C\u6574\uFF1A${err.message}`);
@@ -62926,6 +62965,26 @@ function resolveDesignStyle(cwd, id) {
   }
   styleCache.set(key, resolved);
   return resolved;
+}
+function readMotionLibrary2(dir) {
+  const empty = { css: "", js: "", catalog: {}, rootAttrs: [] };
+  try {
+    const doc = readJson2(join5(dir, "motions.json"));
+    const catalog = {};
+    const rootAttrs = [];
+    for (const entry of doc.motions ?? []) {
+      catalog[entry.id] = entry;
+      if (entry.rootAttr) rootAttrs.push(entry.rootAttr);
+    }
+    return {
+      css: readFileSync4(join5(dir, "motions.css"), "utf8"),
+      js: readFileSync4(join5(dir, "motions.js"), "utf8"),
+      catalog,
+      rootAttrs
+    };
+  } catch {
+    return empty;
+  }
 }
 function readInteractionLibrary2(dir) {
   const empty = { css: "", js: "", catalog: {}, rootAttrs: [] };
@@ -63026,19 +63085,29 @@ function injectDesign(html, styleId, cwd, preparedStyle) {
   }
   const stripped = stripDesign(html);
   if (styleId === null) {
-    return { html: stripped, styleId: null, injected: false, usedIcons: [], missingIcons: [], scriptIcons: [], interactionsUsed: [] };
+    return { html: stripped, styleId: null, injected: false, usedIcons: [], missingIcons: [], scriptIcons: [], interactionsUsed: [], motionsUsed: [] };
   }
   const style = preparedStyle ?? resolveDesignStyle(cwd, styleId);
   if (!style) {
-    return { html: stripped, styleId: null, injected: false, usedIcons: [], missingIcons: [], scriptIcons: [], interactionsUsed: [] };
+    return { html: stripped, styleId: null, injected: false, usedIcons: [], missingIcons: [], scriptIcons: [], interactionsUsed: [], motionsUsed: [] };
   }
   const icons = expandIcons(stripped, style.icons);
   const used = detectInteractions(stripped, style);
+  const motion = motionUsage(stripped, style);
   let extra = "";
   if (used.length) {
-    extra = `<style id="tianshu-interactions" data-tianshu-ds="interactions">${escapeStyleText(style.interactions.css)}</style>
+    extra += `<style id="tianshu-interactions" data-tianshu-ds="interactions">${escapeStyleText(style.interactions.css)}</style>
 <script id="tianshu-interactions" data-tianshu-ds="interactions" defer>${escapeScriptText(style.interactions.js)}</script>
 `;
+  }
+  if (motion.ids.length || motion.pause) {
+    extra += `<style id="tianshu-motions" data-tianshu-ds="motions">${escapeStyleText(style.motions.css)}</style>
+`;
+    const needsMotionRuntime = motion.pause || motion.ids.some((id) => style.motions.catalog[id]?.requiresScript);
+    if (needsMotionRuntime) {
+      extra += `<script id="tianshu-motions" data-tianshu-ds="motions" defer>${escapeScriptText(style.motions.js)}</script>
+`;
+    }
   }
   const block = `${BLOCK_START} style=${style.summary.id} version=${style.manifest.version}-->
 <style id="tianshu-tokens" data-tianshu-ds="tokens" data-style="${style.summary.id}" data-version="${style.manifest.version}">${escapeStyleText(style.tokensCss)}</style>
@@ -63054,7 +63123,8 @@ function injectDesign(html, styleId, cwd, preparedStyle) {
     usedIcons: icons.usedIcons,
     missingIcons: icons.missingIcons,
     scriptIcons: icons.scriptIcons,
-    interactionsUsed: used
+    interactionsUsed: used,
+    motionsUsed: motion.ids
   };
 }
 function escapeScriptText(js) {
@@ -63072,11 +63142,27 @@ function detectInteractions(html, style) {
   for (const id of style.manifest.interactionIds) {
     const entry = lib.catalog[id];
     if (!entry) continue;
-    let hit = entry.rootAttr ? masked.includes(entry.rootAttr) : false;
+    let hit = entry.rootAttr ? new RegExp("\\b" + entry.rootAttr + "(?=[\\s=>])").test(masked) : false;
     if (!hit) hit = (entry.classes ?? []).some((c) => ownClasses.has(c) && classUsedIn(masked, c));
     if (hit) used.push(id);
   }
   return used;
+}
+function motionUsage(html, style) {
+  const lib = style.motions;
+  if (!lib.css) return { ids: [], pause: false };
+  const masked = maskSegments(html).replace(/<style\b[\s\S]*?<\/style>/gi, (s) => s.replace(/[^\n]/g, " "));
+  const ownClasses = new Set(style.manifest.motionClasses ?? []);
+  const ids = [];
+  for (const id of style.manifest.motionIds ?? []) {
+    const entry = lib.catalog[id];
+    if (!entry) continue;
+    let hit = entry.rootAttr ? new RegExp("\\b" + entry.rootAttr + "(?=[\\s=>])").test(masked) : false;
+    if (!hit) hit = (entry.classes ?? []).some((c) => ownClasses.has(c) && classUsedIn(masked, c));
+    if (hit) ids.push(id);
+  }
+  const pause = /\bdata-ts-m-pausable\b|\bdata-ts-m-pause-toggle\b/.test(masked);
+  return { ids, pause };
 }
 var CLASS_ATTR_SCAN = /class\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 function classUsedIn(maskedHtml, className) {
@@ -66745,6 +66831,24 @@ ${template.html.trim()}
 `;
   return { html, device: template.device, name: template.name };
 }
+function motionDocument(cwd, styleId, motionId) {
+  const style = resolveDesignStyle(cwd, styleId);
+  if (!style) return null;
+  const entry = style.motions.catalog[motionId];
+  if (!entry) return null;
+  return {
+    name: entry.name,
+    category: entry.category,
+    requiresScript: entry.requiresScript,
+    rootAttr: entry.rootAttr,
+    requiredStructure: entry.requiredStructure ?? [],
+    requiredAttrs: entry.requiredAttrs ?? [],
+    api: entry.api ?? "",
+    classes: entry.classes ?? [],
+    skeletonHtml: entry.skeletonHtml ?? "",
+    reducedMotion: entry.reducedMotion
+  };
+}
 function interactionDocument(cwd, styleId, interactionId) {
   const style = resolveDesignStyle(cwd, styleId);
   if (!style) return null;
@@ -66783,10 +66887,14 @@ function sharedLinkTags(assets, prefix) {
 `);
   if (assets.interactionsJs !== void 0) tags.push(`  <script src="${prefix}/interactions.js" defer></script>
 `);
+  if (assets.motionsCss !== void 0) tags.push(`  <link rel="stylesheet" href="${prefix}/motions.css">
+`);
+  if (assets.motionsJs !== void 0) tags.push(`  <script src="${prefix}/motions.js" defer></script>
+`);
   return tags.join("");
 }
 function pageUsesInteractions(html) {
-  return /\bdata-ts-[a-z0-9-]+\b/.test(html) || /\bts-i-[a-z0-9-]+\b/.test(html);
+  return /\bdata-ts-(?!m-)[a-z0-9-]+\b/.test(html) || /\bts-i-[a-z0-9-]+\b/.test(html);
 }
 function navHomeHtml(pages, options) {
   const links = pages.map((p) => `      <li><a href="pages/${encodeURIComponent(p.id)}.html">${escapeHtml(p.title)}</a></li>`).join("\n");
@@ -67110,6 +67218,8 @@ async function exportZip(cwd) {
   const style = styleId && styleId !== "free" ? resolveDesignStyle(cwd, styleId) : null;
   const assets = style ? { tokensCss: style.tokensCss, componentsCss: style.componentsCss } : {};
   let needsInteractions = false;
+  let needsMotions = false;
+  let needsMotionsScript = false;
   for (let i = 0; i < project.nodes.length; i++) {
     const node = project.nodes[i];
     const raw = readPageHtml(cwd, node.id);
@@ -67119,11 +67229,20 @@ async function exportZip(cwd) {
     if (style && pageUsesInteractions(html)) {
       needsInteractions = true;
     }
+    if (style) {
+      const motion = motionUsage(html, style);
+      if (motion.ids.length || motion.pause) needsMotions = true;
+      if (motion.pause || motion.ids.some((id) => style.motions.catalog[id]?.requiresScript)) needsMotionsScript = true;
+    }
     pages[i].html = html;
   }
   if (style && needsInteractions) {
     assets.interactionsCss = style.interactions.css;
     assets.interactionsJs = style.interactions.js;
+  }
+  if (style && needsMotions) {
+    assets.motionsCss = style.motions.css;
+    if (needsMotionsScript) assets.motionsJs = style.motions.js;
   }
   const entries = [];
   for (const page of pages) {
@@ -67136,6 +67255,8 @@ async function exportZip(cwd) {
     if (assets.componentsCss !== void 0) entries.push({ name: "assets/components.css", data: Buffer.from(assets.componentsCss, "utf8") });
     if (assets.interactionsCss !== void 0) entries.push({ name: "assets/interactions.css", data: Buffer.from(assets.interactionsCss, "utf8") });
     if (assets.interactionsJs !== void 0) entries.push({ name: "assets/interactions.js", data: Buffer.from(assets.interactionsJs, "utf8") });
+    if (assets.motionsCss !== void 0) entries.push({ name: "assets/motions.css", data: Buffer.from(assets.motionsCss, "utf8") });
+    if (assets.motionsJs !== void 0) entries.push({ name: "assets/motions.js", data: Buffer.from(assets.motionsJs, "utf8") });
   }
   entries.push({ name: "project.json", data: Buffer.from(JSON.stringify(project, null, 2), "utf8") });
   entries.push({ name: "overview.html", data: Buffer.from(galleryHtml(cwd), "utf8") });
@@ -67790,7 +67911,7 @@ function pxValues(value) {
 
 // src/lint.ts
 var MAX_FINDINGS = 40;
-var RULES = ["color", "font", "spacing", "radius", "icon", "component", "interaction", "token", "resource"];
+var RULES = ["color", "font", "spacing", "radius", "icon", "component", "interaction", "motion", "token", "resource"];
 function nearest(values, target) {
   const sorted = [...values].sort((a2, b2) => Math.abs(a2 - target) - Math.abs(b2 - target));
   return sorted.slice(0, 2);
@@ -67827,7 +67948,7 @@ function lintHtml(html, styleId, cwd) {
   const manifest = style.manifest;
   const varSet = new Set(manifest.vars);
   const iconSet = new Set(manifest.iconNames);
-  const classSet = /* @__PURE__ */ new Set([...manifest.componentClasses, ...manifest.interactionClasses ?? []]);
+  const classSet = /* @__PURE__ */ new Set([...manifest.componentClasses, ...manifest.interactionClasses ?? [], ...manifest.motionClasses ?? []]);
   const compositionClasses = new Set(prototypeClasses());
   const interactionClassSet = new Set(manifest.interactionClasses ?? []);
   const familySet = new Set(manifest.fontFamilies.map((f) => f.split(",")[0].trim().replace(/^['"]|['"]$/g, "").toLowerCase()));
@@ -67906,12 +68027,26 @@ function lintHtml(html, styleId, cwd) {
       add("interaction", 0, `\u7528\u5230\u4EA4\u4E92\uFF08${used.slice(0, 6).join("\u3001")}${used.length > 6 ? " \u7B49" : ""}\uFF09\u4F46\u7F3A\u5C11\u4EA4\u4E92\u8FD0\u884C\u65F6\uFF1B\u8BF7\u7528 dsh_canvas_upsert_page \u91CD\u65B0\u5199\u5165\u4EE5\u81EA\u52A8\u6CE8\u5165`);
     }
   }
+  const motion = motionUsage(html, style);
+  if (motion.ids.length || motion.pause) {
+    if (!hasMotionInjection(html)) {
+      add("motion", 0, `\u7528\u5230\u52A8\u6548\uFF08${[...motion.ids, ...motion.pause ? ["\u9875\u9762\u6682\u505C"] : []].slice(0, 6).join("\u3001")}\uFF09\u4F46\u7F3A\u5C11\u52A8\u6548\u5E93\u6837\u5F0F\uFF1B\u8BF7\u7528 dsh_canvas_upsert_page \u91CD\u65B0\u5199\u5165\u4EE5\u81EA\u52A8\u6CE8\u5165`);
+    } else if (!hasMotionRuntime(html) && (motion.pause || motion.ids.some((id) => style.motions.catalog[id]?.requiresScript))) {
+      add("motion", 0, "\u7528\u5230\u9700\u8981\u811A\u672C\u7684\u52A8\u6548\uFF08\u5982 rise-in / \u9875\u9762\u6682\u505C\uFF09\u4F46\u7F3A\u5C11\u52A8\u6548\u8FD0\u884C\u65F6\uFF1B\u8BF7\u7528 dsh_canvas_upsert_page \u91CD\u65B0\u5199\u5165\u4EE5\u81EA\u52A8\u6CE8\u5165");
+    }
+  }
   const total = Object.values(counts).reduce((a2, b2) => a2 + b2, 0);
   findings.sort((a2, b2) => a2.line - b2.line);
   return { styleId, styleName: style.summary.name, findings, counts, truncated: total > MAX_FINDINGS, total };
 }
 function hasRuntimeInjection(html) {
   return /id="tianshu-interactions"/.test(html);
+}
+function hasMotionInjection(html) {
+  return /id="tianshu-motions"/.test(html);
+}
+function hasMotionRuntime(html) {
+  return /<script id="tianshu-motions"/.test(html);
 }
 function usedInteractions(masked, interactionClasses, roots) {
   const out = /* @__PURE__ */ new Set();
@@ -69990,7 +70125,7 @@ function formatStyleList(cwd) {
     const templates = s.templates.map((t) => t.name).join(" / ");
     const tag = isBuiltinStyle(s.id) ? "\u5185\u7F6E" : "\u81EA\u5B9A\u4E49";
     return `- ${s.name}\uFF08${s.id}\uFF09[${tag}]\uFF1A${s.tagline}
-  \u8272\u677F ${s.swatches.join(" ")}\uFF1B\u56FE\u6807 ${s.counts.icons} \u4E2A\u3001\u7EC4\u4EF6 ${s.counts.components} \u4E2A\u3001\u4EA4\u4E92 ${s.counts.interactions ?? 0} \u4E2A\uFF1B\u6A21\u677F ${templates || "\u65E0"}`;
+  \u8272\u677F ${s.swatches.join(" ")}\uFF1B\u56FE\u6807 ${s.counts.icons} \u4E2A\u3001\u7EC4\u4EF6 ${s.counts.components} \u4E2A\u3001\u4EA4\u4E92 ${s.counts.interactions ?? 0} \u4E2A\u3001\u52A8\u6548 ${s.counts.motions ?? 0} \u4E2A\uFF1B\u6A21\u677F ${templates || "\u65E0"}`;
   });
   return `${catalog.notice}
 
@@ -70056,19 +70191,40 @@ ${iconLines.join("\n")}
 }
 function formatInteractionList(style) {
   const ids = manifest_interactionIds(style);
+  let block = "";
+  if (ids.length) {
+    const byCat = /* @__PURE__ */ new Map();
+    for (const id of ids) {
+      const entry = style.interactions.catalog[id];
+      if (!entry) continue;
+      const list = byCat.get(entry.category) ?? [];
+      list.push(`${id}\uFF08${entry.name}\uFF09`);
+      byCat.set(entry.category, list);
+    }
+    const lines = [...byCat.entries()].map(([cat, items]) => `  ${cat}\uFF1A${items.join("\u3001")}`);
+    block = `\u4EA4\u4E92\u5E93\uFF08${ids.length}\uFF09\uFF1A\u7528 data-ts-* \u6807\u8BB0 + \u4EA4\u4E92 ts-* \u7C7B\u58F0\u660E\uFF0C\u5199\u5165\u65F6\u81EA\u52A8\u6CE8\u5165\u5171\u4EAB\u8FD0\u884C\u65F6\u3002
+${lines.join("\n")}
+  \u53D6\u9AA8\u67B6\u4E0E\u7528\u6CD5\uFF1Adsh_canvas_style\uFF08action=interaction, interaction_id=<id>\uFF09\u3002
+
+`;
+  }
+  return block + formatMotionList(style);
+}
+function formatMotionList(style) {
+  const ids = style.manifest.motionIds ?? [];
   if (ids.length === 0) return "";
   const byCat = /* @__PURE__ */ new Map();
   for (const id of ids) {
-    const entry = style.interactions.catalog[id];
+    const entry = style.motions.catalog[id];
     if (!entry) continue;
     const list = byCat.get(entry.category) ?? [];
     list.push(`${id}\uFF08${entry.name}\uFF09`);
     byCat.set(entry.category, list);
   }
   const lines = [...byCat.entries()].map(([cat, items]) => `  ${cat}\uFF1A${items.join("\u3001")}`);
-  return `\u4EA4\u4E92\u5E93\uFF08${ids.length}\uFF09\uFF1A\u7528 data-ts-* \u6807\u8BB0 + \u4EA4\u4E92 ts-* \u7C7B\u58F0\u660E\uFF0C\u5199\u5165\u65F6\u81EA\u52A8\u6CE8\u5165\u5171\u4EAB\u8FD0\u884C\u65F6\u3002
+  return `\u52A8\u6548\u5E93\uFF08${ids.length}\uFF0C\u72EC\u7ACB\u4E8E\u4EA4\u4E92\u5E93\uFF09\uFF1A\u7528 data-ts-m-* \u6807\u8BB0 + ts-m- \u7C7B\u58F0\u660E\uFF0C\u5199\u5165\u65F6\u6309\u9700\u6CE8\u5165\u52A8\u6548\u6837\u5F0F\u4E0E\u8FD0\u884C\u65F6\u3002
 ${lines.join("\n")}
-  \u53D6\u9AA8\u67B6\u4E0E\u7528\u6CD5\uFF1Adsh_canvas_style\uFF08action=interaction, interaction_id=<id>\uFF09\u3002
+  \u53D6\u9AA8\u67B6\u4E0E\u7528\u6CD5\uFF1Adsh_canvas_style\uFF08action=motion, motion_id=<id>\uFF09\u3002\u52A8\u6548\u53EA\u7BA1\u600E\u4E48\u52A8\uFF0C\u4EA4\u4E92\u53EA\u7BA1\u600E\u4E48\u54CD\u5E94\u64CD\u4F5C\uFF0C\u4E24\u8005\u4E0D\u8981\u6DF7\u7528\u3002
 
 `;
 }
@@ -70300,6 +70456,41 @@ async function canvasStyle(call) {
 ` + doc.html
       };
     }
+    if (action === "motion") {
+      const styleId = str(call.args.style_id) ?? currentStyleId(call.cwd);
+      if (!styleId || styleId === "free") {
+        return { content: "motion \u9700\u8981\u5DF2\u9501\u5B9A\u7684\u98CE\u683C\uFF0C\u6216\u663E\u5F0F\u4F20 style_id\uFF08\u52A8\u6548\u5E93\u968F\u98CE\u683C\u63D0\u4F9B\uFF09\u3002", isError: true };
+      }
+      const motionId = str(call.args.motion_id);
+      if (!motionId) {
+        const style = resolveDesignStyle(call.cwd, styleId);
+        const available = style ? Object.keys(style.motions.catalog).join(" / ") : "";
+        return { content: `motion \u9700\u8981 motion_id\u3002\u53EF\u9009\uFF1A${available}`, isError: true };
+      }
+      const doc = motionDocument(call.cwd, styleId, motionId);
+      if (!doc) {
+        return { content: `\u672A\u77E5\u7684\u52A8\u6548\u6A21\u5F0F\uFF1A${motionId}\u3002\u7528 dsh_canvas_style\uFF08action=get\uFF09\u67E5\u770B\u52A8\u6548\u6E05\u5355\u3002`, isError: true };
+      }
+      const struct = doc.requiredStructure.length ? `\u5FC5\u9700\u7ED3\u6784\uFF1A
+${doc.requiredStructure.map((s) => `  - ${s}`).join("\n")}
+` : "";
+      const attrs = doc.requiredAttrs.length ? `\u5FC5\u9700\u5C5E\u6027\uFF1A
+${doc.requiredAttrs.map((s) => `  - ${s}`).join("\n")}
+` : "";
+      return {
+        content: `\u52A8\u6548\u300C${doc.name}\u300D\uFF08${motionId}\uFF0C\u5206\u7C7B ${doc.category}\uFF09
+\u6839\u6807\u8BB0\uFF1A${doc.rootAttr}${doc.requiresScript ? "\uFF08\u9700\u8981\u811A\u672C\uFF0C\u5199\u5165\u65F6\u81EA\u52A8\u6CE8\u5165\u52A8\u6548\u8FD0\u884C\u65F6\uFF09" : "\uFF08\u7EAF CSS\uFF0C\u65E0\u9700\u811A\u672C\uFF09"}
+\u51CF\u5C11\u52A8\u6548\u7B56\u7565\uFF1A${doc.reducedMotion === "disable" ? "\u5173\u95ED\uFF08\u5185\u5BB9\u76F4\u63A5\u5448\u73B0\u7EC8\u6001\uFF09" : "\u7F29\u77ED\u5230 0.01ms"}
+\u7528\u5230\u7C7B\uFF1A${doc.classes.join(" ")}
+${struct}${attrs}\u884C\u4E3A\uFF1A${doc.api}
+
+\u9AA8\u67B6\uFF08\u628A\u5B83\u653E\u8FDB\u9875\u9762\uFF0C\u6309\u9700\u6539\u6587\u6848/\u6570\u91CF\uFF1B\u5199\u5165\u65F6\u5DE5\u5177\u4F1A\u6CE8\u5165\u52A8\u6548\u6837\u5F0F\u4E0E\u8FD0\u884C\u65F6\uFF09\uFF1A
+
+${doc.skeletonHtml}
+
+\u6CE8\u610F\uFF1A\u52A8\u6548\u5E93\u4E0E\u4EA4\u4E92\u5E93\u76F8\u4E92\u72EC\u7ACB\u2014\u2014\u4E0D\u8981\u7528\u52A8\u6548\u7C7B\u5B9E\u73B0\u70B9\u51FB/\u5F00\u5408\uFF0C\u4E5F\u4E0D\u8981\u7528\u4EA4\u4E92\u6839\u5C5E\u6027\u9A71\u52A8\u52A8\u6548\u3002`
+      };
+    }
     if (action === "interaction") {
       const styleId = str(call.args.style_id) ?? currentStyleId(call.cwd);
       if (!styleId || styleId === "free") {
@@ -70334,7 +70525,7 @@ ${doc.skeletonHtml}
 \u6CE8\u610F\uFF1A\u4E0D\u8981\u81EA\u5DF1\u5199\u8FD9\u5957\u4EA4\u4E92\u7684 JS\u2014\u2014\u5171\u4EAB\u8FD0\u884C\u65F6\u4F1A\u968F\u9875\u9762\u81EA\u52A8\u6CE8\u5165\uFF1B\u811A\u672C\u91CC\u4E0D\u8981\u7528 fetch / \u672C\u5730\u5B58\u50A8\uFF08\u6C99\u7BB1\u7981\u7528\uFF09\u3002`
       };
     }
-    return { content: `\u672A\u77E5\u7684 action\uFF1A${action}\u3002\u53EF\u9009\uFF1Alist / get / set / template / interaction / prototype / direction / brief / codegen\u3002`, isError: true };
+    return { content: `\u672A\u77E5\u7684 action\uFF1A${action}\u3002\u53EF\u9009\uFF1Alist / get / set / template / interaction / motion / prototype / direction / brief / codegen\u3002`, isError: true };
   } catch (err) {
     return { content: reportError(err), isError: true };
   }
@@ -71020,14 +71211,14 @@ var tools = [
         properties: {
           action: {
             type: "string",
-            enum: ["list", "get", "set", "template", "interaction", "prototype", "direction", "brief", "codegen"],
-            description: "list=\u5217\u51FA\u53EF\u9009\u98CE\u683C\u4E0E\u5F53\u524D\u72B6\u6001\uFF1Bget=\u67E5\u770B\u67D0\u98CE\u683C\u7684 token/\u7EC4\u4EF6\u7C7B/\u56FE\u6807\u540D/\u4EA4\u4E92\u6E05\u5355\uFF1Bprototype=\u5217\u51FA\u539F\u578B\u6216\u7528 prototype_id \u8BFB\u5B8C\u6574 HTML\uFF1Bdirection=\u5217\u51FA\u65B9\u5411\u6216\u7528 direction_id \u8BFB\u539F\u521B\u793A\u4F8B\uFF1Bbrief=\u8BFB\u53D6\u6216\u7528 brief \u5BF9\u8C61\u4FDD\u5B58 page_id \u7684\u7B80\u62A5\uFF1Bset=\u9501\u5B9A\u6216\u5207\u6362\u98CE\u683C\uFF1Btemplate=\u53D6 dashboard/landing \u6A21\u677F\u7684\u5B8C\u6574 HTML\uFF0C\u53EF\u76F4\u63A5\u4F20\u7ED9 dsh_canvas_upsert_page\uFF1Binteraction=\u53D6\u67D0\u4E2A\u4EA4\u4E92\u6A21\u5F0F\uFF08tabs/modal/drawer \u7B49\uFF09\u7684\u9AA8\u67B6 HTML \u4E0E\u7528\u6CD5\uFF0C\u53EF\u76F4\u63A5\u653E\u8FDB\u9875\u9762\uFF1Bcodegen=\u5BFC\u51FA\u751F\u4EA7\u4EE3\u7801\uFF08**\u5FC5\u987B\u5148\u95EE\u7528\u6237\u8981\u54EA\u79CD\u76EE\u6807**\uFF0C\u4E0D\u8981\u81EA\u884C\u5047\u5B9A\uFF09"
+            enum: ["list", "get", "set", "template", "interaction", "motion", "prototype", "direction", "brief", "codegen"],
+            description: "list=\u5217\u51FA\u53EF\u9009\u98CE\u683C\u4E0E\u5F53\u524D\u72B6\u6001\uFF1Bget=\u67E5\u770B\u67D0\u98CE\u683C\u7684 token/\u7EC4\u4EF6\u7C7B/\u56FE\u6807\u540D/\u4EA4\u4E92\u4E0E\u52A8\u6548\u6E05\u5355\uFF1Bprototype=\u5217\u51FA\u539F\u578B\u6216\u7528 prototype_id \u8BFB\u5B8C\u6574 HTML\uFF1Bdirection=\u5217\u51FA\u65B9\u5411\u6216\u7528 direction_id \u8BFB\u539F\u521B\u793A\u4F8B\uFF1Bbrief=\u8BFB\u53D6\u6216\u7528 brief \u5BF9\u8C61\u4FDD\u5B58 page_id \u7684\u7B80\u62A5\uFF1Bset=\u9501\u5B9A\u6216\u5207\u6362\u98CE\u683C\uFF1Btemplate=\u53D6 dashboard/landing \u6A21\u677F\u7684\u5B8C\u6574 HTML\uFF0C\u53EF\u76F4\u63A5\u4F20\u7ED9 dsh_canvas_upsert_page\uFF1Binteraction=\u53D6\u67D0\u4E2A\u4EA4\u4E92\u6A21\u5F0F\uFF08tabs/modal/drawer \u7B49\uFF09\u7684\u9AA8\u67B6 HTML \u4E0E\u7528\u6CD5\uFF0C\u53EF\u76F4\u63A5\u653E\u8FDB\u9875\u9762\uFF1Bmotion=\u53D6\u67D0\u4E2A\u52A8\u6548\u6A21\u5F0F\uFF08enter-blur/stagger/rise-in \u7B49\uFF09\u7684\u9AA8\u67B6\u4E0E\u7528\u6CD5\uFF1B\u52A8\u6548\u5E93\u4E0E\u4EA4\u4E92\u5E93\u76F8\u4E92\u72EC\u7ACB\uFF0C\u4E0D\u8981\u6DF7\u7528\uFF1Bcodegen=\u5BFC\u51FA\u751F\u4EA7\u4EE3\u7801\uFF08**\u5FC5\u987B\u5148\u95EE\u7528\u6237\u8981\u54EA\u79CD\u76EE\u6807**\uFF0C\u4E0D\u8981\u81EA\u884C\u5047\u5B9A\uFF09"
           },
           style_id: {
             type: "string",
-            description: "\u98CE\u683C id\uFF08set/get/template/interaction/codegen \u4F7F\u7528\uFF09\uFF0C\u5185\u7F6E\u6216\u81EA\u5B9A\u4E49\u5747\u53EF\uFF1Bfree \u8868\u793A\u89E3\u9664\u9501\u5B9A"
+            description: "\u98CE\u683C id\uFF08set/get/template/interaction/motion/codegen \u4F7F\u7528\uFF09\uFF0C\u5185\u7F6E\u6216\u81EA\u5B9A\u4E49\u5747\u53EF\uFF1Bfree \u8868\u793A\u89E3\u9664\u9501\u5B9A"
           },
-          template_id: { type: "string", description: "action=template \u65F6\u4F7F\u7528\uFF1A\u6A21\u677F id\uFF08dashboard / landing / showcase\uFF09" },
+          template_id: { type: "string", description: "action=template \u65F6\u4F7F\u7528\uFF1A\u6A21\u677F id\uFF08dashboard / landing / showcase / product-launch\uFF09" },
           prototype_id: { type: "string", description: "prototype\uFF1A\u4E2D\u6027\u539F\u578B ID\uFF0C\u7701\u7565\u5217\u51FA\u6240\u6709\u6458\u8981\uFF1B\u6307\u5B9A\u540E\u8FD4\u56DE\u5B8C\u6574 HTML\u3001\u5185\u5BB9\u8981\u6C42\u53CA\u54CD\u5E94\u5F0F\u8BF4\u660E" },
           direction_id: { type: "string", enum: ["editorial-narrative", "product-evidence", "brand-poster"], description: "direction\uFF1A\u89C6\u89C9\u65B9\u5411 ID\uFF1B\u7701\u7565\u5217\u51FA\u6458\u8981\u3002\u65B9\u5411\u4E0E\u98CE\u683C\u3001\u539F\u578B\u5206\u522B\u9009\u62E9" },
           brief: {
@@ -71053,6 +71244,7 @@ var tools = [
             },
             additionalProperties: false
           },
+          motion_id: { type: "string", description: "action=motion \u65F6\u4F7F\u7528\uFF1A\u52A8\u6548\u6A21\u5F0F id\uFF08\u5982 enter-blur / stagger / rise-in / press-ripple / clip-reveal / float-loop / pulse-dot / shimmer / disclose / marquee\uFF09" },
           interaction_id: {
             type: "string",
             description: "action=interaction \u65F6\u4F7F\u7528\uFF1A\u4EA4\u4E92\u6A21\u5F0F id\uFF08\u5982 tabs / modal / drawer / dropdown / accordion / toast / tooltip / loading-skeleton / progress / form-validation / segmented / switch / stepper / pagination / sortable-table / date-picker / scroll-progress / sticky-header / scroll-reveal / tilt-card / mobile-nav / copy-code / toc-outline\uFF09"

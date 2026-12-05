@@ -73,4 +73,12 @@ export function validateInteractions(
   warnings: string[],
 ): { allClasses: Set<string>; ownClasses: string[]; ids: string[]; rootAttrs: string[] }
 
+export function validateMotions(
+  motionsDoc: unknown,
+  motionsCss: string,
+  motionsJs: string,
+  manifest: { vars: string[]; componentClasses: string[] },
+  errors: string[],
+): { allClasses: Set<string>; ownClasses: string[]; ids: string[]; rootAttrs: string[] }
+
 export { buildManifest }
