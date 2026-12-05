@@ -23,7 +23,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment-retry.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -42,4 +42,15 @@ jobs:
 
       - name: Deploy to GitHub Pages
         id: deployment
+        uses: actions/deploy-pages@v4
+
+      # GitHub Pages 服务端偶尔返回 "Deployment failed, try again later."，
+      # 等一会儿再试一次，避免每次都要人工重跑。
+      - name: Wait before retry
+        if: failure()
+        run: sleep 20
+
+      - name: Retry deploy
+        id: deployment-retry
+        if: failure()
         uses: actions/deploy-pages@v4
