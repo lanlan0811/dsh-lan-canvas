@@ -42,6 +42,7 @@ import {
   renameNode,
   duplicateNode,
   layoutNodes,
+  normalizeMeasuredHeights,
   setCommentsResolved,
   setViewport,
   withProjectTransaction,
@@ -537,7 +538,8 @@ function handleNodes(req: http.IncomingMessage, res: http.ServerResponse): void 
       return sendJson(res, { ok: true, id })
     }
     if (op === 'layout') {
-      const { project, moved } = layoutNodes(cwd)
+      const heights = normalizeMeasuredHeights(body.heights)
+      const { project, moved } = layoutNodes(cwd, heights)
       return sendJson(res, {
         ok: true,
         moved,

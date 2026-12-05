@@ -96,7 +96,19 @@ export interface Project {
   comments?: Comment[]
   /** Optional page-local design intent, keyed only by existing page IDs. */
   pageBriefs?: Record<string, PageBrief>
+  /**
+   * 浏览器实测的页面渲染高度（逻辑 px），仅作为自动排布缓存。
+   *
+   * 不参与节点结构与工具 schema；HTML 版本或节点尺寸变化时失效。
+   * 旧版本会忽略该字段，降级不会损坏项目。
+   */
+  pageHeights?: Record<string, number>
 }
+
+/** 自动排布可接受的单页高度上限；防止异常页面把画布坐标推到不可用范围。 */
+export const MAX_PAGE_HEIGHT = 100_000
+/** 单次排布请求最多携带的页面高度条数（与页面上限一致）。 */
+const MAX_PAGE_HEIGHT_ENTRIES = 1000
 
 /** 项目变更事件总线；服务端订阅后向浏览器广播。 */
 export const projectEvents = new EventEmitter()
@@ -130,6 +142,48 @@ interface ProjectInspection {
 }
 
 /**
+ * project.json 里的 pageHeights 是缓存：只保留已存在页面的合法数值。
+ *
+ * 非法条目静默丢弃，不把项目标记为损坏——旧版本或手工编辑留下的缓存
+ * 不能让整个画布不可用。
+ */
+function normalizeStoredPageHeights(value: unknown, nodeIds: Set<string>): Record<string, number> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined
+  const heights: Record<string, number> = {}
+  for (const [id, raw] of Object.entries(value)) {
+    if (!isSafeId(id) || !nodeIds.has(id)) continue
+    const height = normalizeHeightValue(raw)
+    if (height !== null) heights[id] = height
+  }
+  return Object.keys(heights).length > 0 ? heights : undefined
+}
+
+function normalizeHeightValue(value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return null
+  return Math.min(MAX_PAGE_HEIGHT, Math.round(value))
+}
+
+/**
+ * 校验浏览器随自动排布请求带来的实测高度。
+ *
+ * 只接受普通对象与数字；未知/非法页面 id 和非法数值被忽略（例如页面刚被删除，
+ * 或旧页面缓存未及时清理），类型错误和超量条目直接 400，避免悄悄吞掉坏请求。
+ */
+export function normalizeMeasuredHeights(value: unknown): Record<string, number> {
+  if (value === undefined || value === null) return {}
+  if (typeof value !== 'object' || Array.isArray(value)) throw new InvalidInputError('页面高度必须是对象')
+  const entries = Object.entries(value)
+  if (entries.length > MAX_PAGE_HEIGHT_ENTRIES) throw new InvalidInputError('页面高度条目过多')
+  const heights: Record<string, number> = {}
+  for (const [id, raw] of entries) {
+    if (!isSafeId(id)) continue
+    const height = normalizeHeightValue(raw)
+    if (height !== null) heights[id] = height
+  }
+  return heights
+}
+
+/**
  * 只读检查 project.json，绝不改动磁盘。
  * 文件可能正处于 git 冲突或编辑器保存的中间状态，读取时不能把它挪走；修好后画布应自动恢复。
  * 读文件本身失败（占用、权限、路径是目录）时直接抛出，不伪装成空项目。
@@ -153,6 +207,8 @@ function inspectProject(cwd: string): ProjectInspection {
   const nodes = obj.nodes.filter(isPageNode)
   const edges = rawEdges.filter(isEdge)
   const project: Project = { version: 1, viewport: normalizeViewport(obj.viewport), nodes, edges }
+  const pageHeights = normalizeStoredPageHeights(obj.pageHeights, new Set(nodes.map((node) => node.id)))
+  if (pageHeights) project.pageHeights = pageHeights
   const design = normalizeDesign(obj.design)
   if (design) project.design = design
   const rawComments = Array.isArray(obj.comments) ? obj.comments : []
@@ -557,7 +613,15 @@ export function upsertNode(cwd: string, node: PageNode, tx?: ProjectTransaction)
   const idx = project.nodes.findIndex((n) => n.id === node.id)
   if (idx >= 0) {
     const prev = project.nodes[idx]!
-    project.nodes[idx] = { ...prev, ...node, createdAt: prev.createdAt, updatedAt: Date.now() }
+    const next = { ...prev, ...node, createdAt: prev.createdAt, updatedAt: Date.now() }
+    // 实测高度绑定「这份 HTML + 这个宽度/高度」；任一变化都让缓存失效。
+    if (next.htmlRev !== prev.htmlRev || next.width !== prev.width || next.height !== prev.height) {
+      if (project.pageHeights) {
+        delete project.pageHeights[next.id]
+        if (Object.keys(project.pageHeights).length === 0) delete project.pageHeights
+      }
+    }
+    project.nodes[idx] = next
   } else {
     assertPageCount(project.nodes.length + 1)
     project.nodes.push(node)
@@ -607,12 +671,19 @@ const LAYOUT_GAP_Y = 140
 /**
  * 自动排布：按当前阅读顺序把页面重排成 1–4 列网格。
  *
- * 只改节点坐标与 updatedAt，保留 edges/comments/pageBriefs/design/viewport。
- * 列宽取该列最大节点宽度、行高取该行最大高度，保证不同设备尺寸也不重叠。
- * 幂等：第二次调用位置不变时 moved=0，不写盘、不广播。
+ * 列宽取该列最大节点宽度，行高取该行最大“实际渲染高度”：
+ * 优先用请求带来的浏览器实测高度，其次用 project.pageHeights 缓存，
+ * 最后退回设计高度。这样不同设备、长内容页面都不会在视觉上重叠。
+ *
+ * 只改节点坐标、updatedAt 与实测高度缓存，保留 edges/comments/pageBriefs/design/viewport。
+ * 幂等：位置与缓存都不变时 moved=0，不写盘、不广播。
  */
-export function layoutNodes(cwd: string, tx?: ProjectTransaction): LayoutResult {
-  if (!tx) return withProjectTransaction(cwd, (current) => layoutNodes(cwd, current))
+export function layoutNodes(
+  cwd: string,
+  measured: Record<string, number> = {},
+  tx?: ProjectTransaction,
+): LayoutResult {
+  if (!tx) return withProjectTransaction(cwd, (current) => layoutNodes(cwd, measured, current))
   const project = readProject(cwd, tx)
   if (project.nodes.length === 0) return { project, moved: 0 }
 
@@ -621,6 +692,9 @@ export function layoutNodes(cwd: string, tx?: ProjectTransaction): LayoutResult 
   const cols = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count))))
   const rows = Math.ceil(count / cols)
   const size = (value: number): number => (Number.isFinite(value) && value > 0 ? Math.round(value) : 1)
+  const measuredHeight = (node: PageNode): number =>
+    normalizeHeightValue(measured[node.id] ?? project.pageHeights?.[node.id]) ?? 0
+  const effectiveHeight = (node: PageNode): number => Math.max(size(node.height), measuredHeight(node))
 
   const widths: number[] = new Array<number>(cols).fill(0)
   const heights: number[] = new Array<number>(rows).fill(0)
@@ -629,7 +703,7 @@ export function layoutNodes(cwd: string, tx?: ProjectTransaction): LayoutResult 
     const col = index % cols
     const row = Math.floor(index / cols)
     widths[col] = Math.max(widths[col]!, size(node.width))
-    heights[row] = Math.max(heights[row]!, size(node.height))
+    heights[row] = Math.max(heights[row]!, effectiveHeight(node))
   }
 
   const xs: number[] = new Array<number>(cols).fill(0)
@@ -649,8 +723,31 @@ export function layoutNodes(cwd: string, tx?: ProjectTransaction): LayoutResult 
     node.updatedAt = now
     moved++
   }
-  if (moved > 0) writeProjectAtomic(cwd, project, true, tx)
+
+  // 缓存只保留当前页面，并按 id 排序，保证同输入产出一致字节。
+  const nextHeights: Record<string, number> = {}
+  for (const node of nodes) {
+    const height = measuredHeight(node)
+    if (height > 0) nextHeights[node.id] = height
+  }
+  const sortedIds = Object.keys(nextHeights).sort()
+  const canonical: Record<string, number> = {}
+  for (const id of sortedIds) canonical[id] = nextHeights[id]!
+  const cacheChanged = !samePageHeights(project.pageHeights, canonical)
+  if (cacheChanged) {
+    if (sortedIds.length > 0) project.pageHeights = canonical
+    else delete project.pageHeights
+  }
+
+  if (moved > 0 || cacheChanged) writeProjectAtomic(cwd, project, true, tx)
   return { project, moved }
+}
+
+function samePageHeights(left: Record<string, number> | undefined, right: Record<string, number>): boolean {
+  const current = left ?? {}
+  const keys = Object.keys(current)
+  if (keys.length !== Object.keys(right).length) return false
+  return keys.every((id) => current[id] === right[id])
 }
 
 // ---------------------------------------------------------------------------
@@ -672,6 +769,10 @@ export function removeNode(cwd: string, id: string, tx?: ProjectTransaction): Pr
   if (project.pageBriefs) {
     delete project.pageBriefs[id]
     if (Object.keys(project.pageBriefs).length === 0) delete project.pageBriefs
+  }
+  if (project.pageHeights) {
+    delete project.pageHeights[id]
+    if (Object.keys(project.pageHeights).length === 0) delete project.pageHeights
   }
   writeProjectAtomic(cwd, project, true, tx)
   try {
@@ -736,6 +837,11 @@ export function duplicateNode(cwd: string, id: string, title?: string, tx?: Proj
   if (project.pageBriefs && Object.hasOwn(project.pageBriefs, id)) {
     // A copy inherits the original decision and its timestamp; it is not new approval.
     project.pageBriefs[newId] = structuredClone(project.pageBriefs[id]!)
+  }
+  const inheritedHeight = project.pageHeights?.[id]
+  if (inheritedHeight !== undefined) {
+    project.pageHeights ??= {}
+    project.pageHeights[newId] = inheritedHeight
   }
   writeProjectAtomic(cwd, project, true, tx)
   return node

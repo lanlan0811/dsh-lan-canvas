@@ -98,7 +98,8 @@ function toFlowNodes(
         deviceType: n.deviceType,
         ws,
         rev: n.htmlRev,
-        contentHeight: contentHeights.get(n.id),
+        // 运行时测量优先；刷新后先用上次排布实测的缓存，避免首帧按设计高度跳一下。
+        contentHeight: contentHeights.get(n.id) ?? project.pageHeights?.[n.id],
         elementSelected: prev?.data.elementSelected,
         commentCount: commentCounts.get(n.id) ?? 0,
         reloadToken: prev?.data.reloadToken,
@@ -503,7 +504,8 @@ function Canvas() {
     if (layoutBusy || nodesRef.current.length === 0) return
     setLayoutBusy(true)
     try {
-      const positions = await postLayout(ws)
+      // 自动排布必须知道页面实际渲染高度，否则长内容页会和下一行重叠。
+      const positions = await postLayout(ws, Object.fromEntries(contentHeights.current))
       const byId = new Map(positions.map((position) => [position.id, position]))
       setNodes((current) =>
         current.map((node) => {

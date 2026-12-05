@@ -60,6 +60,8 @@ export interface ApiProject {
   comments?: ApiComment[]
   /** 页面跳转派生连线；缺省表示旧服务或没有可解析链接。 */
   navLinks?: ApiNavLink[]
+  /** 自动排布用的实测内容高度缓存；缺省表示旧项目或尚未排布过。 */
+  pageHeights?: Record<string, number>
   /** 项目文件有问题时的提示。 */
   issue?: string
 }
@@ -254,9 +256,14 @@ export async function postEdge(
   await mutate('edges', { ws, op, source, target })
 }
 
-/** 服务端原子重排所有页面，返回新坐标。 */
-export async function postLayout(ws: string): Promise<ApiLayoutPosition[]> {
-  const res = await mutate('nodes', { ws, op: 'layout' })
+/** 服务端原子重排所有页面，返回新坐标。heights 为当前实测的页面内容高度。 */
+export async function postLayout(
+  ws: string,
+  heights?: Record<string, number>,
+): Promise<ApiLayoutPosition[]> {
+  const payload: Record<string, unknown> = { ws, op: 'layout' }
+  if (heights && Object.keys(heights).length > 0) payload.heights = heights
+  const res = await mutate('nodes', payload)
   const body = (await res.json()) as { positions?: unknown }
   if (!Array.isArray(body.positions)) return []
   return body.positions.filter((item): item is ApiLayoutPosition => {

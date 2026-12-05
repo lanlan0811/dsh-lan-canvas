@@ -61489,6 +61489,8 @@ function savePageBrief(cwd, pageId, value, tx) {
 
 // src/project.ts
 var PROJECT_DIR_NAME = ".dsh-canvas";
+var MAX_PAGE_HEIGHT = 1e5;
+var MAX_PAGE_HEIGHT_ENTRIES = 1e3;
 var projectEvents = new EventEmitter();
 projectEvents.setMaxListeners(0);
 function projectDir(cwd) {
@@ -61502,6 +61504,33 @@ function pagesDir(cwd) {
 }
 function emptyProject() {
   return { version: 1, viewport: { x: 0, y: 0, zoom: 1 }, nodes: [], edges: [] };
+}
+function normalizeStoredPageHeights(value, nodeIds) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
+  const heights = {};
+  for (const [id, raw] of Object.entries(value)) {
+    if (!isSafeId(id) || !nodeIds.has(id)) continue;
+    const height = normalizeHeightValue(raw);
+    if (height !== null) heights[id] = height;
+  }
+  return Object.keys(heights).length > 0 ? heights : void 0;
+}
+function normalizeHeightValue(value) {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
+  return Math.min(MAX_PAGE_HEIGHT, Math.round(value));
+}
+function normalizeMeasuredHeights(value) {
+  if (value === void 0 || value === null) return {};
+  if (typeof value !== "object" || Array.isArray(value)) throw new InvalidInputError("\u9875\u9762\u9AD8\u5EA6\u5FC5\u987B\u662F\u5BF9\u8C61");
+  const entries = Object.entries(value);
+  if (entries.length > MAX_PAGE_HEIGHT_ENTRIES) throw new InvalidInputError("\u9875\u9762\u9AD8\u5EA6\u6761\u76EE\u8FC7\u591A");
+  const heights = {};
+  for (const [id, raw] of entries) {
+    if (!isSafeId(id)) continue;
+    const height = normalizeHeightValue(raw);
+    if (height !== null) heights[id] = height;
+  }
+  return heights;
 }
 function inspectProject(cwd) {
   const file = projectFile(cwd);
@@ -61521,6 +61550,8 @@ function inspectProject(cwd) {
   const nodes = obj.nodes.filter(isPageNode);
   const edges = rawEdges.filter(isEdge);
   const project = { version: 1, viewport: normalizeViewport(obj.viewport), nodes, edges };
+  const pageHeights = normalizeStoredPageHeights(obj.pageHeights, new Set(nodes.map((node) => node.id)));
+  if (pageHeights) project.pageHeights = pageHeights;
   const design = normalizeDesign(obj.design);
   if (design) project.design = design;
   const rawComments = Array.isArray(obj.comments) ? obj.comments : [];
@@ -61892,7 +61923,14 @@ function upsertNode(cwd, node, tx) {
   const idx = project.nodes.findIndex((n) => n.id === node.id);
   if (idx >= 0) {
     const prev = project.nodes[idx];
-    project.nodes[idx] = { ...prev, ...node, createdAt: prev.createdAt, updatedAt: Date.now() };
+    const next = { ...prev, ...node, createdAt: prev.createdAt, updatedAt: Date.now() };
+    if (next.htmlRev !== prev.htmlRev || next.width !== prev.width || next.height !== prev.height) {
+      if (project.pageHeights) {
+        delete project.pageHeights[next.id];
+        if (Object.keys(project.pageHeights).length === 0) delete project.pageHeights;
+      }
+    }
+    project.nodes[idx] = next;
   } else {
     assertPageCount(project.nodes.length + 1);
     project.nodes.push(node);
@@ -61921,8 +61959,8 @@ function setViewport(cwd, viewport, tx) {
 }
 var LAYOUT_GAP_X = 120;
 var LAYOUT_GAP_Y = 140;
-function layoutNodes(cwd, tx) {
-  if (!tx) return withProjectTransaction(cwd, (current) => layoutNodes(cwd, current));
+function layoutNodes(cwd, measured = {}, tx) {
+  if (!tx) return withProjectTransaction(cwd, (current) => layoutNodes(cwd, measured, current));
   const project = readProject(cwd, tx);
   if (project.nodes.length === 0) return { project, moved: 0 };
   const nodes = [...project.nodes].sort((a2, b2) => a2.y - b2.y || a2.x - b2.x || a2.id.localeCompare(b2.id));
@@ -61930,6 +61968,8 @@ function layoutNodes(cwd, tx) {
   const cols = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count))));
   const rows = Math.ceil(count / cols);
   const size = (value) => Number.isFinite(value) && value > 0 ? Math.round(value) : 1;
+  const measuredHeight = (node) => normalizeHeightValue(measured[node.id] ?? project.pageHeights?.[node.id]) ?? 0;
+  const effectiveHeight = (node) => Math.max(size(node.height), measuredHeight(node));
   const widths = new Array(cols).fill(0);
   const heights = new Array(rows).fill(0);
   for (let index = 0; index < count; index++) {
@@ -61937,7 +61977,7 @@ function layoutNodes(cwd, tx) {
     const col = index % cols;
     const row = Math.floor(index / cols);
     widths[col] = Math.max(widths[col], size(node.width));
-    heights[row] = Math.max(heights[row], size(node.height));
+    heights[row] = Math.max(heights[row], effectiveHeight(node));
   }
   const xs = new Array(cols).fill(0);
   for (let col = 1; col < cols; col++) xs[col] = xs[col - 1] + widths[col - 1] + LAYOUT_GAP_X;
@@ -61955,8 +61995,27 @@ function layoutNodes(cwd, tx) {
     node.updatedAt = now2;
     moved++;
   }
-  if (moved > 0) writeProjectAtomic(cwd, project, true, tx);
+  const nextHeights = {};
+  for (const node of nodes) {
+    const height = measuredHeight(node);
+    if (height > 0) nextHeights[node.id] = height;
+  }
+  const sortedIds = Object.keys(nextHeights).sort();
+  const canonical = {};
+  for (const id of sortedIds) canonical[id] = nextHeights[id];
+  const cacheChanged = !samePageHeights(project.pageHeights, canonical);
+  if (cacheChanged) {
+    if (sortedIds.length > 0) project.pageHeights = canonical;
+    else delete project.pageHeights;
+  }
+  if (moved > 0 || cacheChanged) writeProjectAtomic(cwd, project, true, tx);
   return { project, moved };
+}
+function samePageHeights(left2, right2) {
+  const current = left2 ?? {};
+  const keys2 = Object.keys(current);
+  if (keys2.length !== Object.keys(right2).length) return false;
+  return keys2.every((id) => current[id] === right2[id]);
 }
 function removeNode(cwd, id, tx) {
   assertSafeId(id);
@@ -61972,6 +62031,10 @@ function removeNode(cwd, id, tx) {
   if (project.pageBriefs) {
     delete project.pageBriefs[id];
     if (Object.keys(project.pageBriefs).length === 0) delete project.pageBriefs;
+  }
+  if (project.pageHeights) {
+    delete project.pageHeights[id];
+    if (Object.keys(project.pageHeights).length === 0) delete project.pageHeights;
   }
   writeProjectAtomic(cwd, project, true, tx);
   try {
@@ -62030,6 +62093,11 @@ function duplicateNode(cwd, id, title, tx) {
   project.nodes.push(node);
   if (project.pageBriefs && Object.hasOwn(project.pageBriefs, id)) {
     project.pageBriefs[newId] = structuredClone(project.pageBriefs[id]);
+  }
+  const inheritedHeight = project.pageHeights?.[id];
+  if (inheritedHeight !== void 0) {
+    project.pageHeights ??= {};
+    project.pageHeights[newId] = inheritedHeight;
   }
   writeProjectAtomic(cwd, project, true, tx);
   return node;
@@ -66394,7 +66462,8 @@ function handleNodes(req, res) {
       return sendJson(res, { ok: true, id });
     }
     if (op === "layout") {
-      const { project, moved } = layoutNodes(cwd);
+      const heights = normalizeMeasuredHeights(body.heights);
+      const { project, moved } = layoutNodes(cwd, heights);
       return sendJson(res, {
         ok: true,
         moved,
