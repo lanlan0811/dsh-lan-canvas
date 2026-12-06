@@ -18,6 +18,7 @@ import { withWorkspaceLock } from './transaction.js'
 import { warnUser } from './host.js'
 import type { DeviceType } from './device.js'
 import { normalizeStoredPageBrief, type PageBrief } from './brief.js'
+import { interactionLayout, LAYOUT_GAP_X, LAYOUT_GAP_Y } from './layoutInteraction.js'
 
 export const PROJECT_DIR_NAME = '.dsh-canvas'
 
@@ -678,22 +679,34 @@ export function nextLayoutIndex(cwd: string, tx?: ProjectTransaction): number {
   return readProject(cwd, tx).nodes.length
 }
 
+/** 排布方式：网格（按坐标阅读序）或交互（按页面跳转关系分层）。 */
+export type LayoutMode = 'grid' | 'interaction'
+
 export interface LayoutResult {
   project: Project
   /** 实际移动的节点数；0 表示没有写盘。 */
   moved: number
+  /**
+   * 实际使用的排布方式。交互排版在「没有任何可用连线」时会回退为网格，
+   * 前端据此提示用户，而不是让人以为按钮没生效。
+   */
+  usedMode: LayoutMode
 }
 
-const LAYOUT_GAP_X = 120
-const LAYOUT_GAP_Y = 140
+export interface LayoutOptions {
+  mode?: LayoutMode
+  /** 交互排版用的派生跳转连线；project.edges 会自动一并参与。 */
+  links?: ReadonlyArray<{ source: string; target: string }>
+}
 
 /**
- * 自动排布：按当前阅读顺序把页面重排成 1–4 列网格。
+ * 自动排布。
  *
- * 列宽取该列最大节点宽度，行高取该行最大“实际渲染高度”：
- * 优先用请求带来的浏览器实测高度，其次用 project.pageHeights 缓存，
- * 最后退回设计高度。这样不同设备、长内容页面都不会在视觉上重叠。
+ * 网格模式：按当前阅读顺序把页面重排成 1–4 列网格。
+ * 交互模式：按页面跳转关系做竖向分层流程布局（见 layoutInteraction.ts）。
  *
+ * 两种模式都用「实测渲染高度」：优先请求带来的浏览器实测值，其次
+ * project.pageHeights 缓存，最后退回设计高度，保证长内容页不与下一行重叠。
  * 只改节点坐标、updatedAt 与实测高度缓存，保留 edges/comments/pageBriefs/design/viewport。
  * 幂等：位置与缓存都不变时 moved=0，不写盘、不广播。
  */
@@ -701,51 +714,80 @@ export function layoutNodes(
   cwd: string,
   measured: Record<string, number> = {},
   tx?: ProjectTransaction,
+  options: LayoutOptions = {},
 ): LayoutResult {
-  if (!tx) return withProjectTransaction(cwd, (current) => layoutNodes(cwd, measured, current))
+  if (!tx) return withProjectTransaction(cwd, (current) => layoutNodes(cwd, measured, current, options))
   const project = readProject(cwd, tx)
-  if (project.nodes.length === 0) return { project, moved: 0 }
+  if (project.nodes.length === 0) return { project, moved: 0, usedMode: 'grid' }
 
-  const nodes = [...project.nodes].sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id))
-  const count = nodes.length
-  const cols = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count))))
-  const rows = Math.ceil(count / cols)
   const size = (value: number): number => (Number.isFinite(value) && value > 0 ? Math.round(value) : 1)
   const measuredHeight = (node: PageNode): number =>
     normalizeHeightValue(measured[node.id] ?? project.pageHeights?.[node.id]) ?? 0
   const effectiveHeight = (node: PageNode): number => Math.max(size(node.height), measuredHeight(node))
 
-  const widths: number[] = new Array<number>(cols).fill(0)
-  const heights: number[] = new Array<number>(rows).fill(0)
-  for (let index = 0; index < count; index++) {
-    const node = nodes[index]!
-    const col = index % cols
-    const row = Math.floor(index / cols)
-    widths[col] = Math.max(widths[col]!, size(node.width))
-    heights[row] = Math.max(heights[row]!, effectiveHeight(node))
-  }
-
-  const xs: number[] = new Array<number>(cols).fill(0)
-  for (let col = 1; col < cols; col++) xs[col] = xs[col - 1]! + widths[col - 1]! + LAYOUT_GAP_X
-  const ys: number[] = new Array<number>(rows).fill(0)
-  for (let row = 1; row < rows; row++) ys[row] = ys[row - 1]! + heights[row - 1]! + LAYOUT_GAP_Y
-
   const now = Date.now()
   let moved = 0
-  for (let index = 0; index < count; index++) {
-    const node = nodes[index]!
-    const x = xs[index % cols]!
-    const y = ys[Math.floor(index / cols)]!
-    if (node.x === x && node.y === y) continue
-    node.x = x
-    node.y = y
-    node.updatedAt = now
-    moved++
+
+  const interaction = options.mode === 'interaction'
+    ? interactionLayout(
+      project.nodes.map((node) => ({
+        id: node.id,
+        width: size(node.width),
+        height: size(node.height),
+        measuredHeight: measuredHeight(node),
+      })),
+      [
+        ...project.edges.map((edge) => ({ source: edge.source, target: edge.target })),
+        ...(options.links ?? []).map((link) => ({ source: link.source, target: link.target })),
+      ],
+    )
+    : null
+
+  if (interaction) {
+    for (const node of project.nodes) {
+      const position = interaction.positions.get(node.id)
+      if (!position || (node.x === position.x && node.y === position.y)) continue
+      node.x = position.x
+      node.y = position.y
+      node.updatedAt = now
+      moved++
+    }
+  } else {
+    const nodes = [...project.nodes].sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id))
+    const count = nodes.length
+    const cols = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count))))
+    const rows = Math.ceil(count / cols)
+
+    const widths: number[] = new Array<number>(cols).fill(0)
+    const heights: number[] = new Array<number>(rows).fill(0)
+    for (let index = 0; index < count; index++) {
+      const node = nodes[index]!
+      const col = index % cols
+      const row = Math.floor(index / cols)
+      widths[col] = Math.max(widths[col]!, size(node.width))
+      heights[row] = Math.max(heights[row]!, effectiveHeight(node))
+    }
+
+    const xs: number[] = new Array<number>(cols).fill(0)
+    for (let col = 1; col < cols; col++) xs[col] = xs[col - 1]! + widths[col - 1]! + LAYOUT_GAP_X
+    const ys: number[] = new Array<number>(rows).fill(0)
+    for (let row = 1; row < rows; row++) ys[row] = ys[row - 1]! + heights[row - 1]! + LAYOUT_GAP_Y
+
+    for (let index = 0; index < count; index++) {
+      const node = nodes[index]!
+      const x = xs[index % cols]!
+      const y = ys[Math.floor(index / cols)]!
+      if (node.x === x && node.y === y) continue
+      node.x = x
+      node.y = y
+      node.updatedAt = now
+      moved++
+    }
   }
 
   // 缓存只保留当前页面，并按 id 排序，保证同输入产出一致字节。
   const nextHeights: Record<string, number> = {}
-  for (const node of nodes) {
+  for (const node of project.nodes) {
     const height = measuredHeight(node)
     if (height > 0) nextHeights[node.id] = height
   }
@@ -759,7 +801,7 @@ export function layoutNodes(
   }
 
   if (moved > 0 || cacheChanged) writeProjectAtomic(cwd, project, true, tx)
-  return { project, moved }
+  return { project, moved, usedMode: interaction ? 'interaction' : 'grid' }
 }
 
 function samePageHeights(left: Record<string, number> | undefined, right: Record<string, number>): boolean {

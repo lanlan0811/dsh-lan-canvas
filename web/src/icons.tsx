@@ -166,6 +166,18 @@ export function LayoutIcon(p: IconProps) {
   )
 }
 
+/** 交互排版：入口页在上、按跳转关系分层的流程。 */
+export function FlowIcon(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <rect x="8" y="2.5" width="8" height="5" rx="1.2" />
+      <rect x="2.5" y="16.5" width="7.5" height="5" rx="1.2" />
+      <rect x="14" y="16.5" width="7.5" height="5" rx="1.2" />
+      <path d="M12 7.5v3.4M6.25 16.5v-5.6h11.5v5.6" />
+    </Svg>
+  )
+}
+
 export function SidebarIcon(p: IconProps) {
   return (
     <Svg {...p}>

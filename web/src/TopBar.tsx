@@ -4,13 +4,16 @@
  * 导出下拉沿用 .export-menu* 类名（导出模式与既有测试依赖）。
  */
 import { useEffect, useRef, useState } from 'react'
-import { ChevronIcon, DownloadIcon, LayoutIcon, PlayIcon, SidebarIcon } from './icons'
+import { ChevronIcon, DownloadIcon, FlowIcon, LayoutIcon, PlayIcon, SidebarIcon } from './icons'
 import brandIcon from './brand-icon.png'
 
 export interface TopBarProps {
   sidebarOpen: boolean
   onToggleSidebar: () => void
+  /** 网格自动排布：按阅读顺序重排成 1–4 列，不看连线。 */
   onLayout: () => void
+  /** 交互排版：按页面跳转关系竖向分层，让流程线不再乱穿。 */
+  onInteractionLayout: () => void
   onPreview: () => void
   canLayout: boolean
   canPreview: boolean
@@ -25,6 +28,7 @@ export function TopBar({
   sidebarOpen,
   onToggleSidebar,
   onLayout,
+  onInteractionLayout,
   onPreview,
   canLayout,
   canPreview,
@@ -85,6 +89,16 @@ export function TopBar({
           disabled={!canLayout || layoutBusy}
         >
           <LayoutIcon size={16} />
+        </button>
+        <button
+          type="button"
+          className="topbar__btn topbar__btn--optional"
+          title="交互排版：按页面跳转关系分层排布"
+          aria-label="交互排版"
+          onClick={onInteractionLayout}
+          disabled={!canLayout || layoutBusy}
+        >
+          <FlowIcon size={16} />
         </button>
         <button
           type="button"

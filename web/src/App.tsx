@@ -510,12 +510,12 @@ function Canvas() {
     }
   }, [])
 
-  const doLayout = useCallback(async () => {
+  const doLayout = useCallback(async (mode: 'grid' | 'interaction' = 'grid') => {
     if (layoutBusy || nodesRef.current.length === 0) return
     setLayoutBusy(true)
     try {
       // 自动排布必须知道页面实际渲染高度，否则长内容页会和下一行重叠。
-      const positions = await postLayout(ws, Object.fromEntries(contentHeights.current))
+      const { positions, usedMode } = await postLayout(ws, Object.fromEntries(contentHeights.current), mode)
       const byId = new Map(positions.map((position) => [position.id, position]))
       setNodes((current) =>
         current.map((node) => {
@@ -526,13 +526,17 @@ function Canvas() {
       // 等 React Flow 接收新坐标后再 fit，避免用旧节点尺寸计算视口。
       await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
       await fitView({ padding: FIT_VIEW_PADDING, maxZoom: 1, duration: 400 })
+      // 交互排版没有可用连线时服务端回退成网格：说明白，别让人以为按钮没生效。
+      if (mode === 'interaction' && usedMode === 'grid') {
+        showToast('页面之间还没有跳转连线，已按网格排布；连好页面内的跳转后再点「交互排版」。')
+      }
     } catch (err) {
       setMutationError(err instanceof ApiRequestError ? err.message : '自动排布失败，请检查画布服务后重试。')
       await loadProject()
     } finally {
       setLayoutBusy(false)
     }
-  }, [fitView, layoutBusy, loadProject, setNodes])
+  }, [fitView, layoutBusy, loadProject, setNodes, showToast])
 
   const openPreviewAll = useCallback(() => {
     const selected = selection?.pageId && nodesRef.current.some((n) => n.id === selection.pageId) ? selection.pageId : nodesRef.current[0]?.id
@@ -657,7 +661,8 @@ function Canvas() {
           <TopBar
             sidebarOpen={sidebarOpen}
             onToggleSidebar={toggleSidebar}
-            onLayout={() => void doLayout()}
+            onLayout={() => void doLayout('grid')}
+            onInteractionLayout={() => void doLayout('interaction')}
             onPreview={openPreviewAll}
             canLayout={nodes.length > 0}
             canPreview={nodes.length > 0}

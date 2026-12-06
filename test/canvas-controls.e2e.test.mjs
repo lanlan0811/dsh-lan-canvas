@@ -38,6 +38,10 @@ test('画布工具条：自动排布 / 单页预览 / 总预览', { skip: !brows
       assert.ok(!added.isError, added.content)
     }
     const projectFile = join(cwd, '.dsh-canvas', 'project.json')
+    for (const [source, target] of [['page-a', 'page-b'], ['page-b', 'page-c']]) {
+      const linked = await tools.dsh_canvas_arrange.execute({ input: { action: 'link', source, target }, cwd })
+      assert.ok(!linked.isError, linked.content)
+    }
     const positions = () => Object.fromEntries(JSON.parse(readFileSync(projectFile, 'utf8')).nodes.map((n) => [n.id, { x: n.x, y: n.y }]))
     const before = positions()
 
@@ -51,7 +55,7 @@ test('画布工具条：自动排布 / 单页预览 / 总预览', { skip: !brows
     await sleep(1000)
 
     const toolLabels = await page.$$eval('.topbar__tools .topbar__btn', (els) => els.map((el) => el.getAttribute('aria-label')))
-    assert.deepEqual(toolLabels, ['切换页面列表', '自动排布页面', '预览全部页面'])
+    assert.deepEqual(toolLabels, ['切换页面列表', '自动排布页面', '交互排版', '预览全部页面'])
 
     // 1) 未选中时总预览从第一页开始。
     await page.click('.topbar__btn[aria-label="预览全部页面"]')
@@ -86,6 +90,22 @@ test('画布工具条：自动排布 / 单页预览 / 总预览', { skip: !brows
     await page.waitForSelector('.page-node__header', { timeout: 15000 })
     await sleep(700)
     assert.deepEqual(positions(), after, '刷新后应恢复排布后的坐标')
+
+    // 3.5) 交互排版：按 A→B→C 的跳转关系竖向分层（y 严格递增），并落盘。
+    await page.click('.topbar__btn[aria-label="交互排版"]')
+    const layeredDeadline = Date.now() + 8000
+    while (Date.now() < layeredDeadline && JSON.stringify(positions()) === JSON.stringify(after)) await sleep(100)
+    await sleep(1200)
+    const layered = JSON.parse(readFileSync(projectFile, 'utf8')).nodes
+    const layeredById = Object.fromEntries(layered.map((node) => [node.id, node]))
+    assert.ok(layeredById['page-b'].y > layeredById['page-a'].y, 'B 应在 A 的下一层')
+    assert.ok(layeredById['page-c'].y > layeredById['page-b'].y, 'C 应在 B 的下一层')
+    for (let i = 0; i < layered.length; i++) {
+      for (let j = i + 1; j < layered.length; j++) {
+        assert.equal(overlaps(layered[i], layered[j]), false, '交互排版后节点不得重叠')
+      }
+    }
+    assert.equal(await page.$('.app-toast'), null, '有连线时不应出现「已按网格排布」提示')
 
     // 4) 单页预览按钮：从选中的 B 页打开。
     await page.evaluate(() => {
@@ -135,9 +155,43 @@ test('空画布：自动排布、预览与导出按钮禁用', { skip: !browserP
     await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 })
     await page.waitForSelector('.topbar__tools .topbar__btn', { timeout: 15000 })
     assert.equal(await page.$eval('.topbar__btn[aria-label="自动排布页面"]', (el) => el.hasAttribute('disabled')), true)
+    assert.equal(await page.$eval('.topbar__btn[aria-label="交互排版"]', (el) => el.hasAttribute('disabled')), true)
     assert.equal(await page.$eval('.topbar__btn[aria-label="预览全部页面"]', (el) => el.hasAttribute('disabled')), true)
     assert.equal(await page.$eval('.export-menu__trigger', (el) => el.hasAttribute('disabled')), true)
     console.log('OK 空画布：自动排布、预览与导出按钮禁用')
+  } finally {
+    if (browser) await browser.close().catch(() => {})
+    await api.dispose().catch(() => {})
+    rmSync(cwd, { recursive: true, force: true })
+  }
+})
+
+test('交互排版：没有跳转连线时回退网格并提示', { skip: !browserPath && '未找到浏览器' }, async () => {
+  const { tools, api } = await loadBundle(pathToFileURL(join(root, 'dist', 'index.mjs')).href)
+  const puppeteer = (await import('puppeteer-core')).default
+  const cwd = mkdtempSync(join(tmpdir(), 'dshc-controls-fallback-'))
+  let browser
+  try {
+    const opened = await tools.dsh_canvas_open.execute({ input: { port: 0 }, cwd })
+    const url = opened.content.match(/http:\/\/127\.0\.0\.1:\d+\/w\/[0-9a-f]{32}\/\?ws=[0-9a-f]{32}#[0-9a-f]{64}/)[0]
+    for (const [id, title] of [['page-a', 'A 页'], ['page-b', 'B 页']]) {
+      const added = await tools.dsh_canvas_upsert_page.execute({
+        input: { id, title, x: 0, y: 0, width: 640, height: 480, html: `<html><body><h1>${title}</h1></body></html>` },
+        cwd,
+      })
+      assert.ok(!added.isError, added.content)
+    }
+    browser = await puppeteer.launch({ executablePath: browserPath, headless: true, args: ['--no-sandbox', '--disable-gpu', '--disable-dev-shm-usage'] })
+    const page = await browser.newPage()
+    await page.setViewport({ width: 1400, height: 900 })
+    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 })
+    await page.waitForSelector('.page-node__header', { timeout: 15000 })
+    await page.click('.topbar__btn[aria-label="交互排版"]')
+    await page.waitForSelector('.app-toast', { timeout: 8000 })
+    assert.match(await page.$eval('.app-toast', (el) => el.textContent), /已按网格排布/)
+    const nodes = JSON.parse(readFileSync(join(cwd, '.dsh-canvas', 'project.json'), 'utf8')).nodes
+    assert.equal(new Set(nodes.map((node) => node.y)).size, 1, '没有连线时应按网格排在同一行')
+    console.log('OK 交互排版回退：无连线时网格排布并提示')
   } finally {
     if (browser) await browser.close().catch(() => {})
     await api.dispose().catch(() => {})

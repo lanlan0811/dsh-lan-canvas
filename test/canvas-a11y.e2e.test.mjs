@@ -29,7 +29,7 @@ test('画布外壳：图标名称、可见焦点、导出键盘与重命名取�
     assert.deepEqual(await page.$$eval('.zoom-controls__btn', buttons => buttons.map(button => button.getAttribute('aria-label'))), ['缩小', '放大', '适应视图'])
     assert.deepEqual(
       await page.$$eval('.topbar__tools .topbar__btn', buttons => buttons.map(button => button.getAttribute('aria-label'))),
-      ['切换页面列表', '自动排布页面', '预览全部页面'],
+      ['切换页面列表', '自动排布页面', '交互排版', '预览全部页面'],
     )
     assert.equal(await page.$('.react-flow__minimap'), null, '新版外壳移除了小地图')
     assert.equal(await page.$('.hint'), null, '新版外壳移除了常驻快捷键提示条')

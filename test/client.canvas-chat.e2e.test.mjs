@@ -9,6 +9,8 @@
  *   - 完整对话仍作为次要入口；没有会话时降级成可读提示。
  */
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
 import { join, resolve } from 'node:path'
 import test from 'node:test'
 import { build } from 'esbuild'
@@ -17,6 +19,65 @@ import { resolveTestBrowser } from './helpers/browser.mjs'
 const browserPath = resolveTestBrowser()
 const root = resolve(import.meta.dirname, '..')
 const clientPath = join(root, 'dist', 'client.js')
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms))
+
+/**
+ * 用真实 HTTP 源托管挂载页：localStorage 与 reload 在 about:blank 上不可用，
+ * 而「球位置/窗口尺寸持久化」必须跨刷新验证。
+ */
+async function startMountServer(mountCode) {
+  const clientCode = readFileSync(clientPath, 'utf8')
+  const html = [
+    '<!doctype html><html><head><meta charset="utf-8">',
+    '<style>html,body{margin:0;height:100%}#root{height:100vh}</style></head><body>',
+    '<div id="root"></div>',
+    '<script>window.__ModuleLoader__={load(spec){window.__plugin=spec}}</script>',
+    '<script src="/client.js"></script>',
+    '<script src="/mount.js"></script>',
+    '</body></html>',
+  ].join('')
+  const server = createServer((req, res) => {
+    const url = req.url ?? '/'
+    if (url === '/client.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' })
+      res.end(clientCode)
+      return
+    }
+    if (url === '/mount.js') {
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8' })
+      res.end(mountCode)
+      return
+    }
+    res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' })
+    res.end(html)
+  })
+  await new Promise((done) => server.listen(0, '127.0.0.1', done))
+  const address = server.address()
+  const port = typeof address === 'object' && address ? address.port : 0
+  return {
+    url: `http://127.0.0.1:${port}/`,
+    close: () => new Promise((done) => server.close(() => done())),
+  }
+}
+
+function rectOf(page, selector) {
+  return page.$eval(selector, (el) => {
+    const rect = el.getBoundingClientRect()
+    return {
+      x: rect.x,
+      y: rect.y,
+      right: rect.right,
+      bottom: rect.bottom,
+      width: rect.width,
+      height: rect.height,
+      fromBottom: window.innerHeight - rect.bottom,
+    }
+  })
+}
+
+function overlaps(a, b) {
+  return a.x < b.right && b.x < a.right && a.y < b.bottom && b.y < a.bottom
+}
 
 const MOUNT_SOURCE = `
 import * as React from 'react'
@@ -477,5 +538,174 @@ test('没有打开的会话时：面板给出提示、输入禁用、悬浮球�
     assert.equal(await page.evaluate(() => window.__state.selections.length), 0, '没有会话时也不得自动切回对话面板')
   } finally {
     await browser.close()
+  }
+})
+
+test('画布内对话：悬浮球可拖动、窗口可调大小，位置与尺寸跨刷新保留', { skip: !browserPath && '未找到浏览器' }, async () => {
+  assert.ok(browserPath, '正式验收必须提供浏览器（DSH_CANVAS_REQUIRE_BROWSER=1）')
+  const buildResult = await build({
+    stdin: { contents: MOUNT_SOURCE, resolveDir: root, sourcefile: 'client-chat-mount.js', loader: 'js' },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    platform: 'browser',
+    target: ['es2020'],
+    define: { 'process.env.NODE_ENV': '"production"' },
+    logLevel: 'silent',
+  })
+  const mountCode = buildResult.outputFiles[0].text
+  const server = await startMountServer(mountCode)
+  const puppeteer = (await import('puppeteer-core')).default
+  const browser = await puppeteer.launch({
+    executablePath: browserPath,
+    headless: true,
+    args: ['--disable-gpu', '--disable-dev-shm-usage', '--no-sandbox'],
+  })
+  const errors = []
+  try {
+    const page = await browser.newPage()
+    page.on('pageerror', (error) => errors.push(String(error)))
+    page.on('console', (message) => {
+      if (message.type() === 'error' && !/dsh-canvas\/launch|ERR_FILE_NOT_FOUND|Failed to load resource/.test(message.text())) {
+        errors.push(message.text())
+      }
+    })
+    await page.setViewport({ width: 1200, height: 820 })
+    await page.goto(server.url, { waitUntil: 'domcontentloaded', timeout: 20000 })
+    await page.waitForSelector(BALL)
+    await sleep(250)
+
+    const stage = await rectOf(page, '.dshc-stage')
+    const startBall = await rectOf(page, BALL)
+    assert.ok(Math.abs(startBall.x - (stage.x + 14)) <= 2, `默认悬浮球应贴左下角：${startBall.x}`)
+    assert.ok(Math.abs(startBall.fromBottom - 14) <= 2, `默认悬浮球距底 14px：${startBall.fromBottom}`)
+
+    // 1) 拖动 +120 / -80：位置变化、写盘、没有误触发开合。
+    await page.mouse.move(startBall.x + startBall.width / 2, startBall.y + startBall.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(startBall.x + startBall.width / 2 + 60, startBall.y + startBall.height / 2 - 40, { steps: 4 })
+    await page.mouse.move(startBall.x + startBall.width / 2 + 120, startBall.y + startBall.height / 2 - 80, { steps: 4 })
+    await page.mouse.up()
+    await sleep(120)
+    const movedBall = await rectOf(page, BALL)
+    assert.ok(Math.abs(movedBall.x - (startBall.x + 120)) <= 2, `悬浮球应右移 120px：${movedBall.x - startBall.x}`)
+    assert.ok(Math.abs(movedBall.y - (startBall.y - 80)) <= 2, `悬浮球应上移 80px：${movedBall.y - startBall.y}`)
+    assert.equal(await page.$eval(BALL, (el) => el.getAttribute('aria-expanded')), 'false', '拖动不得开合对话')
+    assert.deepEqual(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('dsh-canvas:ball-pos'))),
+      { left: 134, bottom: 94 },
+      '悬浮球位置应写入 localStorage',
+    )
+
+    // 2) 点球打开：窗口贴在球正上方，且完整落在画布内。
+    await page.click(BALL)
+    await page.waitForSelector(CHAT)
+    await sleep(120)
+    const chat = await rectOf(page, CHAT)
+    assert.equal(await page.$eval(CHAT, (el) => el.getAttribute('data-side')), 'above')
+    assert.ok(Math.abs(chat.fromBottom - 146) <= 2, `窗口应在球上方 12px：${chat.fromBottom}`)
+    assert.ok(Math.abs(chat.x - movedBall.x) <= 2, `窗口应与球左对齐：${chat.x - movedBall.x}`)
+    assert.ok(chat.width >= 380 && chat.width <= 480, `默认宽度 440：${chat.width}`)
+    assert.ok(chat.height >= 240, `默认高度不应低于 240：${chat.height}`)
+    assert.ok(chat.y >= stage.y && chat.right <= stage.right && chat.bottom <= stage.bottom, '窗口必须完整落在画布内')
+
+    // 3) 拖右下角手柄 +80 / +60：宽高变化并写盘。
+    const grip = await page.$eval('.dshc-chat__resize', (el) => {
+      const rect = el.getBoundingClientRect()
+      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+    })
+    await page.mouse.move(grip.x, grip.y)
+    await page.mouse.down()
+    await page.mouse.move(grip.x + 40, grip.y + 30, { steps: 4 })
+    await page.mouse.move(grip.x + 80, grip.y + 60, { steps: 4 })
+    await page.mouse.up()
+    await sleep(150)
+    const resized = await rectOf(page, CHAT)
+    assert.ok(Math.abs(resized.width - (chat.width + 80)) <= 2, `宽度应 +80：${resized.width - chat.width}`)
+    assert.ok(Math.abs(resized.height - (chat.height + 60)) <= 2, `高度应 +60：${resized.height - chat.height}`)
+    const storedSize = await page.evaluate(() => JSON.parse(localStorage.getItem('dsh-canvas:chat-size')))
+    assert.equal(storedSize.width, Math.round(chat.width + 80), '窗口宽度应写入 localStorage')
+    assert.equal(storedSize.height, Math.round(chat.height + 60), '窗口高度应写入 localStorage')
+
+    // 4) 刷新：球位置与窗口尺寸都保留（对话打开状态也保留）。
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 20000 })
+    await page.waitForSelector(BALL)
+    await page.waitForSelector(CHAT)
+    await sleep(250)
+    const reloadBall = await rectOf(page, BALL)
+    assert.ok(Math.abs(reloadBall.x - movedBall.x) <= 2, `刷新后球位置应保持：${reloadBall.x}`)
+    assert.ok(Math.abs(reloadBall.y - movedBall.y) <= 2, `刷新后球位置应保持：${reloadBall.y}`)
+    const reloadChat = await rectOf(page, CHAT)
+    assert.ok(Math.abs(reloadChat.width - resized.width) <= 2, `刷新后窗口宽度应保持：${reloadChat.width}`)
+    assert.ok(Math.abs(reloadChat.height - resized.height) <= 2, `刷新后窗口高度应保持：${reloadChat.height}`)
+
+    // 5) 键盘调尺寸：方向键 16px 并写盘。
+    await page.focus('.dshc-chat__resize')
+    await page.keyboard.press('ArrowRight')
+    await sleep(100)
+    const keyboardChat = await rectOf(page, CHAT)
+    assert.ok(Math.abs(keyboardChat.width - (reloadChat.width + 16)) <= 2, `方向键应加宽 16px：${keyboardChat.width - reloadChat.width}`)
+    assert.equal(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('dsh-canvas:chat-size')).width),
+      Math.round(reloadChat.width + 16),
+      '键盘调整后尺寸应写盘',
+    )
+
+    // 6) 把球拖到右上角：窗口重新选边，仍在画布内且不压住球。
+    const cornerTarget = { x: stage.right - 8 - 20, y: stage.y + 8 + 20 }
+    await page.mouse.move(reloadBall.x + reloadBall.width / 2, reloadBall.y + reloadBall.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(cornerTarget.x, cornerTarget.y, { steps: 8 })
+    await page.mouse.up()
+    await sleep(200)
+    const cornerBall = await rectOf(page, BALL)
+    const cornerChat = await rectOf(page, CHAT)
+    assert.equal(await page.$eval(CHAT, (el) => el.getAttribute('data-side')), 'left', '球到右上角后窗口应改到左侧')
+    assert.ok(
+      cornerChat.x >= stage.x && cornerChat.right <= stage.right && cornerChat.y >= stage.y && cornerChat.bottom <= stage.bottom,
+      '球到角落时窗口仍须完整落在画布内',
+    )
+    assert.equal(overlaps(cornerBall, cornerChat), false, '窗口不得压住悬浮球')
+
+    // 7) 窗口仍可正常发送（拖动/调整尺寸后的回归）。
+    await page.type('.dshc-chat__input', '继续把按钮改成主色')
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => window.__state.sendCalls.length === 1)
+    assert.match(await page.evaluate(() => window.__state.sendCalls[0].text), /继续把按钮改成主色/)
+
+    // 8) 拖出画布：球被夹在边界内，不会跑到画布外点不到。
+    const beforeOverflow = await rectOf(page, BALL)
+    await page.mouse.move(beforeOverflow.x + beforeOverflow.width / 2, beforeOverflow.y + beforeOverflow.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(beforeOverflow.x + 3000, beforeOverflow.y + 3000, { steps: 3 })
+    await page.mouse.up()
+    await sleep(150)
+    const clamped = await rectOf(page, BALL)
+    assert.ok(Math.abs(clamped.right - (stage.right - 8)) <= 2, `右边界应留 8px：${stage.right - clamped.right}`)
+    assert.ok(Math.abs(stage.bottom - clamped.bottom - 8) <= 2, `下边界应留 8px：${stage.bottom - clamped.bottom}`)
+    assert.deepEqual(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('dsh-canvas:ball-pos'))),
+      { left: Math.round(stage.width - 48), bottom: 8 },
+      '夹取后的位置也应写盘',
+    )
+
+    // 9) 手抖 2px 仍算点击：不产生拖动位移，但能开合对话。
+    await page.click('[aria-label="收起对话"]')
+    await page.waitForFunction(() => !document.querySelector('.dshc-chat'))
+    const jitter = await rectOf(page, BALL)
+    await page.mouse.move(jitter.x + jitter.width / 2, jitter.y + jitter.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(jitter.x + jitter.width / 2 + 2, jitter.y + jitter.height / 2 + 1)
+    await page.mouse.up()
+    await page.waitForSelector(CHAT)
+    assert.equal(await page.$eval(BALL, (el) => el.getAttribute('aria-expanded')), 'true', '2px 抖动仍应视为点击')
+    const jitterAfter = await rectOf(page, BALL)
+    assert.ok(Math.abs(jitterAfter.x - jitter.x) <= 1 && Math.abs(jitterAfter.y - jitter.y) <= 1, '抖动不应移动悬浮球')
+
+    assert.deepEqual(errors, [], '页面不得出现未捕获错误或 console.error')
+    console.log('OK 画布内对话：悬浮球拖动 / 窗口尺寸拖动与键盘调整 / 刷新持久化 / 角落选边 / 边界夹取，全部通过')
+  } finally {
+    await browser.close()
+    await server.close()
   }
 })

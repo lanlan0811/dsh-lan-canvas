@@ -25,6 +25,18 @@ import {
   type ChatRow,
 } from './chatBridge.js'
 import { Markdown } from './markdown.js'
+import {
+  CHAT_SIZE_STORAGE_KEY,
+  chooseChatSide,
+  placeChat,
+  readStoredChatSize,
+  resizedChatSize,
+  writeStored,
+  type BallBox,
+  type ChatSide,
+  type ChatSize,
+  type StageSize,
+} from './panelLayout.js'
 import { ArrowUpIcon, CloseIcon, ExpandIcon, FileIcon, StopIcon, ToolIcon } from './ui.js'
 import type { ClientContext, SelectorHook, Translate } from './types.js'
 
@@ -34,6 +46,10 @@ interface Props {
   sessionId: string | null
   useSessions?: SelectorHook
   useSessionStatus?: SelectorHook
+  /** 悬浮球当前位置：对话窗贴在球旁边打开，并随球移动。 */
+  ball: BallBox
+  /** 画布可用尺寸：用来选边与夹取窗口。 */
+  stage: StageSize
   onClose: () => void
   onOpenConversation: () => void
 }
@@ -96,6 +112,8 @@ export function CanvasChat({
   sessionId,
   useSessions,
   useSessionStatus,
+  ball,
+  stage,
   onClose,
   onOpenConversation,
 }: Props): React.ReactElement {
@@ -117,6 +135,81 @@ export function CanvasChat({
   const scroller = React.useRef<HTMLDivElement | null>(null)
   const input = React.useRef<HTMLTextAreaElement | null>(null)
   const follow = React.useRef(true)
+
+  // 窗口尺寸：默认 440×300，用户拖动右下角后记在 localStorage；打开时夹进当前画布。
+  const initialSize = React.useRef<ChatSize | null>(null)
+  if (initialSize.current === null) initialSize.current = readStoredChatSize(stage)
+  const [size, setSize] = React.useState<ChatSize>(initialSize.current)
+  const sizeLive = React.useRef(size)
+  sizeLive.current = size
+  // 选边：打开时按球的四向空间选；球被拖到别处或画布尺寸变化时重选，
+  // 但「调整尺寸」不参与——不然调大窗口会突然换边跳走。
+  const [side, setSide] = React.useState<ChatSide>(() => chooseChatSide(stage, ball, initialSize.current as ChatSize))
+  const placementKey = `${ball.left}:${ball.bottom}:${stage.width}:${stage.height}`
+  const lastPlacement = React.useRef(placementKey)
+  if (lastPlacement.current !== placementKey) {
+    lastPlacement.current = placementKey
+    setSide(chooseChatSide(stage, ball, sizeLive.current))
+  }
+  const resize = React.useRef<{ pointerId: number; startX: number; startY: number; start: ChatSize } | null>(null)
+  const [resizing, setResizing] = React.useState(false)
+
+  const box = placeChat(stage, ball, size, side)
+
+  const onResizePointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    resize.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      start: sizeLive.current,
+    }
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      /* 指针捕获不可用时仍能拖动，只是移出元素后会中断 */
+    }
+    setResizing(true)
+  }
+
+  const onResizePointerMove = (event: React.PointerEvent<HTMLDivElement>): void => {
+    const current = resize.current
+    if (!current || current.pointerId !== event.pointerId) return
+    const next = resizedChatSize(current.start, event.clientX - current.startX, event.clientY - current.startY, stage)
+    sizeLive.current = next
+    setSize(next)
+  }
+
+  const endResize = (event: React.PointerEvent<HTMLDivElement>): void => {
+    const current = resize.current
+    if (!current || current.pointerId !== event.pointerId) return
+    resize.current = null
+    setResizing(false)
+    try {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    } catch {
+      /* 已释放 */
+    }
+    writeStored(CHAT_SIZE_STORAGE_KEY, sizeLive.current)
+  }
+
+  /** 键盘调尺寸：方向键 16px，Shift 48px；语义是「右下角朝该方向移动」。 */
+  const onResizeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    const step = event.shiftKey ? 48 : 16
+    let dx = 0
+    let dy = 0
+    if (event.key === 'ArrowLeft') dx = -step
+    else if (event.key === 'ArrowRight') dx = step
+    else if (event.key === 'ArrowUp') dy = -step
+    else if (event.key === 'ArrowDown') dy = step
+    else return
+    event.preventDefault()
+    const next = resizedChatSize(sizeLive.current, dx, dy, stage)
+    sizeLive.current = next
+    setSize(next)
+    writeStored(CHAT_SIZE_STORAGE_KEY, next)
+  }
 
   const approval = approvalOf(status as { pendingInteraction?: unknown } | undefined)
   const interactionQuestion = questionInteractionOf(status as { pendingInteraction?: unknown } | undefined)
@@ -274,6 +367,9 @@ export function CanvasChat({
     role: 'dialog',
     'aria-label': t('chat.title'),
     'aria-modal': false,
+    'data-side': side,
+    'data-resizing': resizing ? 'true' : 'false',
+    style: { left: box.left, bottom: box.bottom, width: box.width, height: box.height },
   },
   React.createElement('header', { className: 'dshc-chat__head' },
     React.createElement('span', { className: 'dshc-chat__dot', 'data-state': running ? 'running' : 'idle', 'aria-hidden': true }),
@@ -430,7 +526,20 @@ export function CanvasChat({
             'aria-label': t('chat.send'),
             disabled: busy || draft.trim().length === 0 || !resolved.binding,
             onClick: () => { void submit() },
-          }, React.createElement(ArrowUpIcon, { size: 16 }))))))
+          }, React.createElement(ArrowUpIcon, { size: 16 }))))),
+  // 右下角尺寸手柄：拖拽/方向键调整大小，尺寸写 localStorage。
+  React.createElement('div', {
+    className: 'dshc-chat__resize',
+    role: 'separator',
+    tabIndex: 0,
+    'aria-label': t('chat.resize'),
+    title: t('chat.resize'),
+    onPointerDown: onResizePointerDown,
+    onPointerMove: onResizePointerMove,
+    onPointerUp: endResize,
+    onPointerCancel: endResize,
+    onKeyDown: onResizeKeyDown,
+  }))
 }
 
 function ChatRowView({ row, t }: { row: ChatRow; t: Translate }): React.ReactElement {

@@ -61487,6 +61487,198 @@ function savePageBrief(cwd, pageId, value, tx) {
   return next;
 }
 
+// src/layoutInteraction.ts
+var LAYOUT_GAP_X = 120;
+var LAYOUT_GAP_Y = 140;
+var MAX_COLS = 4;
+function safeSize(value) {
+  return Number.isFinite(value) && value > 0 ? Math.round(value) : 1;
+}
+function effectiveHeight(node) {
+  return Math.max(safeSize(node.height), safeSize(node.measuredHeight ?? 0));
+}
+function layerNodes(ids, outgoing, incoming) {
+  const creation = /* @__PURE__ */ new Map();
+  ids.forEach((id, index) => creation.set(id, index));
+  const degree = new Map(ids.map((id) => [id, 0]));
+  const adjacency = new Map(ids.map((id) => [id, /* @__PURE__ */ new Set()]));
+  for (const [source2, targets] of outgoing) {
+    for (const target of targets) {
+      degree.set(source2, (degree.get(source2) ?? 0) + 1);
+      degree.set(target, (degree.get(target) ?? 0) + 1);
+      adjacency.get(source2).add(target);
+      adjacency.get(target).add(source2);
+    }
+  }
+  const visited = /* @__PURE__ */ new Set();
+  const components = [];
+  for (const id of ids) {
+    if ((degree.get(id) ?? 0) === 0 || visited.has(id)) continue;
+    const queue2 = [id];
+    visited.add(id);
+    const component = [];
+    for (let index = 0; index < queue2.length; index++) {
+      const node = queue2[index];
+      component.push(node);
+      for (const neighbor of adjacency.get(node) ?? []) {
+        if (visited.has(neighbor)) continue;
+        visited.add(neighbor);
+        queue2.push(neighbor);
+      }
+    }
+    components.push(component);
+  }
+  components.sort((left2, right2) => right2.length - left2.length || (creation.get(left2[0]) ?? 0) - (creation.get(right2[0]) ?? 0));
+  const layerOf = /* @__PURE__ */ new Map();
+  let maxLayer = -1;
+  for (const component of components) {
+    const inComponent = new Set(component);
+    const localIndegree = /* @__PURE__ */ new Map();
+    for (const id of component) {
+      localIndegree.set(id, (incoming.get(id) ?? []).filter((source2) => inComponent.has(source2)).length);
+    }
+    let roots = component.filter((id) => (localIndegree.get(id) ?? 0) === 0);
+    if (roots.length === 0) roots = [component[0]];
+    roots.sort((left2, right2) => (creation.get(left2) ?? 0) - (creation.get(right2) ?? 0));
+    const offset = maxLayer + 1;
+    const distance = /* @__PURE__ */ new Map();
+    const queue2 = [];
+    for (const root of roots) {
+      distance.set(root, 0);
+      queue2.push(root);
+    }
+    for (let index = 0; index < queue2.length; index++) {
+      const id = queue2[index];
+      const next = (distance.get(id) ?? 0) + 1;
+      for (const target of outgoing.get(id) ?? []) {
+        if (!inComponent.has(target)) continue;
+        const current = distance.get(target);
+        if (current !== void 0 && current <= next) continue;
+        distance.set(target, next);
+        queue2.push(target);
+      }
+    }
+    for (const id of component) {
+      const level = distance.get(id);
+      layerOf.set(id, level === void 0 ? maxLayer + 1 : offset + level);
+    }
+    maxLayer = Math.max(maxLayer, ...component.map((id) => layerOf.get(id) ?? maxLayer));
+  }
+  const isolated = ids.filter((id) => (degree.get(id) ?? 0) === 0);
+  if (isolated.length > 0) {
+    const layer = maxLayer + 1;
+    for (const id of isolated) layerOf.set(id, layer);
+    maxLayer = layer;
+  }
+  const layers = [];
+  for (const id of ids) {
+    const level = layerOf.get(id) ?? 0;
+    while (layers.length <= level) layers.push([]);
+    layers[level].push(id);
+  }
+  return layers.filter((layer) => layer.length > 0);
+}
+function orderLayers(layers, outgoing, incoming) {
+  const baseIndex = /* @__PURE__ */ new Map();
+  layers.forEach((layer) => layer.forEach((id, index) => baseIndex.set(id, index)));
+  const result = layers.map((layer) => [...layer]);
+  const indexOf = /* @__PURE__ */ new Map();
+  const reindex = () => {
+    indexOf.clear();
+    for (const layer of result) layer.forEach((id, index) => indexOf.set(id, index));
+  };
+  reindex();
+  const barycenter = (id, neighbors) => {
+    const values = neighbors.map((neighbor) => indexOf.get(neighbor)).filter((value) => value !== void 0);
+    if (values.length === 0) return Number.POSITIVE_INFINITY;
+    return values.reduce((sum, value) => sum + value, 0) / values.length;
+  };
+  const sortLayer = (layer, neighborsOf) => {
+    const previous = new Map(layer.map((id, index) => [id, index]));
+    return [...layer].sort((left2, right2) => {
+      const delta = barycenter(left2, neighborsOf(left2)) - barycenter(right2, neighborsOf(right2));
+      if (Number.isFinite(delta) && delta !== 0) return delta;
+      const previousDelta = (previous.get(left2) ?? 0) - (previous.get(right2) ?? 0);
+      if (previousDelta !== 0) return previousDelta;
+      return (baseIndex.get(left2) ?? 0) - (baseIndex.get(right2) ?? 0);
+    });
+  };
+  for (let pass = 0; pass < 2; pass++) {
+    for (let index = 1; index < result.length; index++) {
+      result[index] = sortLayer(result[index], (id) => incoming.get(id) ?? []);
+      reindex();
+    }
+    for (let index = result.length - 2; index >= 0; index--) {
+      result[index] = sortLayer(result[index], (id) => outgoing.get(id) ?? []);
+      reindex();
+    }
+  }
+  return result;
+}
+function placeLayer(layer, sizes) {
+  const cols = Math.min(MAX_COLS, Math.max(1, Math.ceil(Math.sqrt(layer.length))));
+  const rows = Math.ceil(layer.length / cols);
+  const columnWidths = new Array(cols).fill(0);
+  const rowHeights = new Array(rows).fill(0);
+  layer.forEach((id, index) => {
+    const size = sizes.get(id);
+    const col = index % cols;
+    const row = Math.floor(index / cols);
+    columnWidths[col] = Math.max(columnWidths[col], size.width);
+    rowHeights[row] = Math.max(rowHeights[row], size.height);
+  });
+  const xs = new Array(cols).fill(0);
+  for (let col = 1; col < cols; col++) xs[col] = xs[col - 1] + columnWidths[col - 1] + LAYOUT_GAP_X;
+  const ys = new Array(rows).fill(0);
+  for (let row = 1; row < rows; row++) ys[row] = ys[row - 1] + rowHeights[row - 1] + LAYOUT_GAP_Y;
+  const width = (xs[cols - 1] ?? 0) + (columnWidths[cols - 1] ?? 0);
+  const height = (ys[rows - 1] ?? 0) + (rowHeights[rows - 1] ?? 0);
+  const spots = /* @__PURE__ */ new Map();
+  layer.forEach((id, index) => {
+    spots.set(id, { x: xs[index % cols], y: ys[Math.floor(index / cols)] });
+  });
+  return { width, height, spots };
+}
+function interactionLayout(nodes, links) {
+  const ids = [];
+  const sizes = /* @__PURE__ */ new Map();
+  for (const node of nodes) {
+    if (sizes.has(node.id)) continue;
+    ids.push(node.id);
+    sizes.set(node.id, { width: safeSize(node.width), height: effectiveHeight(node) });
+  }
+  if (ids.length === 0) return null;
+  const outgoing = /* @__PURE__ */ new Map();
+  const incoming = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Set();
+  let usable = 0;
+  for (const link2 of links) {
+    const { source: source2, target } = link2;
+    if (!sizes.has(source2) || !sizes.has(target) || source2 === target) continue;
+    const key = `${source2}\0${target}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    outgoing.set(source2, [...outgoing.get(source2) ?? [], target]);
+    incoming.set(target, [...incoming.get(target) ?? [], source2]);
+    usable++;
+  }
+  if (usable === 0) return null;
+  let layers = layerNodes(ids, outgoing, incoming);
+  layers = orderLayers(layers, outgoing, incoming);
+  const shapes = layers.map((layer) => placeLayer(layer, sizes));
+  const totalWidth = Math.max(...shapes.map((shape) => shape.width));
+  const positions = /* @__PURE__ */ new Map();
+  let y = 0;
+  for (const shape of shapes) {
+    const offsetX = Math.round((totalWidth - shape.width) / 2);
+    for (const [id, spot] of shape.spots) {
+      positions.set(id, { x: offsetX + spot.x, y: y + spot.y });
+    }
+    y += shape.height + LAYOUT_GAP_Y;
+  }
+  return { positions, layers };
+}
+
 // src/project.ts
 var PROJECT_DIR_NAME = ".dsh-canvas";
 var MAX_PAGE_HEIGHT = 1e5;
@@ -61966,46 +62158,67 @@ function setViewport(cwd, viewport, tx) {
   writeProjectAtomic(cwd, project, false, tx);
   return project;
 }
-var LAYOUT_GAP_X = 120;
-var LAYOUT_GAP_Y = 140;
-function layoutNodes(cwd, measured = {}, tx) {
-  if (!tx) return withProjectTransaction(cwd, (current) => layoutNodes(cwd, measured, current));
+function layoutNodes(cwd, measured = {}, tx, options = {}) {
+  if (!tx) return withProjectTransaction(cwd, (current) => layoutNodes(cwd, measured, current, options));
   const project = readProject(cwd, tx);
-  if (project.nodes.length === 0) return { project, moved: 0 };
-  const nodes = [...project.nodes].sort((a2, b2) => a2.y - b2.y || a2.x - b2.x || a2.id.localeCompare(b2.id));
-  const count = nodes.length;
-  const cols = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count))));
-  const rows = Math.ceil(count / cols);
+  if (project.nodes.length === 0) return { project, moved: 0, usedMode: "grid" };
   const size = (value) => Number.isFinite(value) && value > 0 ? Math.round(value) : 1;
   const measuredHeight = (node) => normalizeHeightValue(measured[node.id] ?? project.pageHeights?.[node.id]) ?? 0;
-  const effectiveHeight = (node) => Math.max(size(node.height), measuredHeight(node));
-  const widths = new Array(cols).fill(0);
-  const heights = new Array(rows).fill(0);
-  for (let index = 0; index < count; index++) {
-    const node = nodes[index];
-    const col = index % cols;
-    const row = Math.floor(index / cols);
-    widths[col] = Math.max(widths[col], size(node.width));
-    heights[row] = Math.max(heights[row], effectiveHeight(node));
-  }
-  const xs = new Array(cols).fill(0);
-  for (let col = 1; col < cols; col++) xs[col] = xs[col - 1] + widths[col - 1] + LAYOUT_GAP_X;
-  const ys = new Array(rows).fill(0);
-  for (let row = 1; row < rows; row++) ys[row] = ys[row - 1] + heights[row - 1] + LAYOUT_GAP_Y;
+  const effectiveHeight2 = (node) => Math.max(size(node.height), measuredHeight(node));
   const now2 = Date.now();
   let moved = 0;
-  for (let index = 0; index < count; index++) {
-    const node = nodes[index];
-    const x2 = xs[index % cols];
-    const y = ys[Math.floor(index / cols)];
-    if (node.x === x2 && node.y === y) continue;
-    node.x = x2;
-    node.y = y;
-    node.updatedAt = now2;
-    moved++;
+  const interaction = options.mode === "interaction" ? interactionLayout(
+    project.nodes.map((node) => ({
+      id: node.id,
+      width: size(node.width),
+      height: size(node.height),
+      measuredHeight: measuredHeight(node)
+    })),
+    [
+      ...project.edges.map((edge) => ({ source: edge.source, target: edge.target })),
+      ...(options.links ?? []).map((link2) => ({ source: link2.source, target: link2.target }))
+    ]
+  ) : null;
+  if (interaction) {
+    for (const node of project.nodes) {
+      const position = interaction.positions.get(node.id);
+      if (!position || node.x === position.x && node.y === position.y) continue;
+      node.x = position.x;
+      node.y = position.y;
+      node.updatedAt = now2;
+      moved++;
+    }
+  } else {
+    const nodes = [...project.nodes].sort((a2, b2) => a2.y - b2.y || a2.x - b2.x || a2.id.localeCompare(b2.id));
+    const count = nodes.length;
+    const cols = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count))));
+    const rows = Math.ceil(count / cols);
+    const widths = new Array(cols).fill(0);
+    const heights = new Array(rows).fill(0);
+    for (let index = 0; index < count; index++) {
+      const node = nodes[index];
+      const col = index % cols;
+      const row = Math.floor(index / cols);
+      widths[col] = Math.max(widths[col], size(node.width));
+      heights[row] = Math.max(heights[row], effectiveHeight2(node));
+    }
+    const xs = new Array(cols).fill(0);
+    for (let col = 1; col < cols; col++) xs[col] = xs[col - 1] + widths[col - 1] + LAYOUT_GAP_X;
+    const ys = new Array(rows).fill(0);
+    for (let row = 1; row < rows; row++) ys[row] = ys[row - 1] + heights[row - 1] + LAYOUT_GAP_Y;
+    for (let index = 0; index < count; index++) {
+      const node = nodes[index];
+      const x2 = xs[index % cols];
+      const y = ys[Math.floor(index / cols)];
+      if (node.x === x2 && node.y === y) continue;
+      node.x = x2;
+      node.y = y;
+      node.updatedAt = now2;
+      moved++;
+    }
   }
   const nextHeights = {};
-  for (const node of nodes) {
+  for (const node of project.nodes) {
     const height = measuredHeight(node);
     if (height > 0) nextHeights[node.id] = height;
   }
@@ -62018,7 +62231,7 @@ function layoutNodes(cwd, measured = {}, tx) {
     else delete project.pageHeights;
   }
   if (moved > 0 || cacheChanged) writeProjectAtomic(cwd, project, true, tx);
-  return { project, moved };
+  return { project, moved, usedMode: interaction ? "interaction" : "grid" };
 }
 function samePageHeights(left2, right2) {
   const current = left2 ?? {};
@@ -66581,9 +66794,16 @@ function handleNodes(req, res) {
     }
     if (op === "layout") {
       const heights = normalizeMeasuredHeights(body.heights);
-      const { project, moved } = layoutNodes(cwd, heights);
+      const mode = body.mode === void 0 || body.mode === null ? "grid" : String(body.mode);
+      if (mode !== "grid" && mode !== "interaction") throw new InvalidInputError(`unknown layout mode: ${mode}`);
+      const { project, moved, usedMode } = withProjectTransaction(cwd, (tx) => {
+        const links = mode === "interaction" ? readNavLinks(cwd, readProject(cwd, tx)) : [];
+        return layoutNodes(cwd, heights, tx, { mode, links });
+      });
       return sendJson(res, {
         ok: true,
+        mode,
+        usedMode,
         moved,
         positions: project.nodes.map((node) => ({ id: node.id, x: node.x, y: node.y }))
       });

@@ -37,6 +37,15 @@ export interface ApiLayoutPosition {
   y: number
 }
 
+/** 排布方式：网格，或按页面跳转关系分层的交互排版。 */
+export type ApiLayoutMode = 'grid' | 'interaction'
+
+export interface ApiLayoutResult {
+  positions: ApiLayoutPosition[]
+  /** 服务端实际使用的方式；交互排版没有可用连线时会回退为 grid。 */
+  usedMode: ApiLayoutMode
+}
+
 export interface ApiComment {
   id: string
   pageId: string
@@ -256,21 +265,27 @@ export async function postEdge(
   await mutate('edges', { ws, op, source, target })
 }
 
-/** 服务端原子重排所有页面，返回新坐标。heights 为当前实测的页面内容高度。 */
+/**
+ * 服务端原子重排所有页面，返回新坐标。
+ * heights 为当前实测的页面内容高度；mode=interaction 时按页面跳转关系分层。
+ */
 export async function postLayout(
   ws: string,
   heights?: Record<string, number>,
-): Promise<ApiLayoutPosition[]> {
-  const payload: Record<string, unknown> = { ws, op: 'layout' }
+  mode: ApiLayoutMode = 'grid',
+): Promise<ApiLayoutResult> {
+  const payload: Record<string, unknown> = { ws, op: 'layout', mode }
   if (heights && Object.keys(heights).length > 0) payload.heights = heights
   const res = await mutate('nodes', payload)
-  const body = (await res.json()) as { positions?: unknown }
-  if (!Array.isArray(body.positions)) return []
-  return body.positions.filter((item): item is ApiLayoutPosition => {
-    if (!item || typeof item !== 'object') return false
-    const value = item as Record<string, unknown>
-    return typeof value.id === 'string' && typeof value.x === 'number' && typeof value.y === 'number'
-  })
+  const body = (await res.json()) as { positions?: unknown; usedMode?: unknown }
+  const positions = Array.isArray(body.positions)
+    ? body.positions.filter((item): item is ApiLayoutPosition => {
+      if (!item || typeof item !== 'object') return false
+      const value = item as Record<string, unknown>
+      return typeof value.id === 'string' && typeof value.x === 'number' && typeof value.y === 'number'
+    })
+    : []
+  return { positions, usedMode: body.usedMode === 'interaction' ? 'interaction' : 'grid' }
 }
 
 export interface ExportResult {

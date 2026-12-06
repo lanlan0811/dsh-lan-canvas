@@ -539,9 +539,17 @@ function handleNodes(req: http.IncomingMessage, res: http.ServerResponse): void 
     }
     if (op === 'layout') {
       const heights = normalizeMeasuredHeights(body.heights)
-      const { project, moved } = layoutNodes(cwd, heights)
+      const mode = body.mode === undefined || body.mode === null ? 'grid' : String(body.mode)
+      if (mode !== 'grid' && mode !== 'interaction') throw new InvalidInputError(`unknown layout mode: ${mode}`)
+      const { project, moved, usedMode } = withProjectTransaction(cwd, (tx) => {
+        // 交互排版按页面里的跳转关系分层；派生连线只读，必须在事务内按同一份项目快照解析。
+        const links = mode === 'interaction' ? readNavLinks(cwd, readProject(cwd, tx)) : []
+        return layoutNodes(cwd, heights, tx, { mode, links })
+      })
       return sendJson(res, {
         ok: true,
+        mode,
+        usedMode,
         moved,
         positions: project.nodes.map((node) => ({ id: node.id, x: node.x, y: node.y })),
       })
