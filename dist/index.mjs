@@ -51919,7 +51919,7 @@ var init_ProgressBar = __esm({
 // node_modules/@puppeteer/browsers/lib/install.js
 import assert3 from "node:assert";
 import { spawnSync as spawnSync2 } from "node:child_process";
-import { existsSync as existsSync7, readFileSync as readFileSync7 } from "node:fs";
+import { existsSync as existsSync8, readFileSync as readFileSync8 } from "node:fs";
 import { mkdir as mkdir3, unlink } from "node:fs/promises";
 import os5 from "node:os";
 import path10 from "node:path";
@@ -51973,7 +51973,7 @@ async function installWithProviders(options) {
         continue;
       }
       logger?.(DEBUG_PREFIXES2.install)?.(`Successfully got URL from ${provider.getName()}: ${url}`);
-      if (!existsSync7(browserRoot)) {
+      if (!existsSync8(browserRoot)) {
         await mkdir3(browserRoot, { recursive: true });
       }
       return await installUrl(url, options, provider, logger);
@@ -52012,11 +52012,11 @@ async function installDeps(installedBrowser, logger) {
     return;
   }
   const depsPath = path10.join(path10.dirname(installedBrowser.executablePath), "deb.deps");
-  if (!existsSync7(depsPath)) {
+  if (!existsSync8(depsPath)) {
     logger?.(DEBUG_PREFIXES2.install)?.(`deb.deps file was not found at ${depsPath}`);
     return;
   }
-  const data = readFileSync7(depsPath, "utf-8").split("\n").join(",");
+  const data = readFileSync8(depsPath, "utf-8").split("\n").join(",");
   if (process.getuid?.() !== 0) {
     throw new Error("Installing system dependencies requires root privileges");
   }
@@ -52058,14 +52058,14 @@ async function installUrl(url, options, provider, logger) {
   if (path10.dirname(path10.resolve(archivePath)) !== path10.resolve(browserRoot) || path10.basename(path10.resolve(archivePath)) !== archiveName) {
     throw new Error(`Invalid archive path: ${archiveName}`);
   }
-  if (!existsSync7(browserRoot)) {
+  if (!existsSync8(browserRoot)) {
     await mkdir3(browserRoot, { recursive: true });
   }
   if (options.expectedHash) {
     logger?.(DEBUG_PREFIXES2.install)?.(`Using provided checksum for ${fileName}: ${options.expectedHash}`);
   }
   if (!options.unpack) {
-    if (existsSync7(archivePath)) {
+    if (existsSync8(archivePath)) {
       return archivePath;
     }
     logger?.(DEBUG_PREFIXES2.install)?.(`Downloading binary from ${url}`);
@@ -52085,8 +52085,8 @@ async function installUrl(url, options, provider, logger) {
     cache.writeExecutablePath(options.browser, options.platform, options.buildId, relativeExecutablePath6);
   }
   try {
-    if (existsSync7(outputPath)) {
-      if (!existsSync7(installedBrowser.executablePath)) {
+    if (existsSync8(outputPath)) {
+      if (!existsSync8(installedBrowser.executablePath)) {
         throw new IncompleteInstallationError(`The browser folder (${outputPath}) exists but the executable (${installedBrowser.executablePath}) is missing. An earlier install of this build probably did not finish. Delete ${outputPath} and install the browser again.`);
       }
       await runSetup(installedBrowser, logger);
@@ -52095,7 +52095,7 @@ async function installUrl(url, options, provider, logger) {
       }
       return installedBrowser;
     }
-    if (!existsSync7(archivePath)) {
+    if (!existsSync8(archivePath)) {
       logger?.(DEBUG_PREFIXES2.install)?.(`Downloading binary from ${url}`);
       try {
         debugTime("download");
@@ -52124,7 +52124,7 @@ async function installUrl(url, options, provider, logger) {
     }
     return installedBrowser;
   } finally {
-    if (existsSync7(archivePath)) {
+    if (existsSync8(archivePath)) {
       await unlink(archivePath);
     }
   }
@@ -52135,7 +52135,7 @@ async function runSetup(installedBrowser, logger) {
       debugTime("permissions");
       const browserDir = path10.dirname(installedBrowser.executablePath);
       const setupExePath = path10.join(browserDir, "setup.exe");
-      if (!existsSync7(setupExePath)) {
+      if (!existsSync8(setupExePath)) {
         return;
       }
       spawnSync2(path10.join(browserDir, "setup.exe"), [`--configure-browser-in-directory=` + browserDir], {
@@ -54086,7 +54086,7 @@ var init_yargs_parser = __esm({
 // node_modules/yargs-parser/build/lib/index.js
 import { format } from "util";
 import { normalize as normalize2, resolve as resolve7 } from "path";
-import { readFileSync as readFileSync8 } from "fs";
+import { readFileSync as readFileSync9 } from "fs";
 import { createRequire } from "node:module";
 var _a8, _b, _c, minNodeVersion, nodeVersion, env, require2, parser, yargsParser, lib_default;
 var init_lib2 = __esm({
@@ -54115,7 +54115,7 @@ var init_lib2 = __esm({
         if (typeof require2 !== "undefined") {
           return require2(path14);
         } else if (path14.match(/\.json$/)) {
-          return JSON.parse(readFileSync8(path14, "utf8"));
+          return JSON.parse(readFileSync9(path14, "utf8"));
         } else {
           throw Error("only .json config files are supported in ESM");
         }
@@ -54289,7 +54289,7 @@ var init_string_width3 = __esm({
 });
 
 // node_modules/y18n/build/lib/platform-shims/node.js
-import { readFileSync as readFileSync9, statSync as statSync3, writeFile } from "fs";
+import { readFileSync as readFileSync10, statSync as statSync3, writeFile } from "fs";
 import { format as format2 } from "util";
 import { resolve as resolve8 } from "path";
 var node_default;
@@ -54297,7 +54297,7 @@ var init_node = __esm({
   "node_modules/y18n/build/lib/platform-shims/node.js"() {
     node_default = {
       fs: {
-        readFileSync: readFileSync9,
+        readFileSync: readFileSync10,
         writeFile
       },
       format: format2,
@@ -54519,9 +54519,9 @@ var require_get_caller_file = __commonJS({
 import { notStrictEqual, strictEqual } from "assert";
 import { inspect } from "util";
 import { fileURLToPath as fileURLToPath3 } from "url";
-import { basename as basename4, dirname as dirname5, extname, relative as relative3, resolve as resolve9, join as join13 } from "path";
+import { basename as basename4, dirname as dirname5, extname, relative as relative3, resolve as resolve9, join as join14 } from "path";
 import { createRequire as createRequire2 } from "node:module";
-import { readFileSync as readFileSync10, readdirSync as readdirSync5 } from "node:fs";
+import { readFileSync as readFileSync11, readdirSync as readdirSync5 } from "node:fs";
 var import_get_caller_file, __dirname, mainFilename, require3, esm_default;
 var init_esm = __esm({
   "node_modules/yargs/lib/platform-shims/esm.mjs"() {
@@ -54556,7 +54556,7 @@ var init_esm = __esm({
         extname,
         relative: relative3,
         resolve: resolve9,
-        join: join13
+        join: join14
       },
       process: {
         argv: () => process.argv,
@@ -54569,7 +54569,7 @@ var init_esm = __esm({
         nextTick: process.nextTick,
         stdColumns: typeof process.stdout.columns !== "undefined" ? process.stdout.columns : null
       },
-      readFileSync: readFileSync10,
+      readFileSync: readFileSync11,
       readdirSync: readdirSync5,
       require: require3,
       getCallerFile: () => {
@@ -58508,9 +58508,9 @@ async function getConnectionTransport(options) {
       throw new Error("Could not detect required browser platform");
     }
     const { convertPuppeteerChannelToBrowsersChannel: convertPuppeteerChannelToBrowsersChannel2 } = await Promise.resolve().then(() => (init_LaunchOptions(), LaunchOptions_exports));
-    const { join: join23 } = await import("node:path");
+    const { join: join24 } = await import("node:path");
     const userDataDir = resolveDefaultUserDataDir3(Browser4.CHROME, platform, convertPuppeteerChannelToBrowsersChannel2(options.channel));
-    const portPath = join23(userDataDir, "DevToolsActivePort");
+    const portPath = join24(userDataDir, "DevToolsActivePort");
     try {
       const fileContent = await environment.value.readFile(portPath, "ascii");
       const [rawPort, rawPath] = fileContent.split("\n").map((line) => {
@@ -58856,15 +58856,15 @@ var init_PipeTransport = __esm({
 });
 
 // node_modules/puppeteer-core/lib/puppeteer/node/BrowserLauncher.js
-import { accessSync as accessSync2, constants as constants4, existsSync as existsSync8, rmSync as rmSync3 } from "node:fs";
+import { accessSync as accessSync2, constants as constants4, existsSync as existsSync9, rmSync as rmSync3 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join as join14 } from "node:path";
+import { join as join15 } from "node:path";
 function isWritableDirectory(directory) {
   try {
     accessSync2(directory, constants4.W_OK);
     return true;
   } catch {
-    return !existsSync8(directory);
+    return !existsSync9(directory);
   }
 }
 function getBrowserTypeDisplayName(browserType) {
@@ -58967,7 +58967,7 @@ var init_BrowserLauncher = __esm({
           ...options,
           protocol
         });
-        if (!existsSync8(launchArgs.executablePath)) {
+        if (!existsSync9(launchArgs.executablePath)) {
           if (launchArgs.isTempUserDataDir) {
             await this.cleanUserDataDir(launchArgs.userDataDir, {
               isTemp: true
@@ -59074,7 +59074,7 @@ var init_BrowserLauncher = __esm({
           const logs = browserProcess.getRecentLogs().join("\n");
           if (logs.includes("Failed to create a ProcessSingleton for your profile directory") || // On Windows we will not get logs due to the singleton process handover. See
           // https://source.chromium.org/chromium/chromium/src/+/main:chrome/browser/process_singleton_win.cc;l=46;drc=fc7952f0422b5073515a205a04ec9c3a1ae81658
-          process.platform === "win32" && existsSync8(join14(launchArgs.userDataDir, "lockfile"))) {
+          process.platform === "win32" && existsSync9(join15(launchArgs.userDataDir, "lockfile"))) {
             if (!isWritableDirectory(launchArgs.userDataDir)) {
               throw new Error(`The browser cannot write to ${launchArgs.userDataDir}. Make the \`userDataDir\` writable or use a different one.`);
             }
@@ -59212,7 +59212,7 @@ var init_BrowserLauncher = __esm({
        */
       async getProfilePath() {
         const config2 = await this.puppeteer.configuration();
-        return join14(config2.temporaryDirectory ?? tmpdir(), `puppeteer_dev_${this.browser}_profile-`);
+        return join15(config2.temporaryDirectory ?? tmpdir(), `puppeteer_dev_${this.browser}_profile-`);
       }
       /**
        * @internal
@@ -59221,7 +59221,7 @@ var init_BrowserLauncher = __esm({
         const config2 = await this.puppeteer.configuration();
         let executablePath2 = config2.executablePath;
         if (executablePath2) {
-          if (validatePath && !existsSync8(executablePath2)) {
+          if (validatePath && !existsSync9(executablePath2)) {
             throw new Error(`Tried to find the browser at the configured path (${executablePath2}), but no executable was found.`);
           }
           return executablePath2;
@@ -59246,7 +59246,7 @@ var init_BrowserLauncher = __esm({
           browser: browserType,
           buildId: browserVersion
         });
-        if (validatePath && !existsSync8(executablePath2)) {
+        if (validatePath && !existsSync9(executablePath2)) {
           const configVersion = config2?.[this.browser]?.version;
           if (configVersion) {
             throw new Error(`Tried to find the browser at the configured path (${executablePath2}) for version ${configVersion}, but no executable was found.`);
@@ -60464,7 +60464,7 @@ var init_puppeteer_core = __esm({
 
 // src/dsh/index.ts
 import { randomUUID as randomUUID2 } from "node:crypto";
-import { readFileSync as readFileSync16 } from "node:fs";
+import { readFileSync as readFileSync17 } from "node:fs";
 import { dirname as dirname8, resolve as resolve16 } from "node:path";
 import { fileURLToPath as fileURLToPath4 } from "node:url";
 
@@ -60998,8 +60998,8 @@ function reportResultError(message) {
 
 // src/tools.ts
 import { spawn as spawn5 } from "node:child_process";
-import { existsSync as existsSync15, mkdirSync as mkdirSync6 } from "node:fs";
-import { dirname as dirname7, isAbsolute as isAbsolute4, join as join22, resolve as resolve13 } from "node:path";
+import { existsSync as existsSync16, mkdirSync as mkdirSync6 } from "node:fs";
+import { dirname as dirname7, isAbsolute as isAbsolute4, join as join23, resolve as resolve13 } from "node:path";
 
 // src/design.ts
 import { readFileSync as readFileSync4, existsSync as existsSync4 } from "node:fs";
@@ -61554,6 +61554,8 @@ function inspectProject(cwd) {
   if (pageHeights) project.pageHeights = pageHeights;
   const design = normalizeDesign(obj.design);
   if (design) project.design = design;
+  const artStyle = normalizeArtStyle(obj.artStyle);
+  if (artStyle) project.artStyle = artStyle;
   const rawComments = Array.isArray(obj.comments) ? obj.comments : [];
   const comments = rawComments.map(normalizeComment).filter((c) => c !== null);
   if (comments.length > 0) project.comments = comments;
@@ -61852,6 +61854,13 @@ function normalizeDesign(v2) {
   if (typeof o.styleId !== "string" || o.styleId.trim() === "") return null;
   const updatedAt = typeof o.updatedAt === "number" && Number.isFinite(o.updatedAt) ? o.updatedAt : 0;
   return { styleId: o.styleId.trim(), updatedAt };
+}
+function normalizeArtStyle(v2) {
+  if (!v2 || typeof v2 !== "object") return null;
+  const o = v2;
+  if (typeof o.id !== "string" || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(o.id)) return null;
+  const updatedAt = typeof o.updatedAt === "number" && Number.isFinite(o.updatedAt) ? o.updatedAt : 0;
+  return { id: o.id, updatedAt };
 }
 function normalizeComment(v2) {
   if (!v2 || typeof v2 !== "object") return null;
@@ -65298,19 +65307,19 @@ function formatA11yReport(report, label) {
 }
 
 // src/audit/clean.ts
-import { existsSync as existsSync12, lstatSync as lstatSync5, readdirSync as readdirSync6, realpathSync as realpathSync2, rmSync as rmSync5 } from "node:fs";
-import { join as join20, relative as relative4, resolve as resolve11 } from "node:path";
+import { existsSync as existsSync13, lstatSync as lstatSync5, readdirSync as readdirSync6, realpathSync as realpathSync2, rmSync as rmSync5 } from "node:fs";
+import { join as join21, relative as relative4, resolve as resolve11 } from "node:path";
 
 // src/audit/review.ts
 import { createHash as createHash4, randomBytes as randomBytes4 } from "node:crypto";
-import { join as join16, resolve as resolve10 } from "node:path";
+import { join as join17, resolve as resolve10 } from "node:path";
 import { deflateSync as deflateSync2 } from "node:zlib";
 
 // src/export.ts
 import { spawn as spawn4 } from "node:child_process";
-import { existsSync as existsSync9, mkdirSync as mkdirSync4, mkdtempSync, readFileSync as readFileSync11, rmSync as rmSync4 } from "node:fs";
+import { existsSync as existsSync10, mkdirSync as mkdirSync4, mkdtempSync, readFileSync as readFileSync12, rmSync as rmSync4 } from "node:fs";
 import { tmpdir as tmpdir2 } from "node:os";
-import { join as join15 } from "node:path";
+import { join as join16 } from "node:path";
 import { deflateRawSync } from "node:zlib";
 
 // src/navigation.ts
@@ -65774,6 +65783,29 @@ function buildProbeScript(preview) {
     "    var tag = t.tagName.toLowerCase();",
     '    return tag === "input" || tag === "textarea" || tag === "select" || t.isContentEditable === true;',
     "  }",
+    "",
+    "  // \u7A7A\u683C\u5E73\u79FB\uFF1A\u7F16\u8F91\u6001\u4E0B\u628A\u7A7A\u683C\u6309\u4E0B/\u677E\u5F00\u8F6C\u53D1\u7ED9\u753B\u5E03\uFF0C\u8BA9\u7236\u9875\u5728 iframe \u4E0A\u4E5F\u8FDB\u5165\u5E73\u79FB\u6A21\u5F0F\u3002",
+    "  // \u7126\u70B9\u5728\u53EF\u7F16\u8F91\u5143\u7D20\u91CC\u65F6\u4E0D\u62E6\u622A\uFF0C\u4FDD\u8BC1\u9875\u9762\u672C\u8EAB\u80FD\u6B63\u5E38\u8F93\u5165\u7A7A\u683C\uFF1B\u9884\u89C8\u6001\u4E0D\u542F\u7528\u3002",
+    "  var spaceDown = false;",
+    "  function reportSpace(down){",
+    "    if (spaceDown === down) return;",
+    "    spaceDown = down;",
+    '    post("__vd_space", { down: down });',
+    "  }",
+    '  window.addEventListener("keydown", function(e){',
+    "    if (PREVIEW) return;",
+    '    if (e.code !== "Space" && e.key !== " ") return;',
+    "    if (isEditable(e.target)) return;",
+    "    if (e.preventDefault) e.preventDefault();",
+    "    reportSpace(true);",
+    "  }, true);",
+    '  window.addEventListener("keyup", function(e){',
+    "    if (PREVIEW) return;",
+    '    if (e.code !== "Space" && e.key !== " ") return;',
+    "    if (isEditable(e.target)) return;",
+    "    reportSpace(false);",
+    "  }, true);",
+    '  window.addEventListener("blur", function(){ reportSpace(false); });',
     "",
     "  // \u9AD8\u4EAE\u5728 iframe \u5185\u505A\uFF08\u7236\u4FA7\u65E0\u6CD5\u8BBF\u95EE\u5176 DOM\uFF09\uFF1B\u53EA\u5B58\u5728\u4E8E\u8FD0\u884C\u65F6\uFF0C\u4E0D\u4F1A\u5199\u56DE\u539F\u578B\u3002",
     "  var hovered = null, hoverClickable = null, selectedEl = null;",
@@ -66765,9 +66797,114 @@ function send(res, status, type, body) {
   res.end(body);
 }
 
+// src/artStyles.ts
+import { existsSync as existsSync7, readFileSync as readFileSync7 } from "node:fs";
+import { join as join11 } from "node:path";
+var ART_DIR = () => join11(designDir(), "art-styles");
+var BLOCK_START2 = "<!--tianshu-art:start";
+var BLOCK_END2 = "<!--tianshu-art:end-->";
+var START_RE2 = /\n?<!--tianshu-art:start[^>]*-->[\s\S]*?<!--tianshu-art:end-->\n?/g;
+var catalogCache = null;
+function readJson3(file) {
+  return JSON.parse(readFileSync7(file, "utf8"));
+}
+function loadArtCatalog() {
+  if (catalogCache) return catalogCache;
+  const file = join11(ART_DIR(), "index.json");
+  if (!existsSync7(file)) {
+    throw new Error("\u88C5\u9970\u98CE\u683C\u5E93\u6784\u5EFA\u4EA7\u7269\u7F3A\u5931\uFF08dist/design/art-styles/index.json\uFF09\uFF0C\u8BF7\u5148\u8FD0\u884C npm run build\u3002");
+  }
+  catalogCache = readJson3(file);
+  return catalogCache;
+}
+function artStyleIds() {
+  try {
+    return loadArtCatalog().artStyles.map((s) => s.id);
+  } catch {
+    return [];
+  }
+}
+function artStyleExists(id) {
+  return typeof id === "string" && artStyleIds().includes(id);
+}
+function artStyleSummary(id) {
+  try {
+    return loadArtCatalog().artStyles.find((s) => s.id === id) ?? null;
+  } catch {
+    return null;
+  }
+}
+function readArtCss(id) {
+  if (!artStyleExists(id)) return null;
+  const file = join11(ART_DIR(), `${id}.css`);
+  if (!existsSync7(file)) return null;
+  return readFileSync7(file, "utf8");
+}
+function artClassList() {
+  try {
+    return loadArtCatalog().artStyles.flatMap((s) => s.classes);
+  } catch {
+    return [];
+  }
+}
+function detectArtMarkers(html) {
+  const out = [];
+  for (const match of html.matchAll(/\bdata-ts-as-(?!project\b)([a-z0-9-]+)\b/g)) {
+    const id = match[1];
+    if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
+function stripArt(html) {
+  return html.replace(START_RE2, "");
+}
+function stripArtMarkers(html) {
+  return html.replace(/\s+\bdata-ts-as-(?!project\b)[a-z0-9-]+\b(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+))?/g, "");
+}
+function escapeStyleText2(css) {
+  return css.replace(/<\/style/gi, "<\\/style");
+}
+function setProjectMarker(html, id) {
+  const match = /<html\b([^>]*)>/i.exec(html);
+  if (!match) return html;
+  const attrs = match[1];
+  const cleaned = attrs.replace(/\s*data-ts-as-project\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/i, "");
+  const next = id ? `${cleaned} data-ts-as-project="${id}"` : cleaned;
+  const tag = `<html${next}>`;
+  return html.slice(0, match.index) + tag + html.slice(match.index + match[0].length);
+}
+function injectArtStyle(html, projectArtId, tokenStyleId) {
+  let out = stripArt(html);
+  out = setProjectMarker(out, projectArtId);
+  if (tokenStyleId === null) return out;
+  const ids = [];
+  if (projectArtId && artStyleExists(projectArtId)) ids.push(projectArtId);
+  for (const id of detectArtMarkers(out)) {
+    if (artStyleExists(id) && !ids.includes(id)) ids.push(id);
+  }
+  if (ids.length === 0) return out;
+  const css = ids.map((id) => readArtCss(id) ?? "").filter(Boolean).join("\n");
+  if (!css) return out;
+  const block = `${BLOCK_START2} art=${ids.join(",")} project=${projectArtId ?? "none"}-->
+<style id="tianshu-art" data-tianshu-ds="art">${escapeStyleText2(css)}</style>
+${BLOCK_END2}
+`;
+  const head = /<\/head\s*>/i.exec(out);
+  if (head) return out.slice(0, head.index) + "\n" + block + out.slice(head.index);
+  const htmlTag = /<html\b[^>]*>/i.exec(out);
+  if (htmlTag) {
+    const at = htmlTag.index + htmlTag[0].length;
+    return out.slice(0, at) + "\n" + block + out.slice(at);
+  }
+  return block + out;
+}
+
 // src/designOps.ts
 function currentStyleId(cwd, tx) {
   return readProject(cwd, tx).design?.styleId ?? null;
+}
+function currentArtStyleId(cwd, tx) {
+  return readProject(cwd, tx).artStyle?.id ?? null;
 }
 function applyProjectStyle(cwd, styleId, tx, preparedStyle) {
   if (!tx) return withProjectTransaction(cwd, (transaction) => applyProjectStyle(cwd, styleId, transaction, preparedStyle));
@@ -66800,6 +66937,17 @@ function applyProjectStyle(cwd, styleId, tx, preparedStyle) {
       node.htmlRev = Math.max(now2, (node.htmlRev ?? 0) + 1);
       pagesUpdated++;
     }
+  } else if (project.artStyle) {
+    delete project.artStyle;
+    for (const node of project.nodes) {
+      const html = readPageHtml(cwd, node.id, tx);
+      if (html === null || html.trim() === "") continue;
+      const cleaned = injectArtStyle(stripArtMarkers(html), null, null);
+      if (cleaned === html) continue;
+      writePageHtml(cwd, node.id, cleaned, tx);
+      node.htmlRev = Math.max(now2, (node.htmlRev ?? 0) + 1);
+      pagesUpdated++;
+    }
   }
   writeProject(cwd, project, tx);
   const navigation = backfillNavigation(cwd, tx);
@@ -66809,6 +66957,47 @@ function applyProjectStyle(cwd, styleId, tx, preparedStyle) {
     pagesUpdated,
     missingIcons: [...missing],
     scriptIcons: [...scriptIcons],
+    warnings: navigation.warnings
+  };
+}
+function applyProjectArtStyle(cwd, artStyleId, tx) {
+  if (!tx) return withProjectTransaction(cwd, (transaction) => applyProjectArtStyle(cwd, artStyleId, transaction));
+  if (artStyleId !== null && !artStyleExists(artStyleId)) {
+    throw new InvalidInputError(`\u672A\u77E5\u7684\u88C5\u9970\u98CE\u683C\uFF1A${artStyleId}\u3002\u53EF\u7528 dsh_canvas_style\uFF08action=art\uFF09\u67E5\u770B\u53EF\u9009\u88C5\u9970\u98CE\u683C\u3002`);
+  }
+  if (projectIssue(cwd, tx)) {
+    throw new InvalidInputError("project.json \u5DF2\u635F\u574F\u6216\u542B\u65E0\u6548\u6761\u76EE\uFF0C\u8BF7\u5148\u4FEE\u590D\u540E\u518D\u5207\u6362\u88C5\u9970\u98CE\u683C\u3002");
+  }
+  const project = readProject(cwd, tx);
+  if (artStyleId !== null) {
+    const tokenStyleId2 = project.design?.styleId ?? null;
+    if (!tokenStyleId2) {
+      throw new InvalidInputError("\u88C5\u9970\u98CE\u683C\u9700\u8981\u5148\u9501\u5B9A\u4E00\u5957 token \u98CE\u683C\uFF1A\u8BF7\u5148 dsh_canvas_style\uFF08action=set, style_id=<id>\uFF09\u9501\u5B9A\u98CE\u683C\uFF0C\u518D\u9501\u5B9A\u88C5\u9970\u98CE\u683C\u3002");
+    }
+    const art = { id: artStyleId, updatedAt: Date.now() };
+    project.artStyle = art;
+  } else {
+    delete project.artStyle;
+  }
+  const tokenStyleId = project.design?.styleId ?? null;
+  let pagesUpdated = 0;
+  const now2 = Date.now();
+  for (const node of project.nodes) {
+    const html = readPageHtml(cwd, node.id, tx);
+    if (html === null || html.trim() === "") continue;
+    const base = artStyleId === null ? stripArtMarkers(html) : html;
+    const next = injectArtStyle(base, project.artStyle?.id ?? null, tokenStyleId);
+    if (next === html) continue;
+    writePageHtml(cwd, node.id, next, tx);
+    node.htmlRev = Math.max(now2, (node.htmlRev ?? 0) + 1);
+    pagesUpdated++;
+  }
+  writeProject(cwd, project, tx);
+  const navigation = backfillNavigation(cwd, tx);
+  return {
+    artStyleId,
+    name: artStyleId === null ? null : artStyleSummary(artStyleId)?.name ?? artStyleId,
+    pagesUpdated,
     warnings: navigation.warnings
   };
 }
@@ -66841,6 +67030,7 @@ function motionDocument(cwd, styleId, motionId) {
     category: entry.category,
     requiresScript: entry.requiresScript,
     rootAttr: entry.rootAttr,
+    trigger: entry.trigger ?? "load",
     requiredStructure: entry.requiredStructure ?? [],
     requiredAttrs: entry.requiredAttrs ?? [],
     api: entry.api ?? "",
@@ -66894,7 +67084,7 @@ function sharedLinkTags(assets, prefix) {
   return tags.join("");
 }
 function pageUsesInteractions(html) {
-  return /\bdata-ts-(?!m-)[a-z0-9-]+\b/.test(html) || /\bts-i-[a-z0-9-]+\b/.test(html);
+  return /\bdata-ts-(?!m-|as-)[a-z0-9-]+\b/.test(html) || /\bts-i-[a-z0-9-]+\b/.test(html);
 }
 function navHomeHtml(pages, options) {
   const links = pages.map((p) => `      <li><a href="pages/${encodeURIComponent(p.id)}.html">${escapeHtml(p.title)}</a></li>`).join("\n");
@@ -66942,10 +67132,10 @@ var BROWSER_CANDIDATES = [
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 ].filter((p) => typeof p === "string" && p.length > 0);
 function resolveBrowser() {
-  return BROWSER_CANDIDATES.find((p) => existsSync9(p)) ?? null;
+  return BROWSER_CANDIDATES.find((p) => existsSync10(p)) ?? null;
 }
 function exportsDir(cwd) {
-  return join15(projectDir(cwd), "exports");
+  return join16(projectDir(cwd), "exports");
 }
 function stamp() {
   const d = /* @__PURE__ */ new Date();
@@ -66987,7 +67177,7 @@ var BrowserSpawnError = class extends Error {
 var SandboxUnavailableError = class extends Error {
 };
 async function readDevToolsEndpoint(userDataDir, proc, timeoutMs) {
-  const portFile = join15(userDataDir, "DevToolsActivePort");
+  const portFile = join16(userDataDir, "DevToolsActivePort");
   const deadline = Date.now() + timeoutMs;
   let stderr = "";
   proc.stderr?.on("data", (chunk) => {
@@ -67011,10 +67201,10 @@ async function readDevToolsEndpoint(userDataDir, proc, timeoutMs) {
       }
       throw new Error(`\u6D4F\u89C8\u5668\u8FDB\u7A0B\u5DF2\u9000\u51FA\uFF08exit code ${exitCode}\uFF09${stderr ? `\uFF1A${stderr.trim()}` : ""}`);
     }
-    if (existsSync9(portFile)) {
+    if (existsSync10(portFile)) {
       let content2 = null;
       try {
-        content2 = readFileSync11(portFile, "utf8");
+        content2 = readFileSync12(portFile, "utf8");
       } catch (err) {
         const code = err.code;
         if (code !== "EBUSY" && code !== "EPERM" && code !== "EACCES") throw err;
@@ -67053,7 +67243,7 @@ async function launchBrowser(exe) {
   const puppeteer2 = (await Promise.resolve().then(() => (init_puppeteer_core(), puppeteer_core_exports))).default;
   let lastErr;
   for (let attempt = 0; attempt < 3; attempt++) {
-    const userDataDir = mkdtempSync(join15(tmpdir2(), "tsc-png-"));
+    const userDataDir = mkdtempSync(join16(tmpdir2(), "tsc-png-"));
     const proc = spawn4(exe, [...launchArgsFor(), `--user-data-dir=${userDataDir}`, "about:blank"], {
       stdio: ["ignore", "pipe", "pipe"],
       windowsHide: true,
@@ -67118,10 +67308,10 @@ async function exportPngOnce(cwd) {
     assertInsideWorkspace(cwd, dir, "\u5BFC\u51FA\u76EE\u5F55");
     mkdirSync4(dir, { recursive: true });
     const name = `canvas-${stamp()}.png`;
-    const path14 = join15(dir, name);
+    const path14 = join16(dir, name);
     assertWritableTarget(cwd, path14, "\u622A\u56FE\u5BFC\u51FA\u76EE\u6807");
     await page.screenshot({ path: path14, clip: clip ?? void 0 });
-    return { name, path: path14, bytes: readFileSync11(path14).length };
+    return { name, path: path14, bytes: readFileSync12(path14).length };
   } finally {
     await dispose();
   }
@@ -67269,7 +67459,7 @@ async function exportZip(cwd) {
   assertInsideWorkspace(cwd, dir, "\u5BFC\u51FA\u76EE\u5F55");
   mkdirSync4(dir, { recursive: true });
   const name = `canvas-${stamp()}.zip`;
-  const path14 = join15(dir, name);
+  const path14 = join16(dir, name);
   writeFileAtomic(cwd, path14, zip2);
   return { name, path: path14, bytes: zip2.length };
 }
@@ -67410,7 +67600,7 @@ var VIEWPORTS = [{ width: 1440, height: 1e3 }, { width: 768, height: 1024 }, { w
 var MAX_HEIGHT = 16e3;
 var reviewQueue = Promise.resolve();
 function defaultReviewDir(cwd) {
-  return join16(projectDir(cwd), "audit", "review");
+  return join17(projectDir(cwd), "audit", "review");
 }
 function reviewPage(cwd, pageId, options = {}) {
   const run = reviewQueue.then(() => reviewOnce(cwd, pageId, options));
@@ -67430,7 +67620,7 @@ async function reviewOnce(cwd, pageId, options) {
   }
   const base = resolve10(cwd, options.outputDir ?? defaultReviewDir(cwd));
   assertInsideWorkspace(cwd, base, "\u5BA1\u9605\u8F93\u51FA\u76EE\u5F55");
-  const outputDir = join16(base, pageId + "-" + Date.now() + "-" + randomBytes4(6).toString("hex"));
+  const outputDir = join17(base, pageId + "-" + Date.now() + "-" + randomBytes4(6).toString("hex"));
   assertInsideWorkspace(cwd, outputDir, "\u5BA1\u9605\u8F93\u51FA\u76EE\u5F55");
   const exe = resolveBrowser();
   if (!exe) throw new Error("\u672A\u627E\u5230 Chrome/Edge\uFF0C\u65E0\u6CD5\u751F\u6210\u5BA1\u9605\u622A\u56FE\uFF1B\u6B63\u5F0F\u9A8C\u6536\u4E0D\u80FD\u8DF3\u8FC7\u6D4F\u89C8\u5668\u3002");
@@ -67508,7 +67698,7 @@ async function reviewOnce(cwd, pageId, options) {
         if (errors.length) issues.push({ rule: "script-error", severity: "error", message: errors.join("\n") });
         if (network.size) issues.push({ rule: "external-resource", severity: "error", message: "\u9875\u9762\u5C1D\u8BD5\u8BBF\u95EE\u5916\u90E8\u8D44\u6E90\uFF0C\u5DF2\u963B\u6B62\uFF1A" + [...network].join("\u3001") });
         if (violations.size) issues.push({ rule: "csp-blocked-resource", severity: "warning", message: [...violations].join("\n") });
-        const file = join16(outputDir, pageId + "-" + viewport.width + ".png");
+        const file = join17(outputDir, pageId + "-" + viewport.width + ".png");
         assertInsideWorkspace(cwd, file, "\u5BA1\u9605\u622A\u56FE");
         writeFileInWorkspace(cwd, file, shot.buffer, "\u5BA1\u9605\u622A\u56FE");
         captures.push({ ...viewport, path: file, bytes: shot.buffer.length, captureMode: shot.height > viewport.height ? "stitched-scroll" : "viewport", capturedHeight: shot.height, metrics: evidence.metrics, issues });
@@ -67522,7 +67712,7 @@ async function reviewOnce(cwd, pageId, options) {
   } finally {
     await dispose();
   }
-  const reportFile = join16(outputDir, "review.json");
+  const reportFile = join17(outputDir, "review.json");
   const result = {
     pageId,
     title: node.title,
@@ -67743,8 +67933,8 @@ function formatReviewReport(result) {
 
 // src/audit/drift.ts
 import { createHash as createHash5 } from "node:crypto";
-import { existsSync as existsSync10 } from "node:fs";
-import { join as join18 } from "node:path";
+import { existsSync as existsSync11 } from "node:fs";
+import { join as join19 } from "node:path";
 
 // src/resources.ts
 var TAG_RESOURCE = /<(?:script|img|link|iframe|video|audio|source|embed|object)\b[^>]*?\b(?:src|href|data)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
@@ -67762,11 +67952,11 @@ function findBlockedResources(html) {
 }
 
 // src/prototypes.ts
-import { readFileSync as readFileSync12 } from "node:fs";
-import { join as join17 } from "node:path";
+import { readFileSync as readFileSync13 } from "node:fs";
+import { join as join18 } from "node:path";
 var read = (category, id) => {
   if (!/^[a-z][a-z0-9-]{0,63}$/.test(id)) throw new InvalidInputError("\u65E0\u6548\u7684\u8BBE\u8BA1\u8D44\u6E90 ID");
-  return JSON.parse(readFileSync12(join17(designDir(), category, `${id}.json`), "utf8"));
+  return JSON.parse(readFileSync13(join18(designDir(), category, `${id}.json`), "utf8"));
 };
 function listPrototypes() {
   return read("prototypes", "index").prototypes;
@@ -67911,7 +68101,8 @@ function pxValues(value) {
 
 // src/lint.ts
 var MAX_FINDINGS = 40;
-var RULES = ["color", "font", "spacing", "radius", "icon", "component", "interaction", "motion", "token", "resource"];
+var RULES = ["color", "font", "spacing", "radius", "icon", "component", "interaction", "motion", "art", "token", "resource"];
+var artClassSet = new Set(artClassList());
 function nearest(values, target) {
   const sorted = [...values].sort((a2, b2) => Math.abs(a2 - target) - Math.abs(b2 - target));
   return sorted.slice(0, 2);
@@ -67941,21 +68132,24 @@ function lintHtml(html, styleId, cwd) {
     const at = Math.max(0, html.indexOf(first2));
     add("resource", at, `\u5C06\u88AB\u753B\u5E03 CSP \u62E6\u622A\uFF1A${blocked.slice(0, 3).join("\u3001")}${blocked.length > 3 ? ` \u7B49 ${blocked.length} \u5904` : ""}`);
   }
+  let masked = html.replace(/<!--tianshu-ds:start[^>]*-->[\s\S]*?<!--tianshu-ds:end-->/g, mask).replace(/<!--tianshu-art:start[^>]*-->[\s\S]*?<!--tianshu-art:end-->/g, mask).replace(/<script\b[\s\S]*?<\/script>/gi, mask).replace(/<!--[\s\S]*?-->/g, mask);
+  masked = maskUrls(masked);
   const style = styleId ? resolveDesignStyle(cwd, styleId) : null;
   if (!style) {
-    return { styleId: null, findings, counts, truncated: counts.resource > MAX_FINDINGS, total: counts.resource };
+    reportArt(html, masked, add);
+    const total2 = Object.values(counts).reduce((a2, b2) => a2 + b2, 0);
+    findings.sort((a2, b2) => a2.line - b2.line);
+    return { styleId: null, findings, counts, truncated: total2 > MAX_FINDINGS, total: total2 };
   }
   const manifest = style.manifest;
   const varSet = new Set(manifest.vars);
   const iconSet = new Set(manifest.iconNames);
-  const classSet = /* @__PURE__ */ new Set([...manifest.componentClasses, ...manifest.interactionClasses ?? [], ...manifest.motionClasses ?? []]);
+  const classSet = /* @__PURE__ */ new Set([...manifest.componentClasses, ...manifest.interactionClasses ?? [], ...manifest.motionClasses ?? [], ...artClassSet]);
   const compositionClasses = new Set(prototypeClasses());
   const interactionClassSet = new Set(manifest.interactionClasses ?? []);
   const familySet = new Set(manifest.fontFamilies.map((f) => f.split(",")[0].trim().replace(/^['"]|['"]$/g, "").toLowerCase()));
   const spacing = new Set(manifest.spacing);
   const radius = new Set(manifest.radius);
-  let masked = html.replace(/<!--tianshu-ds:start[^>]*-->[\s\S]*?<!--tianshu-ds:end-->/g, mask).replace(/<script\b[\s\S]*?<\/script>/gi, mask).replace(/<!--[\s\S]*?-->/g, mask);
-  masked = maskUrls(masked);
   for (const match of masked.matchAll(VAR_REF)) {
     const name = match[1];
     if (!varSet.has(name)) add("token", match.index ?? 0, `\u672A\u77E5 token\uFF1A${name}`);
@@ -68035,12 +68229,31 @@ function lintHtml(html, styleId, cwd) {
       add("motion", 0, "\u7528\u5230\u9700\u8981\u811A\u672C\u7684\u52A8\u6548\uFF08\u5982 rise-in / \u9875\u9762\u6682\u505C\uFF09\u4F46\u7F3A\u5C11\u52A8\u6548\u8FD0\u884C\u65F6\uFF1B\u8BF7\u7528 dsh_canvas_upsert_page \u91CD\u65B0\u5199\u5165\u4EE5\u81EA\u52A8\u6CE8\u5165");
     }
   }
+  reportArt(html, masked, add);
   const total = Object.values(counts).reduce((a2, b2) => a2 + b2, 0);
   findings.sort((a2, b2) => a2.line - b2.line);
   return { styleId, styleName: style.summary.name, findings, counts, truncated: total > MAX_FINDINGS, total };
 }
 function hasRuntimeInjection(html) {
   return /id="tianshu-interactions"/.test(html);
+}
+function reportArt(html, masked, add) {
+  const markers = detectArtMarkers(html);
+  const injected = /id="tianshu-art"/.test(html);
+  if (markers.length > 1) {
+    add("art", 0, `\u4E00\u9875\u6700\u591A\u4F7F\u7528\u4E00\u79CD\u9875\u9762\u7EA7\u88C5\u9970\u6807\u8BB0\uFF0C\u5F53\u524D\u51FA\u73B0 ${markers.length} \u79CD\uFF1A${markers.join("\u3001")}\uFF1B\u8BF7\u53EA\u4FDD\u7559\u4E00\u79CD\uFF0C\u5176\u4F59\u6539\u7528\u9879\u76EE\u7EA7\u9501\u5B9A\u3002`);
+  }
+  if (markers.length > 0 && !injected) {
+    add("art", 0, `\u7528\u5230\u88C5\u9970\u6807\u8BB0\uFF08${markers.slice(0, 6).join("\u3001")}\uFF09\u4F46\u7F3A\u5C11\u88C5\u9970\u6837\u5F0F\u5757\uFF1B\u8BF7\u7528 dsh_canvas_upsert_page \u91CD\u65B0\u5199\u5165\uFF08\u9700\u5148\u9501\u5B9A token \u98CE\u683C\uFF09\u4EE5\u81EA\u52A8\u6CE8\u5165`);
+  }
+  for (const match of masked.matchAll(CLASS_ATTR_RE)) {
+    const value = match[1] ?? match[2] ?? "";
+    for (const cls of value.split(/\s+/).filter(Boolean)) {
+      if (cls.startsWith("ts-as-") && !artClassSet.has(cls)) {
+        add("art", match.index ?? 0, `\u88C5\u9970\u7C7B\u4E0D\u5728\u88C5\u9970\u98CE\u683C\u76EE\u5F55\u4E2D\uFF1A${cls}\uFF1B\u7528 dsh_canvas_style\uFF08action=art\uFF09\u67E5\u770B\u53EF\u7528\u7C7B`);
+      }
+    }
+  }
 }
 function hasMotionInjection(html) {
   return /id="tianshu-motions"/.test(html);
@@ -68094,9 +68307,9 @@ function collectUsage(html, manifest) {
   const classes = new Set(collectClasses(html));
   const knownVars = new Set(manifest?.vars ?? []);
   const interactionClasses = new Set(manifest?.interactionClasses ?? []);
-  const knownClasses = /* @__PURE__ */ new Set([...manifest?.componentClasses ?? [], ...interactionClasses]);
+  const knownClasses = /* @__PURE__ */ new Set([...manifest?.componentClasses ?? [], ...interactionClasses, ...artClassList()]);
   const usedInteractions2 = [...classes].filter((c) => interactionClasses.has(c));
-  const hasMarker = /\bdata-ts-[a-z0-9-]+\b/.test(html);
+  const hasMarker = /\bdata-ts-(?!m-|as-)[a-z0-9-]+\b/.test(html);
   const injected = /id="tianshu-interactions"/.test(html);
   return {
     vars: [...vars].sort(),
@@ -68157,7 +68370,7 @@ test('\u98CE\u683C\u6807\u8BC6\u4E00\u81F4', () => {
 })
 
 test('\u7528\u5230\u4EA4\u4E92\u65F6\u5FC5\u987B\u5E26\u8FD0\u884C\u65F6', () => {
-  const hasMarker = /\\bdata-ts-[a-z0-9-]+\\b/.test(html)
+  const hasMarker = /\\bdata-ts-(?!m-|as-)[a-z0-9-]+\\b/.test(html)
   const injected = /id="tianshu-interactions"/.test(html)
   assert.ok(!hasMarker || injected, '\u9875\u9762\u7528\u5230\u4EA4\u4E92\u4F46\u7F3A\u5C11\u6CE8\u5165\u7684\u8FD0\u884C\u65F6\uFF08\u4EA4\u4E92\u4E0D\u4F1A\u751F\u6548\uFF09')
 })
@@ -68183,7 +68396,7 @@ function hash(text3) {
   return createHash5("sha1").update(text3).digest("hex").slice(0, 12);
 }
 function snapshotDir(cwd) {
-  return join18(cwd, ".dsh-canvas", "audit");
+  return join19(cwd, ".dsh-canvas", "audit");
 }
 function buildSnapshot(input2) {
   const vars = /* @__PURE__ */ new Set();
@@ -68201,7 +68414,7 @@ function buildSnapshot(input2) {
     schemaVersion: 1,
     styleId: input2.styleId,
     vars: [...input2.manifest?.vars ?? [...vars]].sort(),
-    declaredClasses: [...input2.manifest?.componentClasses ?? [...classes]].sort(),
+    declaredClasses: [...input2.manifest?.componentClasses ?? [...classes], ...artClassList()].sort(),
     usedVars: [...usedVars].sort(),
     classes: [...classes].sort(),
     icons: [...icons].sort(),
@@ -68227,7 +68440,7 @@ function diffSnapshots(before, after) {
   };
 }
 function readSnapshot(cwd, file) {
-  if (!existsSync10(file)) return null;
+  if (!existsSync11(file)) return null;
   try {
     return JSON.parse(readTextInWorkspace(cwd, file, "\u8BBE\u8BA1\u5FEB\u7167"));
   } catch {
@@ -68251,13 +68464,13 @@ function formatDriftReport(result, before, after) {
 }
 
 // src/audit/visual.ts
-import { existsSync as existsSync11, readFileSync as readFileSync13 } from "node:fs";
-import { join as join19 } from "node:path";
+import { existsSync as existsSync12, readFileSync as readFileSync14 } from "node:fs";
+import { join as join20 } from "node:path";
 function defaultBaselineDir(cwd) {
-  return join19(projectDir(cwd), "audit", "baseline");
+  return join20(projectDir(cwd), "audit", "baseline");
 }
 function baselineFile(dir, styleId, pageId, device) {
-  return join19(dir, styleId || "free", `${pageId}@${device}@2x.png`);
+  return join20(dir, styleId || "free", `${pageId}@${device}@2x.png`);
 }
 async function capturePage(page, canvasUrl, pageId) {
   const url = new URL(canvasUrl);
@@ -68342,7 +68555,7 @@ function compareWithBaselines(cwd, styleId, dir, options = {}) {
       for (const node of project.nodes) {
         const file = baselineFile(dir, styleId, node.id, node.deviceType);
         const buf = await capturePage(page, url, node.id);
-        if (!existsSync11(file)) {
+        if (!existsSync12(file)) {
           missing.push(`${node.title}\uFF08${node.id}\uFF09`);
           if (options.updateMissing) {
             writeFileInWorkspace(cwd, file, buf, "\u89C6\u89C9\u57FA\u7EBF");
@@ -68350,12 +68563,12 @@ function compareWithBaselines(cwd, styleId, dir, options = {}) {
           }
           continue;
         }
-        const plainBaseline = join19(file, "..", `${node.id}@${node.deviceType}@2x.plain.png`);
+        const plainBaseline = join20(file, "..", `${node.id}@${node.deviceType}@2x.plain.png`);
         const readBaseline = (p) => {
           assertInsideWorkspace(cwd, p, "\u89C6\u89C9\u57FA\u7EBF");
-          return readFileSync13(p);
+          return readFileSync14(p);
         };
-        if (existsSync11(plainBaseline)) {
+        if (existsSync12(plainBaseline)) {
           const a2 = decodePng(readBaseline(plainBaseline));
           const b2 = decodePng(buf);
           compared.push({ pageId: node.id, title: node.title, baseline: plainBaseline, diff: diffPng(a2, b2, { threshold: options.threshold }) });
@@ -68394,7 +68607,7 @@ var SCOPE_LABELS = {
   baseline: "\u89C6\u89C9\u57FA\u7EBF"
 };
 function contractAuditDir(cwd) {
-  return join20(cwd, PROJECT_DIR_NAME, "exports", "audit");
+  return join21(cwd, PROJECT_DIR_NAME, "exports", "audit");
 }
 var REVIEW_RUN_NAME = /^(?<group>.+)-(?<ts>\d{13})-(?<rand>[0-9a-f]{12})$/;
 function relPosix(cwd, abs) {
@@ -68426,7 +68639,7 @@ function treeBytes(rootAbs) {
       continue;
     }
     for (const entry of entries) {
-      const abs = join20(current, entry.name);
+      const abs = join21(current, entry.name);
       if (entry.isSymbolicLink()) continue;
       if (entry.isDirectory()) {
         stack.push(abs);
@@ -68495,7 +68708,7 @@ function scanRoot(cwd, scope, dir, skipped) {
   const items = [];
   for (const entry of entries) {
     if (scope === "snapshot" && entry.name !== "snapshot.json") continue;
-    const abs = join20(dir, entry.name);
+    const abs = join21(dir, entry.name);
     if (entry.isSymbolicLink()) {
       skipped.push({ path: relPosix(cwd, abs), reason: "\u7B26\u53F7\u94FE\u63A5\uFF08\u5DF2\u8DF3\u8FC7\uFF09" });
       continue;
@@ -68603,7 +68816,7 @@ function cleanAuditArtifacts(cwd, options = {}) {
     if (root.scope === "baseline") assertInsideWorkspace(cwd, root.dir, "\u57FA\u7EBF\u76EE\u5F55");
   }
   for (const root of roots) {
-    const exists = existsSync12(root.dir);
+    const exists = existsSync13(root.dir);
     report.roots.push({ scope: root.scope, dir: relPosix(cwd, root.dir), exists });
     if (!exists) continue;
     report.items.push(...scanRoot(cwd, root.scope, root.dir, report.skipped));
@@ -68670,13 +68883,13 @@ function formatCleanReport(report) {
 }
 
 // src/brand.ts
-import { existsSync as existsSync13, mkdirSync as mkdirSync5 } from "node:fs";
-import { dirname as dirname6, join as join21, resolve as resolve12 } from "node:path";
+import { existsSync as existsSync14, mkdirSync as mkdirSync5 } from "node:fs";
+import { dirname as dirname6, join as join22, resolve as resolve12 } from "node:path";
 function memoryDir(cwd) {
-  return join21(projectDir(cwd), "memory");
+  return join22(projectDir(cwd), "memory");
 }
 function memoryFile(cwd) {
-  return join21(memoryDir(cwd), "brand.json");
+  return join22(memoryDir(cwd), "brand.json");
 }
 var EMPTY3 = { schemaVersion: 1, updatedAt: null, styles: {} };
 function emptyStyleMemory() {
@@ -68684,7 +68897,7 @@ function emptyStyleMemory() {
 }
 function readMemory(cwd, tx) {
   const file = memoryFile(cwd);
-  if (!tx && !existsSync13(file)) return { ...EMPTY3, styles: {} };
+  if (!tx && !existsSync14(file)) return { ...EMPTY3, styles: {} };
   try {
     const parsed = JSON.parse(tx ? tx.readFile(file) ?? "{}" : readTextInWorkspace(cwd, file, "\u54C1\u724C\u8BB0\u5FC6"));
     if (parsed.schemaVersion !== 1 || typeof parsed.styles !== "object" || parsed.styles === null) {
@@ -68764,9 +68977,9 @@ function memorySummary(cwd, styleId) {
 function buildBrandPack(cwd, styleId, builtinDir) {
   void builtinDir;
   const dir = customStyleDir(cwd, styleId);
-  const tokensFile = join21(dir, "tokens.json");
-  const metaFile = join21(dir, "meta.json");
-  if (!existsSync13(tokensFile) || !existsSync13(metaFile)) {
+  const tokensFile = join22(dir, "tokens.json");
+  const metaFile = join22(dir, "meta.json");
+  if (!existsSync14(tokensFile) || !existsSync14(metaFile)) {
     throw new Error(`\u300C${styleId}\u300D\u4E0D\u662F\u81EA\u5B9A\u4E49\u8BBE\u8BA1\u7CFB\u7EDF\uFF08\u5185\u7F6E\u98CE\u683C\u4E0D\u80FD\u5BFC\u51FA\u4E3A\u54C1\u724C\u5305\uFF09\u3002`);
   }
   const tokens = JSON.parse(readTextInWorkspace(cwd, tokensFile, "\u81EA\u5B9A\u4E49\u98CE\u683C tokens"));
@@ -68816,9 +69029,9 @@ function exportBrandPack(cwd, pack, file) {
 }
 function importBrandPack(cwd, pack, tx) {
   if (!tx) return withProjectTransaction(cwd, (transaction) => importBrandPack(cwd, pack, transaction));
-  const dir = join21(libraryDir(cwd), pack.id);
+  const dir = join22(libraryDir(cwd), pack.id);
   const write2 = (name, value) => {
-    tx.stageFile(join21(dir, name), JSON.stringify(value, null, 2).replace(/\r\n/g, "\n") + "\n");
+    tx.stageFile(join22(dir, name), JSON.stringify(value, null, 2).replace(/\r\n/g, "\n") + "\n");
   };
   write2("tokens.json", pack.tokens);
   write2("meta.json", pack.meta);
@@ -68853,7 +69066,7 @@ function positiveOr(value, fallback2) {
 }
 
 // src/extract.ts
-import { existsSync as existsSync14, readFileSync as readFileSync14 } from "node:fs";
+import { existsSync as existsSync15, readFileSync as readFileSync15 } from "node:fs";
 var NEUTRAL_KEYS = ["0", "50", "100", "200", "300", "500", "700", "900"];
 var BRAND_KEYS = ["100", "300", "500", "600", "700"];
 var STATUS_KEYS = ["50", "500"];
@@ -69027,8 +69240,8 @@ async function gather(input2, warnings) {
     if (/<[a-z!/]/i.test(input2.source)) htmlText = input2.source;
     else cssText = input2.source;
   } else if (input2.file) {
-    if (!existsSync14(input2.file)) throw new Error(`\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${input2.file}`);
-    const text3 = input2.cwd ? readTextInWorkspace(input2.cwd, input2.file, "\u6765\u6E90\u6587\u4EF6") : readFileSync14(input2.file, "utf8");
+    if (!existsSync15(input2.file)) throw new Error(`\u6587\u4EF6\u4E0D\u5B58\u5728\uFF1A${input2.file}`);
+    const text3 = input2.cwd ? readTextInWorkspace(input2.cwd, input2.file, "\u6765\u6E90\u6587\u4EF6") : readFileSync15(input2.file, "utf8");
     if (/\.css$/i.test(input2.file) || !/<[a-z!/]/i.test(text3)) cssText = text3;
     else htmlText = text3;
   } else if (input2.url) {
@@ -69831,7 +70044,7 @@ ${url}
 \u65B0\u8425\u9500\u9875\u9762\u9ED8\u8BA4\u540C\u4E00\u5185\u5BB9\u751F\u6210\u4E24\u4E2A\u7ED3\u6784\u4E0E\u6392\u7248\u4E0D\u540C\u7684\u9996\u5C4F\u4F9B\u9009\uFF0C\u7528\u6237\u660E\u786E\u9009\u62E9\u540E\u4FDD\u5B58 brief \u5E76\u539F\u4F4D\u6DF1\u5316\uFF1B\u5E94\u7528\u6309\u4EFB\u52A1\u9009 prototype\u3002\u5DF2\u6709\u54C1\u724C\u3001\u6307\u5B9A\u5E03\u5C40\u4E0E\u98CE\u683C\u4F18\u5148\u3002
 \u5DE5\u4F5C\u533A\uFF1A${call.cwd}
 \u9879\u76EE\u6587\u4EF6\uFF1A${projectFile(call.cwd)}
-\u64CD\u4F5C\u63D0\u793A\uFF1A\u7A7A\u683C+\u62D6\u62FD \u6216 \u4E2D\u952E\u62D6\u62FD \u5E73\u79FB\uFF1BCtrl+\u6EDA\u8F6E \u7F29\u653E\uFF1B\u666E\u901A\u6EDA\u8F6E \u5E73\u79FB\u3002`
+\u64CD\u4F5C\u63D0\u793A\uFF1A\u7A7A\u683C+\u5DE6\u952E\u62D6\u62FD\uFF08\u4EFB\u610F\u4F4D\u7F6E\uFF0C\u542B\u8282\u70B9\u4E0E\u9875\u9762\u5185\uFF09\u6216 \u4E2D\u952E\u62D6\u62FD \u5E73\u79FB\uFF1BCtrl+\u6EDA\u8F6E \u7F29\u653E\uFF1B\u666E\u901A\u6EDA\u8F6E \u5E73\u79FB\u3002`
   };
 }
 function writeUrlHint(cwd, url) {
@@ -69839,7 +70052,7 @@ function writeUrlHint(cwd, url) {
     const publicUrl = new URL(url);
     publicUrl.pathname = "/";
     publicUrl.hash = "";
-    writeFileInWorkspace(cwd, join22(cwd, PROJECT_DIR_NAME, "url.txt"), publicUrl.toString() + "\n", "\u753B\u5E03\u5730\u5740\u6587\u4EF6");
+    writeFileInWorkspace(cwd, join23(cwd, PROJECT_DIR_NAME, "url.txt"), publicUrl.toString() + "\n", "\u753B\u5E03\u5730\u5740\u6587\u4EF6");
   } catch {
   }
 }
@@ -69860,7 +70073,7 @@ async function canvasUpsertPage(call) {
   const htmlPath = str(args.html_path);
   let html;
   if (htmlPath) {
-    if (!existsSync15(htmlPath)) {
+    if (!existsSync16(htmlPath)) {
       return { content: "\u8BFB\u53D6\u5931\u8D25\uFF1A\u539F\u578B\u6587\u4EF6\u4E0D\u5B58\u5728\uFF0C\u8BF7\u6838\u5BF9 html_path \u540E\u91CD\u8BD5\u3002", isError: true };
     }
     try {
@@ -69925,7 +70138,11 @@ ${skipped.slice(0, 8).map((s) => `  - ${redactErrorPaths(s.ref)}\uFF08${redactEr
 \u6CE8\u610F\uFF1A\u8FD9\u4E9B\u94FE\u63A5\u672A\u5339\u914D\u5230\u9875\u9762\uFF0C\u5DF2\u539F\u6837\u4FDD\u7559\uFF08\u82E5\u76EE\u6807\u9875\u7A0D\u540E\u521B\u5EFA\u4F1A\u81EA\u52A8\u8865\u9F50\uFF09\uFF1A${nav.unresolved.slice(0, 8).join("\u3001")}\u3002`;
     }
     const injection2 = preparedHtml !== void 0 ? injectDesign(preparedHtml, project.design?.styleId ?? null, call.cwd) : null;
-    const pageHtml2 = injection2 ? injection2.html : preparedHtml;
+    const pageHtml2 = injection2 ? injectArtStyle(
+      injection2.html,
+      project.design?.styleId ? project.artStyle?.id ?? null : null,
+      project.design?.styleId ?? null
+    ) : preparedHtml;
     if (pageHtml2 !== void 0) assertHtmlSize(pageHtml2);
     const previousHtml = existing2 && pageHtml2 !== void 0 ? readPageHtml(call.cwd, id, tx) : null;
     const htmlChanged = pageHtml2 !== void 0 && pageHtml2 !== previousHtml;
@@ -69958,7 +70175,7 @@ ${skipped.slice(0, 8).map((s) => `  - ${redactErrorPaths(s.ref)}\uFF08${redactEr
   return {
     content: `${existing ? "\u5DF2\u66F4\u65B0" : "\u5DF2\u6DFB\u52A0"}\u9875\u9762\u8282\u70B9\u300C${node.title}\u300D\uFF08id=${id}\uFF09\u3002
 \u4F4D\u7F6E\uFF1Ax=${node.x}, y=${node.y}\uFF1B\u5C3A\u5BF8\uFF1A${node.width}\xD7${node.height}\uFF08${deviceType}\uFF09
-` + (pageHtml !== void 0 ? `\u539F\u578B\u6587\u4EF6\uFF1A${join22(call.cwd, rel)}
+` + (pageHtml !== void 0 ? `\u539F\u578B\u6587\u4EF6\uFF1A${join23(call.cwd, rel)}
 ` : `\u539F\u578B HTML \u672A\u6539\u52A8\uFF08\u4EC5\u66F4\u65B0\u4E86\u8282\u70B9\u4FE1\u606F\uFF09\u3002
 `) + `\u753B\u5E03 URL\uFF1A${url}
 \u9879\u76EE\uFF1A${projectHint(call.cwd)}` + styleLine + missingLine + assetNote + textNote + navNote + (navWarnings.length ? `
@@ -70013,6 +70230,15 @@ async function canvasGetState(call) {
       if (memory) sections.push(memory);
     } catch {
     }
+  }
+  const artId = project.artStyle?.id ?? null;
+  if (artId && styleId !== null) {
+    const artSummary = artStyleSummary(artId);
+    sections.push(
+      `\u88C5\u9970\u98CE\u683C\uFF1A${artSummary ? `${artSummary.name}\uFF08${artId}\uFF09` : `\u672A\u77E5\uFF08${artId}\uFF09`}\uFF0C\u5DF2\u9879\u76EE\u7EA7\u9501\u5B9A\uFF1B\u9875\u9762\u7EA7\u5F3A\u8C03\u53EF\u5728\u4EFB\u610F\u5143\u7D20\u52A0 data-ts-as-${artId}\uFF08\u6BCF\u9875\u6700\u591A\u4E00\u79CD\uFF09\u3002` + (artSummary ? `\u53EF\u7528\u7C7B\uFF1A${artSummary.classes.join(" ")}\u3002` : "")
+    );
+  } else if (artId && styleId === null) {
+    sections.push("\u88C5\u9970\u98CE\u683C\uFF1A\u9879\u76EE\u91CC\u6B8B\u7559\u4E86\u88C5\u9970\u98CE\u683C\u9501\u5B9A\uFF0C\u4F46 token \u98CE\u683C\u5DF2\u89E3\u9664\uFF1B\u88C5\u9970\u98CE\u683C\u4E0D\u4F1A\u6CE8\u5165\uFF0C\u8BF7\u91CD\u65B0\u9501\u5B9A token \u98CE\u683C\u6216 dsh_canvas_style\uFF08action=art, art_style_id=free, set_current=true\uFF09\u6E05\u9664\u3002");
   }
   if (project.nodes.length === 0) {
     sections.push("\u753B\u5E03\u4E0A\u6682\u65E0\u9875\u9762\u8282\u70B9\u3002\n\u7528 dsh_canvas_upsert_page \u6DFB\u52A0\u4E00\u4E2A HTML \u539F\u578B\u3002");
@@ -70121,6 +70347,7 @@ function formatStyleList(cwd) {
   const catalog = loadDesignCatalog(cwd);
   if (catalog.styles.length === 0) return "\u5F53\u524D\u6784\u5EFA\u4E0D\u5305\u542B\u4EFB\u4F55\u8BBE\u8BA1\u98CE\u683C\u3002";
   const current = currentStyleId(cwd);
+  const currentArt = currentArtStyleId(cwd);
   const lines = catalog.styles.map((s) => {
     const templates = s.templates.map((t) => t.name).join(" / ");
     const tag = isBuiltinStyle(s.id) ? "\u5185\u7F6E" : "\u81EA\u5B9A\u4E49";
@@ -70132,9 +70359,84 @@ function formatStyleList(cwd) {
 \u53EF\u9009\u8BBE\u8BA1\u98CE\u683C\uFF08\u9879\u76EE\u7EA7\u9501\u5B9A\uFF09\uFF1A
 ${lines.join("\n")}
 
-\u5F53\u524D\uFF1A${current ? `\u5DF2\u9501\u5B9A ${designStyleSummary(cwd, current)?.name ?? current}\uFF08${current}\uFF09` : "\u81EA\u7531\u53D1\u6325\uFF08\u672A\u9501\u5B9A\uFF09"}
+\u5F53\u524D\uFF1A${current ? `\u5DF2\u9501\u5B9A ${designStyleSummary(cwd, current)?.name ?? current}\uFF08${current}\uFF09` : "\u81EA\u7531\u53D1\u6325\uFF08\u672A\u9501\u5B9A\uFF09"}${currentArt ? `\uFF1B\u88C5\u9970\u98CE\u683C ${artStyleSummary(currentArt)?.name ?? currentArt}\uFF08${currentArt}\uFF09` : ""}
 \u9501\u5B9A/\u5207\u6362\uFF1Adsh_canvas_style\uFF08action=set, style_id=<id>\uFF09\uFF1B\u56DE\u5230\u81EA\u7531\u53D1\u6325\uFF1Astyle_id=free\u3002
+\u88C5\u9970\u98CE\u683C\uFF08\u7EB9\u7406/\u6784\u56FE/\u6784\u4EF6\uFF0C\u72EC\u7ACB\u4E8E token\uFF09\uFF1Adsh_canvas_style\uFF08action=art\uFF09\u67E5\u770B\u4E0E\u9501\u5B9A\uFF1B\u9700\u5148\u9501\u5B9A token \u98CE\u683C\u3002
 \u98CE\u683C\u63A7\u5236 token \u5916\u89C2\uFF1B\u65B0\u8425\u9500\u9875\u9762\u9ED8\u8BA4\u5148\u53CC\u9996\u5C4F\u9009\u7A3F\uFF0C\u7528 direction / prototype \u8BFB\u53D6\u5185\u5BB9\u5339\u914D\u7684\u6784\u56FE\u4E0E\u539F\u578B\uFF1B\u4E0D\u5FC5\u5148\u6309\u98CE\u683C\u540D\u63D0\u95EE\u3002`;
+}
+function formatArtList(cwd) {
+  const catalog = loadArtCatalog();
+  const currentArt = currentArtStyleId(cwd);
+  const tokenStyle = currentStyleId(cwd);
+  const lines = catalog.artStyles.map(
+    (s) => `- ${s.name}\uFF08${s.id}\uFF09\uFF1A${s.tagline}
+  \u7C7B ${s.classes.join(" ")}`
+  );
+  return `${catalog.notice}
+
+\u53EF\u9009\u88C5\u9970\u98CE\u683C\uFF08\u9879\u76EE\u7EA7\u9501\u5B9A\uFF1B\u53EA\u505A\u7EB9\u7406/\u6784\u56FE/\u6784\u4EF6\uFF0C\u4E0D\u6539 token\uFF09\uFF1A
+${lines.join("\n")}
+
+\u5F53\u524D\uFF1A${currentArt ? `\u5DF2\u9501\u5B9A ${artStyleSummary(currentArt)?.name ?? currentArt}\uFF08${currentArt}\uFF09` : "\u672A\u9501\u5B9A\u88C5\u9970\u98CE\u683C"}
+token \u98CE\u683C\uFF1A${tokenStyle ? `${designStyleSummary(cwd, tokenStyle)?.name ?? tokenStyle}\uFF08${tokenStyle}\uFF09` : "\u81EA\u7531\u53D1\u6325\uFF08\u672A\u9501\u5B9A\uFF09"}
+\u9501\u5B9A\uFF1Adsh_canvas_style\uFF08action=art, art_style_id=<id>, set_current=true\uFF09\uFF1B\u89E3\u9664\uFF1Aart_style_id=free, set_current=true\u3002
+\u9875\u9762\u7EA7\u7528\u6CD5\uFF1A\u5728\u4EFB\u610F\u5143\u7D20\u4E0A\u52A0 data-ts-as-<id>\uFF08\u6BCF\u9875\u6700\u591A\u4E00\u79CD\uFF09\uFF0C\u5199\u5165\u9875\u9762\u65F6\u81EA\u52A8\u6CE8\u5165\u8BE5\u88C5\u9970\u98CE\u683C\u3002
+\u88C5\u9970\u98CE\u683C\u4F9D\u8D56 token \u98CE\u683C\uFF08\u989C\u8272\u5168\u90E8\u6765\u81EA --ts-* \u53D8\u91CF\uFF09\uFF1A\u672A\u9501\u5B9A token \u98CE\u683C\u65F6\u4E0D\u4F1A\u6CE8\u5165\uFF0C\u8BF7\u5148 dsh_canvas_style\uFF08action=set\uFF09\u9501\u5B9A\u4E00\u5957 token \u98CE\u683C\u3002`;
+}
+function artStyleDocument(cwd, id) {
+  const summary = artStyleSummary(id);
+  if (!summary) return null;
+  const css = readArtCss(id) ?? "";
+  const tokenStyle = currentStyleId(cwd);
+  const skeletonLines = summary.classes.map((c) => `  .${c}`).join("\n");
+  const sample = summary.classes.slice(0, 3).map((c) => `<div class="ts-card ${c}">\u2026</div>`).join("\n");
+  return `\u88C5\u9970\u98CE\u683C\u300C${summary.name}\u300D\uFF08${id}\uFF09
+${summary.description}
+
+\u6839\u6807\u8BB0\uFF1A${summary.rootAttr}\uFF08\u9875\u9762\u7EA7\uFF0C\u4EFB\u610F\u5143\u7D20\uFF0C\u6BCF\u9875\u6700\u591A\u4E00\u79CD\uFF09\uFF1B\u9879\u76EE\u7EA7\u9501\u5B9A\u4F1A\u5199 <html data-ts-as-project="${id}">
+\u7C7B\uFF08${summary.classes.length}\uFF09\uFF1A
+${skeletonLines}
+
+\u9AA8\u67B6\u793A\u4F8B\uFF08\u653E\u8FDB\u9875\u9762\u5373\u53EF\uFF1B\u5199\u5165\u65F6\u5DE5\u5177\u4F1A\u81EA\u52A8\u6CE8\u5165 tianshu-art \u6837\u5F0F\u5757\uFF09\uFF1A
+
+${sample}
+
+token \u98CE\u683C\uFF1A${tokenStyle ? `${designStyleSummary(cwd, tokenStyle)?.name ?? tokenStyle}\uFF08${tokenStyle}\uFF09` : "\u672A\u9501\u5B9A\uFF08\u88C5\u9970\u98CE\u683C\u9700\u8981\u5148\u9501\u5B9A token \u98CE\u683C\u624D\u80FD\u751F\u6548\uFF09"}
+\u4E0E token \u98CE\u683C\u7684\u7EC4\u5408\u5EFA\u8BAE\uFF1A\u5148\u7528 action=set \u9501\u5B9A token \u98CE\u683C\uFF08\u51B3\u5B9A\u989C\u8272/\u5B57\u4F53/\u5706\u89D2\uFF09\uFF0C\u518D\u7528\u672C\u88C5\u9970\u98CE\u683C\u8865\u9F50\u7EB9\u7406\u4E0E\u6784\u4EF6\uFF1B\u4E0D\u8981\u7528\u88C5\u9970\u7C7B\u66FF\u4EE3\u7EC4\u4EF6\u7C7B\u3002
+CSS \u7EA6\u675F\uFF1A\u53EA\u4F7F\u7528 --ts-* \u53D8\u91CF\u4E0E --as-* \u5C40\u90E8\u53D8\u91CF\uFF0C\u5168\u9759\u6001\uFF08\u65E0\u52A8\u753B\uFF09\uFF0C\u4E0D\u5F97\u51FA\u73B0\u88F8 hex\u3001\u5916\u94FE\u6216 url()\u3002` + (css.length ? "" : "\n\u8B66\u544A\uFF1A\u88C5\u9970\u98CE\u683C CSS \u4EA7\u7269\u7F3A\u5931\uFF0C\u8BF7\u91CD\u65B0 npm run build\u3002");
+}
+async function canvasArt(call) {
+  const rawId = str(call.args.art_style_id);
+  const setCurrent = call.args.set_current === true;
+  if (!rawId) return { content: formatArtList(call.cwd) };
+  if (rawId === "free") {
+    if (!setCurrent) return { content: "\u89E3\u9664\u88C5\u9970\u98CE\u683C\u9501\u5B9A\u9700\u8981\u540C\u65F6\u4F20 set_current=true\uFF08\u907F\u514D\u53EA\u60F3\u67E5\u7528\u6CD5\u5374\u610F\u5916\u89E3\u9501\uFF09\u3002", isError: true };
+    const result = applyProjectArtStyle(call.cwd, null);
+    const { url } = await ensureServer(call.cwd);
+    return {
+      content: `\u5DF2\u89E3\u9664\u88C5\u9970\u98CE\u683C\u9501\u5B9A\uFF1A\u91CD\u5199 ${result.pagesUpdated} \u4E2A\u9875\u9762\u4EE5\u79FB\u9664\u88C5\u9970\u6837\u5F0F\u4E0E data-ts-as-project \u5C5E\u6027\u3002
+\u753B\u5E03 URL\uFF1A${url}${navigationNotice(result.warnings)}`
+    };
+  }
+  if (!artStyleIds().includes(rawId)) {
+    return { content: `\u672A\u77E5\u7684\u88C5\u9970\u98CE\u683C\uFF1A${rawId}\u3002\u53EF\u9009\uFF1A${artStyleIds().join(" / ")}\uFF1B\u7528 action=art \u67E5\u770B\u6E05\u5355\u3002`, isError: true };
+  }
+  if (setCurrent) {
+    if (!currentStyleId(call.cwd)) {
+      return {
+        content: "\u88C5\u9970\u98CE\u683C\u9700\u8981 token \u98CE\u683C\uFF1A\u8BF7\u5148\u7528 dsh_canvas_style\uFF08action=set, style_id=<id>\uFF09\u9501\u5B9A\u4E00\u5957 token \u98CE\u683C\uFF0C\u518D\u9501\u5B9A\u88C5\u9970\u98CE\u683C\uFF08\u5B83\u7684\u989C\u8272\u5168\u90E8\u6765\u81EA --ts-* \u53D8\u91CF\uFF0C\u672A\u9501\u5B9A\u65F6\u4F1A\u60AC\u7A7A\uFF09\u3002",
+        isError: true
+      };
+    }
+    const result = applyProjectArtStyle(call.cwd, rawId);
+    const { url } = await ensureServer(call.cwd);
+    return {
+      content: `\u5DF2\u9501\u5B9A\u88C5\u9970\u98CE\u683C\u300C${result.name}\u300D\uFF08${rawId}\uFF09\uFF1A\u91CD\u5199 ${result.pagesUpdated} \u4E2A\u9875\u9762\uFF08\u753B\u5E03\u4F1A\u81EA\u52A8\u5237\u65B0\uFF09\u3002
+\u753B\u5E03 URL\uFF1A${url}${navigationNotice(result.warnings)}`
+    };
+  }
+  const doc = artStyleDocument(call.cwd, rawId);
+  return doc ? { content: doc } : { content: `\u672A\u77E5\u7684\u88C5\u9970\u98CE\u683C\uFF1A${rawId}`, isError: true };
 }
 function formatStyleBrief(cwd, styleId) {
   const style = resolveDesignStyle(cwd, styleId);
@@ -70350,16 +70652,16 @@ async function canvasCodegen(call) {
   }
   const writeFiles = call.args.write_files === true || typeof call.args.out_dir === "string";
   if (writeFiles) {
-    const raw = str(call.args.out_dir) ?? join22(PROJECT_DIR_NAME, "exports", `${target}`);
-    const base = isAbsolute4(raw) ? raw : join22(call.cwd, raw);
+    const raw = str(call.args.out_dir) ?? join23(PROJECT_DIR_NAME, "exports", `${target}`);
+    const base = isAbsolute4(raw) ? raw : join23(call.cwd, raw);
     for (const file of files) {
-      const abs = join22(base, file.name);
+      const abs = join23(base, file.name);
       mkdirSync6(dirname7(abs), { recursive: true });
       writeFileAtomic(call.cwd, abs, file.content);
     }
     return {
       content: `\u5DF2\u751F\u6210 ${files.length} \u4E2A\u6587\u4EF6\uFF08${label}\uFF0Ctarget=${target}${call.args.stack ? `\uFF0Cstack=${call.args.stack}` : ""}\uFF09\uFF1A
-` + files.map((f) => `  - ${join22(base, f.name)}`).join("\n") + `
+` + files.map((f) => `  - ${join23(base, f.name)}`).join("\n") + `
 
 ${codegenCaveat(target)}`
     };
@@ -70438,6 +70740,7 @@ async function canvasStyle(call) {
 \u753B\u5E03 URL\uFF1A${url}${missing}${scriptIconNote(result.scriptIcons)}${navigationNotice(result.warnings)}`
       };
     }
+    if (action === "art") return await canvasArt(call);
     if (action === "codegen") return await canvasCodegen(call);
     if (action === "template") {
       const styleId = str(call.args.style_id) ?? currentStyleId(call.cwd);
@@ -70477,9 +70780,18 @@ ${doc.requiredStructure.map((s) => `  - ${s}`).join("\n")}
       const attrs = doc.requiredAttrs.length ? `\u5FC5\u9700\u5C5E\u6027\uFF1A
 ${doc.requiredAttrs.map((s) => `  - ${s}`).join("\n")}
 ` : "";
+      const triggerLabel = {
+        load: "\u9875\u9762\u52A0\u8F7D\u5373\u64AD\u653E\uFF08\u65E0\u9700\u64CD\u4F5C\uFF09",
+        hover: "\u60AC\u505C\u89E6\u53D1",
+        scroll: "\u6EDA\u52A8\u8FDB\u5165\u89C6\u53E3\u89E6\u53D1",
+        loop: "\u65E0\u9650\u5FAA\u73AF",
+        interaction: "\u4EA4\u4E92\u89E6\u53D1\uFF08\u70B9\u51FB/\u5F00\u5408\u7B49\uFF1B\u91CD\u64AD\u9700\u9875\u9762\u811A\u672C\u91CD\u65B0\u52A0\u7C7B\uFF09"
+      };
+      const triggerNote = doc.trigger === "loop" || doc.trigger === "load" || doc.trigger === "scroll" ? "\n\u8BE5\u52A8\u6548\u4E0D\u662F\u70B9\u51FB\u89E6\u53D1\uFF0C\u6293\u5E27\u5BA1\u8BA1\u53EA\u9002\u7528\u4E8E\u4EA4\u4E92\u89E6\u53D1\uFF1B\u8BF7\u4EE5 CSS \u4E0E\u771F\u5B9E\u9884\u89C8\u4E3A\u51C6\u3002" : "";
       return {
         content: `\u52A8\u6548\u300C${doc.name}\u300D\uFF08${motionId}\uFF0C\u5206\u7C7B ${doc.category}\uFF09
 \u6839\u6807\u8BB0\uFF1A${doc.rootAttr}${doc.requiresScript ? "\uFF08\u9700\u8981\u811A\u672C\uFF0C\u5199\u5165\u65F6\u81EA\u52A8\u6CE8\u5165\u52A8\u6548\u8FD0\u884C\u65F6\uFF09" : "\uFF08\u7EAF CSS\uFF0C\u65E0\u9700\u811A\u672C\uFF09"}
+\u89E6\u53D1\u65B9\u5F0F\uFF1A${triggerLabel[doc.trigger] ?? doc.trigger}\uFF08trigger=${doc.trigger}\uFF09
 \u51CF\u5C11\u52A8\u6548\u7B56\u7565\uFF1A${doc.reducedMotion === "disable" ? "\u5173\u95ED\uFF08\u5185\u5BB9\u76F4\u63A5\u5448\u73B0\u7EC8\u6001\uFF09" : "\u7F29\u77ED\u5230 0.01ms"}
 \u7528\u5230\u7C7B\uFF1A${doc.classes.join(" ")}
 ${struct}${attrs}\u884C\u4E3A\uFF1A${doc.api}
@@ -70488,7 +70800,7 @@ ${struct}${attrs}\u884C\u4E3A\uFF1A${doc.api}
 
 ${doc.skeletonHtml}
 
-\u6CE8\u610F\uFF1A\u52A8\u6548\u5E93\u4E0E\u4EA4\u4E92\u5E93\u76F8\u4E92\u72EC\u7ACB\u2014\u2014\u4E0D\u8981\u7528\u52A8\u6548\u7C7B\u5B9E\u73B0\u70B9\u51FB/\u5F00\u5408\uFF0C\u4E5F\u4E0D\u8981\u7528\u4EA4\u4E92\u6839\u5C5E\u6027\u9A71\u52A8\u52A8\u6548\u3002`
+\u6CE8\u610F\uFF1A\u52A8\u6548\u5E93\u4E0E\u4EA4\u4E92\u5E93\u76F8\u4E92\u72EC\u7ACB\u2014\u2014\u4E0D\u8981\u7528\u52A8\u6548\u7C7B\u5B9E\u73B0\u70B9\u51FB/\u5F00\u5408\uFF0C\u4E5F\u4E0D\u8981\u7528\u4EA4\u4E92\u6839\u5C5E\u6027\u9A71\u52A8\u52A8\u6548\u3002${triggerNote}`
       };
     }
     if (action === "interaction") {
@@ -70525,7 +70837,7 @@ ${doc.skeletonHtml}
 \u6CE8\u610F\uFF1A\u4E0D\u8981\u81EA\u5DF1\u5199\u8FD9\u5957\u4EA4\u4E92\u7684 JS\u2014\u2014\u5171\u4EAB\u8FD0\u884C\u65F6\u4F1A\u968F\u9875\u9762\u81EA\u52A8\u6CE8\u5165\uFF1B\u811A\u672C\u91CC\u4E0D\u8981\u7528 fetch / \u672C\u5730\u5B58\u50A8\uFF08\u6C99\u7BB1\u7981\u7528\uFF09\u3002`
       };
     }
-    return { content: `\u672A\u77E5\u7684 action\uFF1A${action}\u3002\u53EF\u9009\uFF1Alist / get / set / template / interaction / motion / prototype / direction / brief / codegen\u3002`, isError: true };
+    return { content: `\u672A\u77E5\u7684 action\uFF1A${action}\u3002\u53EF\u9009\uFF1Alist / get / set / template / interaction / motion / art / prototype / direction / brief / codegen\u3002`, isError: true };
   } catch (err) {
     return { content: reportError(err), isError: true };
   }
@@ -70811,8 +71123,8 @@ ${lockLine}${warnLine}
         return { content: reportError(err), isError: true };
       }
       const rawOut = str(call.args.out_dir);
-      const dir = rawOut ? isAbsolute4(rawOut) ? rawOut : join22(call.cwd, rawOut) : join22(call.cwd, PROJECT_DIR_NAME, "exports");
-      const file = join22(dir, `${id}.json`);
+      const dir = rawOut ? isAbsolute4(rawOut) ? rawOut : join23(call.cwd, rawOut) : join23(call.cwd, PROJECT_DIR_NAME, "exports");
+      const file = join23(dir, `${id}.json`);
       try {
         exportBrandPack(call.cwd, pack, file);
       } catch (err) {
@@ -70828,8 +71140,8 @@ checksum\uFF1A${pack.checksum.slice(0, 16)}\u2026\uFF08\u5BFC\u5165\u65F6\u4F1A\
     if (action === "import_pack") {
       const rawPath = str(call.args.pack_path);
       if (!rawPath) return { content: "import_pack \u9700\u8981 pack_path\uFF08\u54C1\u724C\u5305 JSON \u7684\u8DEF\u5F84\uFF09\u3002", isError: true };
-      const file = isAbsolute4(rawPath) ? rawPath : join22(call.cwd, rawPath);
-      if (!existsSync15(file)) return { content: "\u54C1\u724C\u5305\u4E0D\u5B58\u5728\uFF0C\u8BF7\u6838\u5BF9 pack_path \u540E\u91CD\u8BD5\u3002", isError: true };
+      const file = isAbsolute4(rawPath) ? rawPath : join23(call.cwd, rawPath);
+      if (!existsSync16(file)) return { content: "\u54C1\u724C\u5305\u4E0D\u5B58\u5728\uFF0C\u8BF7\u6838\u5BF9 pack_path \u540E\u91CD\u8BD5\u3002", isError: true };
       let raw;
       try {
         raw = readTextInWorkspace(call.cwd, file, "\u54C1\u724C\u5305");
@@ -70940,13 +71252,13 @@ async function canvasAudit(call) {
       const outDir = str(call.args.out_dir);
       let writeLine = "";
       if (call.args.write_files === true || outDir) {
-        const base = outDir ? isAbsolute4(outDir) ? outDir : join22(call.cwd, outDir) : contractAuditDir(call.cwd);
+        const base = outDir ? isAbsolute4(outDir) ? outDir : join23(call.cwd, outDir) : contractAuditDir(call.cwd);
         mkdirSync6(base, { recursive: true });
         const written = [];
         for (const { page, result } of results) {
-          const htmlPath = join22(base, `${page.id}.html`);
+          const htmlPath = join23(base, `${page.id}.html`);
           writeFileAtomic(call.cwd, htmlPath, page.html);
-          const testPath = join22(base, `${page.id}.audit.test.mjs`);
+          const testPath = join23(base, `${page.id}.audit.test.mjs`);
           writeFileAtomic(call.cwd, testPath, result.testFile);
           written.push(testPath);
         }
@@ -70972,8 +71284,8 @@ async function canvasAudit(call) {
         componentsCss: style.componentsCss,
         icons: style.manifest.iconNames
       });
-      const dir = str(call.args.out_dir) ? isAbsolute4(str(call.args.out_dir)) ? str(call.args.out_dir) : join22(call.cwd, str(call.args.out_dir)) : snapshotDir(call.cwd);
-      const file = join22(dir, "snapshot.json");
+      const dir = str(call.args.out_dir) ? isAbsolute4(str(call.args.out_dir)) ? str(call.args.out_dir) : join23(call.cwd, str(call.args.out_dir)) : snapshotDir(call.cwd);
+      const file = join23(dir, "snapshot.json");
       const before = readSnapshot(call.cwd, file);
       writeSnapshot(call.cwd, file, snapshot);
       if (!before) {
@@ -71021,7 +71333,7 @@ async function canvasAudit(call) {
     if (action === "baseline" || action === "visual") {
       const { styleId } = resolveAuditStyle(call);
       const rawDir = str(call.args.baseline_dir);
-      const dir = rawDir ? isAbsolute4(rawDir) ? rawDir : join22(call.cwd, rawDir) : defaultBaselineDir(call.cwd);
+      const dir = rawDir ? isAbsolute4(rawDir) ? rawDir : join23(call.cwd, rawDir) : defaultBaselineDir(call.cwd);
       const threshold = num(call.args.threshold);
       if (action === "baseline") {
         const result2 = await writeBaselines(call.cwd, styleId ?? "free", dir);
@@ -71205,18 +71517,26 @@ var tools = [
   {
     definition: {
       name: "dsh_canvas_style",
-      description: "\u7BA1\u7406\u8BBE\u8BA1\u98CE\u683C\uFF0C\u6309\u9700\u8BFB\u53D6\u539F\u521B\u539F\u578B\u548C\u89C6\u89C9\u65B9\u5411\uFF0C\u4FDD\u5B58\u9875\u9762\u7B80\u62A5\u53CA\u7528\u6237\u786E\u8BA4\uFF0C\u8BFB\u53D6\u6A21\u677F\u4E0E\u4EA4\u4E92\u6216\u5BFC\u51FA\u4EE3\u7801\u3002\u8425\u9500\u9875\u9762\u9ED8\u8BA4\u5148\u51FA\u4E24\u4E2A\u4E0D\u540C\u9996\u5C4F\uFF0C\u7528\u6237\u9009\u62E9\u540E\u6DF1\u5316\uFF1B\u5DF2\u6709\u54C1\u724C\u4E0E\u9501\u5B9A\u98CE\u683C\u4F18\u5148",
+      description: "\u7BA1\u7406\u8BBE\u8BA1\u98CE\u683C\uFF0C\u6309\u9700\u8BFB\u53D6\u539F\u521B\u539F\u578B\u548C\u89C6\u89C9\u65B9\u5411\uFF0C\u4FDD\u5B58\u9875\u9762\u7B80\u62A5\u53CA\u7528\u6237\u786E\u8BA4\uFF0C\u8BFB\u53D6\u6A21\u677F\u4E0E\u4EA4\u4E92\uFF0C\u67E5\u770B\u4E0E\u9501\u5B9A\u88C5\u9970\u98CE\u683C\uFF0C\u6216\u5BFC\u51FA\u4EE3\u7801\u3002\u8425\u9500\u9875\u9762\u9ED8\u8BA4\u5148\u51FA\u4E24\u4E2A\u4E0D\u540C\u9996\u5C4F\uFF0C\u7528\u6237\u9009\u62E9\u540E\u6DF1\u5316\uFF1B\u5DF2\u6709\u54C1\u724C\u4E0E\u9501\u5B9A\u98CE\u683C\u4F18\u5148",
       input_schema: {
         type: "object",
         properties: {
           action: {
             type: "string",
-            enum: ["list", "get", "set", "template", "interaction", "motion", "prototype", "direction", "brief", "codegen"],
-            description: "list=\u5217\u51FA\u53EF\u9009\u98CE\u683C\u4E0E\u5F53\u524D\u72B6\u6001\uFF1Bget=\u67E5\u770B\u67D0\u98CE\u683C\u7684 token/\u7EC4\u4EF6\u7C7B/\u56FE\u6807\u540D/\u4EA4\u4E92\u4E0E\u52A8\u6548\u6E05\u5355\uFF1Bprototype=\u5217\u51FA\u539F\u578B\u6216\u7528 prototype_id \u8BFB\u5B8C\u6574 HTML\uFF1Bdirection=\u5217\u51FA\u65B9\u5411\u6216\u7528 direction_id \u8BFB\u539F\u521B\u793A\u4F8B\uFF1Bbrief=\u8BFB\u53D6\u6216\u7528 brief \u5BF9\u8C61\u4FDD\u5B58 page_id \u7684\u7B80\u62A5\uFF1Bset=\u9501\u5B9A\u6216\u5207\u6362\u98CE\u683C\uFF1Btemplate=\u53D6 dashboard/landing \u6A21\u677F\u7684\u5B8C\u6574 HTML\uFF0C\u53EF\u76F4\u63A5\u4F20\u7ED9 dsh_canvas_upsert_page\uFF1Binteraction=\u53D6\u67D0\u4E2A\u4EA4\u4E92\u6A21\u5F0F\uFF08tabs/modal/drawer \u7B49\uFF09\u7684\u9AA8\u67B6 HTML \u4E0E\u7528\u6CD5\uFF0C\u53EF\u76F4\u63A5\u653E\u8FDB\u9875\u9762\uFF1Bmotion=\u53D6\u67D0\u4E2A\u52A8\u6548\u6A21\u5F0F\uFF08enter-blur/stagger/rise-in \u7B49\uFF09\u7684\u9AA8\u67B6\u4E0E\u7528\u6CD5\uFF1B\u52A8\u6548\u5E93\u4E0E\u4EA4\u4E92\u5E93\u76F8\u4E92\u72EC\u7ACB\uFF0C\u4E0D\u8981\u6DF7\u7528\uFF1Bcodegen=\u5BFC\u51FA\u751F\u4EA7\u4EE3\u7801\uFF08**\u5FC5\u987B\u5148\u95EE\u7528\u6237\u8981\u54EA\u79CD\u76EE\u6807**\uFF0C\u4E0D\u8981\u81EA\u884C\u5047\u5B9A\uFF09"
+            enum: ["list", "get", "set", "template", "interaction", "motion", "art", "prototype", "direction", "brief", "codegen"],
+            description: "list=\u5217\u51FA\u53EF\u9009\u98CE\u683C\u4E0E\u5F53\u524D\u72B6\u6001\uFF1Bget=\u67E5\u770B\u67D0\u98CE\u683C\u7684 token/\u7EC4\u4EF6\u7C7B/\u56FE\u6807\u540D/\u4EA4\u4E92\u4E0E\u52A8\u6548\u6E05\u5355\uFF1Bprototype=\u5217\u51FA\u539F\u578B\u6216\u7528 prototype_id \u8BFB\u5B8C\u6574 HTML\uFF1Bdirection=\u5217\u51FA\u65B9\u5411\u6216\u7528 direction_id \u8BFB\u539F\u521B\u793A\u4F8B\uFF1Bbrief=\u8BFB\u53D6\u6216\u7528 brief \u5BF9\u8C61\u4FDD\u5B58 page_id \u7684\u7B80\u62A5\uFF1Bset=\u9501\u5B9A\u6216\u5207\u6362\u98CE\u683C\uFF1Btemplate=\u53D6 dashboard/landing \u6A21\u677F\u7684\u5B8C\u6574 HTML\uFF0C\u53EF\u76F4\u63A5\u4F20\u7ED9 dsh_canvas_upsert_page\uFF1Binteraction=\u53D6\u67D0\u4E2A\u4EA4\u4E92\u6A21\u5F0F\uFF08tabs/modal/drawer \u7B49\uFF09\u7684\u9AA8\u67B6 HTML \u4E0E\u7528\u6CD5\uFF0C\u53EF\u76F4\u63A5\u653E\u8FDB\u9875\u9762\uFF1Bmotion=\u53D6\u67D0\u4E2A\u52A8\u6548\u6A21\u5F0F\uFF08enter-blur/fade-in/slide-up/zoom-in/shake/ripple-loop/float-x/view-fade/tracking-in \u7B49\uFF0C\u5171 45 \u79CD\uFF09\u7684\u9AA8\u67B6\u4E0E\u7528\u6CD5\uFF1B\u52A8\u6548\u5E93\u4E0E\u4EA4\u4E92\u5E93\u76F8\u4E92\u72EC\u7ACB\uFF0C\u4E0D\u8981\u6DF7\u7528\uFF1Bart=\u88C5\u9970\u98CE\u683C\uFF08\u50CF\u7D20/\u6784\u6210\u4E3B\u4E49/\u7B49\u9AD8\u7EBF/\u5DE5\u4E1A/\u62BD\u8C61\u827A\u672F\uFF09\u7684\u6E05\u5355\u3001\u7528\u6CD5\u4E0E\u9879\u76EE\u7EA7\u9501\u5B9A\uFF1B\u53EA\u505A\u7EB9\u7406\u4E0E\u6784\u4EF6\u3001\u4E0D\u6539 token\uFF0C\u4E14\u5FC5\u987B\u5148\u9501\u5B9A token \u98CE\u683C\uFF1Bcodegen=\u5BFC\u51FA\u751F\u4EA7\u4EE3\u7801\uFF08**\u5FC5\u987B\u5148\u95EE\u7528\u6237\u8981\u54EA\u79CD\u76EE\u6807**\uFF0C\u4E0D\u8981\u81EA\u884C\u5047\u5B9A\uFF09"
           },
           style_id: {
             type: "string",
             description: "\u98CE\u683C id\uFF08set/get/template/interaction/motion/codegen \u4F7F\u7528\uFF09\uFF0C\u5185\u7F6E\u6216\u81EA\u5B9A\u4E49\u5747\u53EF\uFF1Bfree \u8868\u793A\u89E3\u9664\u9501\u5B9A"
+          },
+          art_style_id: {
+            type: "string",
+            description: "action=art \u65F6\u4F7F\u7528\uFF1A\u88C5\u9970\u98CE\u683C id\uFF08pixel / constructivist / contour / industrial / abstract\uFF09\uFF0Cfree \u8868\u793A\u89E3\u9664\u9501\u5B9A\uFF1B\u7701\u7565\u5219\u5217\u51FA\u5168\u90E8\u4E0E\u5F53\u524D\u72B6\u6001"
+          },
+          set_current: {
+            type: "boolean",
+            description: "action=art \u65F6\u4F7F\u7528\uFF1Atrue \u8868\u793A\u9879\u76EE\u7EA7\u9501\u5B9A\uFF08\u5168\u91CF\u91CD\u5199\u9875\u9762\uFF09\uFF1B\u7701\u7565\u6216 false \u53EA\u67E5\u770B\u7528\u6CD5\uFF0C\u4E0D\u6539\u9879\u76EE"
           },
           template_id: { type: "string", description: "action=template \u65F6\u4F7F\u7528\uFF1A\u6A21\u677F id\uFF08dashboard / landing / showcase / product-launch\uFF09" },
           prototype_id: { type: "string", description: "prototype\uFF1A\u4E2D\u6027\u539F\u578B ID\uFF0C\u7701\u7565\u5217\u51FA\u6240\u6709\u6458\u8981\uFF1B\u6307\u5B9A\u540E\u8FD4\u56DE\u5B8C\u6574 HTML\u3001\u5185\u5BB9\u8981\u6C42\u53CA\u54CD\u5E94\u5F0F\u8BF4\u660E" },
@@ -71244,7 +71564,7 @@ var tools = [
             },
             additionalProperties: false
           },
-          motion_id: { type: "string", description: "action=motion \u65F6\u4F7F\u7528\uFF1A\u52A8\u6548\u6A21\u5F0F id\uFF08\u5982 enter-blur / stagger / rise-in / press-ripple / clip-reveal / float-loop / pulse-dot / shimmer / disclose / marquee\uFF09" },
+          motion_id: { type: "string", description: "action=motion \u65F6\u4F7F\u7528\uFF1A\u52A8\u6548\u6A21\u5F0F id\uFF08\u5982 enter-blur / fade-in / slide-up / zoom-in / shake / ripple-loop / float-x / view-fade / tracking-in \u7B49\uFF0C\u5171 45 \u79CD\uFF1B\u5B8C\u6574\u6E05\u5355\u89C1 action=get\uFF09" },
           interaction_id: {
             type: "string",
             description: "action=interaction \u65F6\u4F7F\u7528\uFF1A\u4EA4\u4E92\u6A21\u5F0F id\uFF08\u5982 tabs / modal / drawer / dropdown / accordion / toast / tooltip / loading-skeleton / progress / form-validation / segmented / switch / stepper / pagination / sortable-table / date-picker / scroll-progress / sticky-header / scroll-reveal / tilt-card / mobile-nav / copy-code / toc-outline\uFF09"
@@ -71534,7 +71854,7 @@ function designContextText(state2) {
 }
 
 // src/dsh/routes.ts
-import { existsSync as existsSync16, statSync as statSync4 } from "node:fs";
+import { existsSync as existsSync17, statSync as statSync4 } from "node:fs";
 import { isAbsolute as isAbsolute5, resolve as resolve14 } from "node:path";
 var ROUTE_PREFIX = "/dsh-canvas";
 var MAX_BODY2 = 64 * 1024;
@@ -71577,7 +71897,7 @@ function guarded2(ctx, req, res) {
   send2(res, rejection, "text/plain; charset=utf-8", rejection === 401 ? "unauthorized" : "forbidden");
   return false;
 }
-function readJson3(req) {
+function readJson4(req) {
   return new Promise((resolvePromise, rejectPromise) => {
     let raw = "";
     let rejected = false;
@@ -71701,7 +72021,7 @@ function registerRoutes(deps) {
         send2(res, 405, "text/plain; charset=utf-8", "method not allowed");
         return;
       }
-      return readJson3(req).then((body) => {
+      return readJson4(req).then((body) => {
         const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
         if (!sessionId || sessionId.length > 200) {
           sendJson2(res, 400, { error: "\u7F3A\u5C11\u5408\u6CD5\u7684 sessionId" });
@@ -71779,7 +72099,7 @@ function defaultCwd(ctx) {
   const cwd = ctx.workingDirectory.defaultDirectory;
   if (typeof cwd !== "string" || cwd.length === 0) return void 0;
   try {
-    return existsSync16(cwd) ? resolve14(cwd) : void 0;
+    return existsSync17(cwd) ? resolve14(cwd) : void 0;
   } catch {
     return void 0;
   }
@@ -71897,7 +72217,7 @@ function registerSkill(ctx) {
   }
   let document2;
   try {
-    document2 = parseSkillDocument(readFileSync16(SKILL_FILE, "utf8"));
+    document2 = parseSkillDocument(readFileSync17(SKILL_FILE, "utf8"));
   } catch (error) {
     ctx.logger.warn(`dsh-canvas: \u8BFB\u53D6 skills/SKILL.md \u5931\u8D25\uFF0C\u6280\u80FD\u672A\u6CE8\u518C\uFF1A${error instanceof Error ? error.message : String(error)}`);
     return () => {

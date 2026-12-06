@@ -242,7 +242,10 @@ test('真实抓取路径：公网地址（IPv6 字面量 + 真实 HTTP）可被�
   const { networkInterfaces } = await import('node:os')
   const candidate = Object.values(networkInterfaces())
     .flat()
-    .find((a) => a && a.family === 'IPv6' && !a.internal && !a.address.startsWith('fe80'))
+    .find((a) => a && a.family === 'IPv6' && !a.internal && !a.address.startsWith('fe80')
+      // ULA（fc00::/7）与废弃的 site-local（fec0::/10）都不是公网地址：
+      // 它们会被 assertUrlAllowed 正确拒绝，选中它们只会得到「测试自身选错目标」的假红。
+      && !/^f[cd]/i.test(a.address) && !/^fec0:/i.test(a.address))
   if (!candidate) return // 离线或只有内网地址：无从验证，跳过（不假绿）。
   const server = http.createServer((_req, res) => {
     res.writeHead(200, { 'content-type': 'text/plain' })

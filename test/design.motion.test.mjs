@@ -69,8 +69,8 @@ test('真实动效库通过契约校验', () => {
   assert.deepEqual(motionErrors(doc, css, js), [])
 })
 
-test('动效库 10 个模式，id 唯一，全部 ts-m- 前缀与 data-ts-m-* 根属性', () => {
-  assert.equal(doc.motions.length, 10)
+test('动效库 45 个模式，id 唯一，全部 ts-m- 前缀与 data-ts-m-* 根属性', () => {
+  assert.equal(doc.motions.length, 45)
   const ids = new Set()
   for (const entry of doc.motions) {
     assert.ok(!ids.has(entry.id), `动效 id 重复：${entry.id}`)
@@ -79,7 +79,21 @@ test('动效库 10 个模式，id 唯一，全部 ts-m- 前缀与 data-ts-m-* �
     for (const cls of entry.classes) assert.ok(cls.startsWith('ts-m-'), `${entry.id} 的类 ${cls} 不是 ts-m- 前缀`)
     assert.ok(['shorten', 'disable'].includes(entry.reducedMotion))
     assert.ok(entry.skeletonHtml.length > 0)
+    if (entry.trigger !== undefined) {
+      assert.ok(['load', 'hover', 'scroll', 'loop', 'interaction'].includes(entry.trigger), `${entry.id} 的 trigger 非法：${entry.trigger}`)
+    }
   }
+  // 分类覆盖：新引入的五类都必须在 JSON 里真实存在（防止只改计数不改内容）。
+  const categories = new Set(doc.motions.map((entry) => entry.category))
+  for (const category of ['entrance', 'feedback', 'ambient', 'scroll', 'text']) {
+    assert.ok(categories.has(category), `缺少动效分类：${category}`)
+  }
+})
+
+test('负例：trigger 只能是 load / hover / scroll / loop / interaction', () => {
+  const broken = JSON.parse(JSON.stringify(doc))
+  broken.motions[0].trigger = 'click'
+  assert.ok(motionErrors(broken, css, js).some((e) => e.includes('trigger')))
 })
 
 test('动效库与交互库完全独立：源码不引用交互运行时与类', () => {
@@ -181,10 +195,16 @@ test('dsh_canvas_style action=motion 取骨架，未知 id 报错，get 列出�
     const one = await tools.dsh_canvas_style.execute({ input: { action: 'motion', motion_id: 'enter-blur' }, cwd })
     assert.ok(!one.isError, one.content)
     assert.ok(one.content.includes('data-ts-m-enter'))
+    assert.match(one.content, /触发方式：页面加载即播放（无需操作）（trigger=load）/, one.content)
+    // 非交互触发必须显式提示抓帧审计不适用（否则用户会以为审计能证明它动起来了）。
+    const looped = await tools.dsh_canvas_style.execute({ input: { action: 'motion', motion_id: 'float-x' }, cwd })
+    assert.ok(!looped.isError, looped.content)
+    assert.match(looped.content, /trigger=loop/, looped.content)
+    assert.match(looped.content, /抓帧审计只适用于交互触发/, looped.content)
     const bad = await tools.dsh_canvas_style.execute({ input: { action: 'motion', motion_id: 'nope' }, cwd })
     assert.equal(bad.isError, true)
     const list = await tools.dsh_canvas_style.execute({ input: { action: 'get' }, cwd })
-    assert.match(list.content, /动效库（10，独立于交互库）/)
+    assert.match(list.content, /动效库（45，独立于交互库）/)
     assert.match(list.content, /交互库（26）/)
   } finally {
     await api.dispose().catch(() => {})

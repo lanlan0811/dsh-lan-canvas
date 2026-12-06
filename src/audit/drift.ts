@@ -11,6 +11,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { readTextInWorkspace, writeFileInWorkspace } from '../paths.js'
 import type { DesignManifest } from '../design.js'
+import { artClassList } from '../artStyles.js'
 import { collectUsage } from './contract.js'
 
 export interface DesignSnapshot {
@@ -60,7 +61,7 @@ export function buildSnapshot(input: {
     schemaVersion: 1,
     styleId: input.styleId,
     vars: [...(input.manifest?.vars ?? [...vars])].sort(),
-    declaredClasses: [...(input.manifest?.componentClasses ?? [...classes])].sort(),
+    declaredClasses: [...(input.manifest?.componentClasses ?? [...classes]), ...artClassList()].sort(),
     usedVars: [...usedVars].sort(),
     classes: [...classes].sort(),
     icons: [...icons].sort(),

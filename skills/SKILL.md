@@ -75,8 +75,9 @@ whenToUse: 用户要做页面/原型/设计稿、画布、前端界面设计，�
 用户要「专属设计系统」时用 `dsh_canvas_design_system`（见第 2 步的自定义分支）。要点：
 
 - **只在本工作区生效**，存在 `.dsh-canvas/library/`（随项目数据一起被 gitignore，不随仓库分发）。
-- **只能改 token，不能扩展组件/图标/交互/动效**：`ts-*` 组件类（26 个）、图标名（77 个）、交互库（26 个模式）与动效库（10 个模式）都是共享的，
-  自定义风格只决定它们的颜色 / 字体 / 间距 / 圆角 / 阴影 / 尺寸。不要发明新的 `ts-` 类或图标名。
+- **只能改 token，不能扩展组件/图标/交互/动效/装饰**：`ts-*` 组件类（26 个）、图标名（77 个）、交互库（26 个模式）、
+  动效库（45 个模式）与装饰风格库（5 套，`ts-as-*` 类）都是共享的，
+  自定义风格只决定它们的颜色 / 字体 / 间距 / 圆角 / 阴影 / 尺寸。不要发明新的 `ts-` 类、`ts-as-*` 类或图标名。
 - **变量名必须与内置风格完全一致**（工具会校验），值自由。
 - **tokens 契约**（`dsh_canvas_design_system` 的 `create` 参数；值自由、键名固定）：
   - `color.primitives`：`neutral{0,50,100,200,300,500,700,900}`、`brand{100,300,500,600,700}`、
@@ -148,12 +149,34 @@ slug 歧义会**直接报错**，改用真实 id 或 `data-nav`。`edges`（画�
 动效只管「怎么动」，交互只管「怎么响应操作」；两者不要混用，也不要自己写动画 JS：
 
 - 先 `dsh_canvas_style`（action=get）看「动效库」清单；取骨架用
-  `dsh_canvas_style`（action=motion, motion_id=enter-blur|stagger|rise-in|press-ripple|clip-reveal|
-  float-loop|pulse-dot|shimmer|disclose|marquee）。
+  `dsh_canvas_style`（action=motion, motion_id=<id>）。45 个模式分五类：
+  entrance（enter-blur / stagger / rise-in / clip-reveal / fade-in / slide-up / slide-left / slide-right /
+  zoom-in / flip-in / rotate-in / iris-in / wipe-down / skew-in）、
+  feedback（press-ripple / pulse-dot / shimmer / disclose / shake / bounce-soft / wiggle / jelly / pop /
+  flash / ripple-loop / border-shimmer）、
+  ambient（float-loop / marquee / float-x / sway / breathe / spin-slow / gradient-shift / blob-morph /
+  glow-pulse / wave-bars / marquee-y）、
+  scroll（view-fade / view-slide / view-scale / view-blur，纯 CSS）、
+  text（tracking-in / word-mask / underline-draw / gradient-text-flow）。
+- 每条动效都有触发方式（`trigger`：load / hover / scroll / loop / interaction），action=motion 会显示；
+  非交互触发的动效抓帧审计不适用，不要把它当成「动效已验证」。
 - 用 `data-ts-m-*` 根标记 + `ts-m-*` 类；纯 CSS 动效不会注入脚本，只有 `rise-in` 与
   `data-ts-m-pausable` 页面暂停才注入 `motions.js`。写入时自动按需注入。
 - 减少动效时统一缩短到 0.01ms；循环动效不要用于承载信息，装饰元素加 `aria-hidden`。
 - 动效库与交互库分别校验：动效条目不得出现 `ts-i-*` 或交互根属性，反之亦然。
+
+### 装饰风格（独立于 token 风格）
+
+装饰风格只在 token 之上叠加纹理/构图/构件，**不改变颜色/字体/圆角**，颜色全部来自 `--ts-*`：
+
+- 先 `dsh_canvas_style`（action=art）看 5 套清单（pixel / constructivist / contour / industrial / abstract）；
+  取单套用法与类清单：action=art, art_style_id=<id>（不传 set_current 只读，不改项目）。
+- **前置条件**：必须先锁定 token 风格；未锁定时工具会拒绝并说明，不要绕过。
+- 项目级锁定：action=art, art_style_id=<id>, set_current=true（全量重写页面）；
+  解除：art_style_id=free, set_current=true（`free` 必须显式带 set_current，避免误解锁）。
+- 页面级强调：在任意元素加 `data-ts-as-<id>`（每页最多一种），写入时自动注入 `tianshu-art` 样式块。
+  装饰类 `ts-as-*` 只能取 action=art 返回的清单，不要自造；装饰类不能替代组件类。
+- 装饰风格是全静态的：要动效请用动效库，两者可叠加（装饰管材质，动效管运动）。
 
 ## 迭代与交付（v0.2.0）
 
@@ -277,7 +300,7 @@ slug 歧义会**直接报错**，改用真实 id 或 `data-nav`。`edges`（画�
 
 - 页面节点以**逻辑分辨率**渲染（desktop 1440×900 / tablet 768×1024 / mobile 375×812），
   节点标题栏在任意缩放下视觉尺寸恒定。
-- 画布操作：空格/中键拖拽平移；Ctrl+滚轮缩放；普通滚轮平移；缩略图与缩放控件在右下角。
+- 画布操作：空格 + 左键在任意位置拖拽平移（空白、节点、连线与页面内均可；松开空格后节点可拖、元素可选）；中键拖拽平移；Ctrl+滚轮缩放；普通滚轮平移；缩放控件在右下角。
 - 画布内预览：用户在页面节点右键「预览 / 预览设备（网页/平板/手机/自定义）」自行体验原型交互。
   该能力**没有对应的工具**，也不需要你调用；不要为它新增工具或写项目数据。
   用户在预览里反馈的问题，仍按编辑态选中 / 批注的正常流程处理。
@@ -294,7 +317,7 @@ slug 歧义会**直接报错**，改用真实 id 或 `data-nav`。`edges`（画�
 | `dsh_canvas_upsert_page` | 新增页面，或更新已有页面（HTML / 标题 / 位置 / 尺寸）；`inline_assets` 可内联被拦资源 | 已 `dsh_canvas_open` 且已生成原型后；重命名、移动也用它 |
 | `dsh_canvas_get_state` | 读取页面列表、连线、用户当前选中项、画布 URL | 需要查看/确认，或用户选中元素后据此修改 |
 | `dsh_canvas_arrange` | 删除 / 复制页面、连线 / 取消连线（`action` 选择） | 编排画布、表达页面流程时 |
-| `dsh_canvas_style` | 列出 / 查看 / 锁定 / 切换设计风格，取模板、交互或动效骨架 HTML，或 `action=codegen` 导出生产代码 | 用户没指定风格时先 list 再问；写页面前 get；需要骨架时 template / interaction / motion；导出代码时**先问目标（多端再问技术栈）**再 codegen |
+| `dsh_canvas_style` | 列出 / 查看 / 锁定 / 切换设计风格，取模板、交互或动效骨架 HTML，查看与锁定装饰风格（`action=art`），或 `action=codegen` 导出生产代码 | 用户没指定风格时先 list 再问；写页面前 get；需要骨架时 template / interaction / motion / art；导出代码时**先问目标（多端再问技术栈）**再 codegen |
 | `dsh_canvas_check_style` | 只读检查页面是否符合当前风格 | 每次写完页面后；用户问「为什么风格不统一」时 |
 | `dsh_canvas_design_system` | 创建 / 查看 / 删除自定义设计系统；`extract` 反抽取；`import` 从仓库主题导入；`export` / `import_pack` 品牌包 | 用户要做「专属设计系统」时：问清配置后 create；要「照这个站点的风格」时 extract（先 dry_run）；要接入现有项目主题时 import；要交接/迁移时 export / import_pack |
 | `dsh_canvas_audit` | 设计 CI：契约、可访问性、视觉回归、设计漂移、审计产物清理（`action`: contract / a11y / visual / baseline / drift / review / clean） | 交付前跑 contract；上线前跑 a11y；改版前后跑 baseline→visual；想知道哪里偏离规范时 drift；审计产物占空间时 clean（先预览、经用户同意再删） |

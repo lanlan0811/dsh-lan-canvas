@@ -8,6 +8,7 @@ import {
   ReactFlow,
   ReactFlowProvider,
   useEdgesState,
+  useKeyPress,
   useNodesState,
   useReactFlow,
   type Connection,
@@ -25,6 +26,7 @@ import { ZoomControls } from './ZoomControls'
 import { ContextMenu, type ContextMenuState } from './ContextMenu'
 import { InkEdge } from './edges/InkEdge'
 import { NavEdge } from './edges/NavEdge'
+import { PanCatcher } from './PanCatcher'
 import { SelectionPanel } from './SelectionPanel'
 import { CanvasActionsProvider, type CanvasActions } from './actions'
 import { postToPage, useProbeBridge } from './ProbeBridge'
@@ -164,6 +166,10 @@ function Canvas() {
   const [previewFreeSize, setPreviewFreeSize] = useState({ width: 800, height: 600 })
   const [catalog, setCatalog] = useState<ApiDesignCatalog | null>(null)
   const [design, setDesign] = useState<{ styleId: string; updatedAt: number } | null>(null)
+  // 空格平移：iframe 内的空格由探针转发（iframeSpace），画布外壳的空格由 React Flow 的 useKeyPress 跟踪。
+  const spacePressed = useKeyPress('Space')
+  const [iframeSpace, setIframeSpace] = useState(false)
+  const panMode = spacePressed || iframeSpace
   const [toast, setToast] = useState<string | null>(null)
   const [layoutBusy, setLayoutBusy] = useState(false)
   const nodesRef = useRef<PageFlowNode[]>([])
@@ -410,6 +416,10 @@ function Canvas() {
     onNavBlocked: (_pageId, payload) => {
       showToast(`外部链接不会在画布内打开：${shortRef(payload.href)}`)
     },
+    onSpace: (_pageId, down) => {
+      // iframe 内按空格：进入空格平移；松开或 iframe 失焦即退出。
+      setIframeSpace(down)
+    },
     onPageMissing: (pageId) => {
       restorePage(pageId)
     },
@@ -563,6 +573,15 @@ function Canvas() {
     })
   }, [loadProject, loadSelection])
 
+  /** 空格平移覆盖层的视口保存：程序化 setViewport 没有事件对象，必须显式持久化。 */
+  const persistPanViewport = useCallback(
+    (viewport: { x: number; y: number; zoom: number }) => {
+      if (!ws || exporting) return
+      void runMutation(() => postViewport(ws, viewport), true)
+    },
+    [runMutation],
+  )
+
   const onMove = useCallback(
     (evt: unknown, viewport: { x: number; y: number; zoom: number }) => {
       // 只保存用户操作。初次适应视图等程序调用没有事件对象，保存了会盖掉真正的视口。
@@ -614,7 +633,17 @@ function Canvas() {
               defaultViewport={initialViewport ?? undefined}
               fitView={initialViewport === null}
               fitViewOptions={{ padding: FIT_VIEW_PADDING, maxZoom: 1 }}
-            />
+            >
+              {/* 空格 + 左键：在节点、连线与 iframe 上也能平移（覆盖层接管指针，见 PanCatcher）。 */}
+              {!exporting && (
+                <PanCatcher
+                  active={panMode}
+                  onRelease={() => setIframeSpace(false)}
+                  onPersistViewport={persistPanViewport}
+                  onWheelViewport={persistPanViewport}
+                />
+              )}
+            </ReactFlow>
           )}
         </div>
         {showIdle && <EmptyState />}

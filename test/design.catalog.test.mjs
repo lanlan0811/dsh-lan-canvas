@@ -77,7 +77,7 @@ test('设计系统：各风格的变量/组件类/模板同构', () => {
   }
   assert.ok(base.vars.length > 80, '变量数量应覆盖颜色/字体/间距/圆角/阴影/尺寸')
   assert.equal((base.interactionIds ?? []).length, 26, '交互库应有 26 个模式')
-  assert.equal((base.motionIds ?? []).length, 10, '动效库应有 10 个模式')
+  assert.equal((base.motionIds ?? []).length, 45, '动效库应有 45 个模式')
 })
 
 test('设计系统：Gemini 风登记与 token 契约齐全', () => {
@@ -99,7 +99,7 @@ test('设计系统：DSH 风登记与动效 token 契约齐全', () => {
   assert.equal(dsh.name, 'DSH 风')
   assert.deepEqual(dsh.swatches, ['#0a0a0a', '#141414', '#4d6bfe', '#ffffff'])
   assert.ok(dsh.tags.includes('dark') && dsh.tags.includes('glass'))
-  assert.equal(dsh.counts.motions, 10)
+  assert.equal(dsh.counts.motions, 45)
   const css = readFileSync(join(designDir, 'styles', 'deepseek-harness', 'tokens.css'), 'utf8')
   assert.match(css, /--ts-color-action-primary:\s*#ffffff/, 'DSH 主操作应为纯白')
   assert.match(css, /--ts-color-brand-300:/, 'DSH 应保留深空蓝品牌色')

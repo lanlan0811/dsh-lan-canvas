@@ -138,6 +138,8 @@ export interface DesignMotion {
   classes: string[]
   requiresScript: boolean
   rootAttr: string
+  /** 触发方式（load / hover / scroll / loop / interaction）；旧条目可能缺省。 */
+  trigger?: string
   requiredStructure: string[]
   requiredAttrs: string[]
   api: string

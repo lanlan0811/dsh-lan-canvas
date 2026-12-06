@@ -96,6 +96,22 @@ button {
   height: 100%;
 }
 
+/* 空格平移覆盖层：铺在画布内、节点与 iframe 之上（React Flow 的 renderer 是 z-index 4），
+   但仍在 .react-flow 的层叠上下文里，所以不会盖住顶栏/侧栏/检查器/缩放坞。
+   只在按住空格时渲染，松开即移除。 */
+.pan-catcher {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  cursor: grab;
+  touch-action: none;
+  background: transparent;
+}
+
+.pan-catcher:active {
+  cursor: grabbing;
+}
+
 .sketch-defs {
   position: absolute;
   width: 0;
