@@ -53,6 +53,14 @@ dsh-lan-canvas
 
 或让代理调用 `plugin_manager` 的 `install_bundle`，`target` 为同一包名。安装的是 npm 上的 `dsh-lan-canvas`，不会再撞旧名 `dsh-canvas` 的占位包。
 
+> **建议使用 npm 官方源安装**：`dsh-lan-canvas` 发布在 <https://registry.npmjs.org/>。中国大陆的公共镜像（npmmirror 等）**尚未同步**到最新版本，用镜像安装可能装到旧版本，或报 `ETARGET` / `404` 找不到该版本。安装前把源切回官方源：
+>
+> ```bash
+> npm config set registry https://registry.npmjs.org/   # 安装完成后可切回镜像
+> ```
+>
+> 只在本次安装指定官方源：`npm install dsh-lan-canvas --registry https://registry.npmjs.org/`。让代理安装时，把 `install_bundle` 的 `registry` 参数设为 `https://registry.npmjs.org/`。
+
 ### 仓库 URL（开发/未发布时）
 
 ```text
@@ -208,6 +216,7 @@ test/               # 单元/契约/E2E
 ## 故障排查
 
 - **安装报 `cordis.patch.yml: ENOENT`**：装到了 npm 旧名占位包。移除后改装 `dsh-lan-canvas`（或仓库 URL/tarball），见 [docs/INSTALL.md](docs/INSTALL.md)。
+- **装到旧版本 / 报 `ETARGET`、`No matching version found`**：用的是未同步的国内镜像源。切官方源（`npm config set registry https://registry.npmjs.org/`）后重装，见上文「推荐：npm」。
 - **画布显示授权错误 / `project 404`**：先刷新画布（工具条刷新或 Ctrl+F5）；仍不行重启 DSH。1.0.2+ 已支持 Bearer 与凭证失效自愈。
 - **导出/审计提示找不到浏览器**：设置 `DSH_CANVAS_BROWSER` 指向 Chrome/Edge，或安装浏览器后重试。
 - **端口被占用**：服务会自动递增/回退随机端口；也可在 `cordis.patch.yml` 改 `port`。
