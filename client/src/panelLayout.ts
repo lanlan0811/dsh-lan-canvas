@@ -188,11 +188,6 @@ export function placeChat(stage: StageSize, ball: BallBox, size: ChatSize, side:
   }
 }
 
-/** 拖动尺寸时只改宽高，位置由 placeChat 重新推导（边不变，因此不会跳）。 */
-export function resizedChatSize(start: ChatSize, dx: number, dy: number, stage: StageSize): ChatSize {
-  return clampChatSize({ width: start.width + dx, height: start.height + dy }, stage)
-}
-
 /** 八向缩放的手柄：四条边 + 四个角，像浏览器窗口一样拖哪条边动哪条边。 */
 export type ChatHandle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
 
