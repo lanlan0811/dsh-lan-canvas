@@ -92,6 +92,8 @@ const dict = ${JSON.stringify({
   'panel.backToChat': '回到对话',
   'panel.chatOpen': '在画布内对话',
   'panel.chatClose': '收起画布对话',
+  'panel.ballOpen': '对话',
+  'panel.ballCollapse': '收起',
   'panel.loading': '正在加载画布…',
   'panel.slow': '画布加载较慢',
   'panel.retry': '重试',
@@ -344,10 +346,17 @@ test('画布内对话：悬浮球开合、发送/停止、Chat 渲染与完整�
     // 1) 默认收起；悬浮球只开对话，不切回对话主面板。
     assert.equal(await page.$eval(BALL, (el) => el.getAttribute('aria-expanded')), 'false')
     assert.equal(await page.$(CHAT), null, '默认不展开画布内对话')
+    assert.match(await page.$eval(BALL, (el) => el.textContent ?? ''), /对话/, '胶囊上要写着「对话」')
+    const ballBox = await page.$eval(BALL, (el) => el.getBoundingClientRect().width)
+    assert.ok(Math.abs(ballBox - 88) <= 2, `胶囊外框宽度必须与 panelLayout 的 BALL_WIDTH 一致：${ballBox}`)
     const canvasWidth = await page.$eval('.dshc-frame', (el) => el.getBoundingClientRect().width)
     await page.click(BALL)
     await page.waitForSelector(CHAT)
     assert.equal(await page.$eval(BALL, (el) => el.getAttribute('aria-expanded')), 'true')
+    assert.match(await page.$eval(BALL, (el) => el.textContent ?? ''), /收起/, '展开后胶囊改成「收起」')
+    // 空闲时标题栏不显示状态（不出现「空闲」与状态点）。
+    assert.equal(await page.$('.dshc-chat__meta'), null, '空闲时不显示状态文案')
+    assert.equal(await page.$('.dshc-chat__dot'), null, '空闲时不显示状态点')
     assert.deepEqual(await page.evaluate(() => window.__state.selections), [], '点悬浮球不得切走画布面板')
     await page.waitForFunction(() => document.activeElement?.classList.contains('dshc-chat__input'))
     assert.match(await page.$eval('.dshc-chat__title', (el) => el.textContent), /画布任务/)
@@ -426,6 +435,7 @@ test('画布内对话：悬浮球开合、发送/停止、Chat 渲染与完整�
     }]))
     await page.waitForSelector('.dshc-question')
     assert.match(await page.$eval('.dshc-question__text', (el) => el.textContent), /你希望我执行哪件事/)
+    assert.ok(await page.$('.dshc-chat__scroll .dshc-question'), '提问卡必须落在可滚动正文里，不能把输入区挤出浮窗')
     const optionTexts = await page.$$eval('.dshc-question__option', (nodes) => nodes.map((node) => node.textContent ?? ''))
     assert.ok(optionTexts.some((text) => text.includes('运行 CI 并修复')), JSON.stringify(optionTexts))
     await page.evaluate(() => {
@@ -443,6 +453,7 @@ test('画布内对话：悬浮球开合、发送/停止、Chat 渲染与完整�
     // 5) 工具授权卡：允许一次 / 拒绝，走宿主 PendingApproval.answer。
     await page.evaluate(() => window.__setApproval('bash', '写入工作区文件'))
     await page.waitForSelector('.dshc-approval')
+    assert.ok(await page.$('.dshc-chat__scroll .dshc-approval'), '授权卡同样必须落在可滚动正文里')
     assert.match(await page.$eval('.dshc-approval .dshc-question__detail', (el) => el.textContent), /bash.*写入工作区文件/)
     await page.click('.dshc-approval .dshc-question__submit')
     await page.waitForFunction(() => window.__state.approvalDecisions.length === 1)
@@ -465,8 +476,9 @@ test('画布内对话：悬浮球开合、发送/停止、Chat 渲染与完整�
 
     // 7) 运行中显示停止；点停止只调用 cancel，不重复发送。
     await page.evaluate(() => { window.__state.running = true; window.__emitSession() })
-    await page.waitForSelector('.dshc-chat__send--stop')
-    await page.click('.dshc-chat__send--stop')
+    await page.waitForSelector('.dshc-chat__stop')
+    assert.match(await page.$eval('.dshc-chat__stop', (el) => el.textContent ?? ''), /停止/, '运行中发送键换成文字「停止」')
+    await page.click('.dshc-chat__stop')
     await page.waitForFunction(() => window.__state.cancelCalls.length === 1)
     assert.equal(await page.evaluate(() => window.__state.sendCalls.length), 1, '停止不得产生新发送')
 
@@ -748,10 +760,11 @@ test('画布内对话：悬浮球可拖动、窗口可调大小，位置与尺�
     const clamped = await rectOf(page, BALL)
     assert.ok(Math.abs(clamped.right - (stage.right - 8)) <= 2, `右边界应留 8px：${stage.right - clamped.right}`)
     assert.ok(Math.abs(stage.bottom - clamped.bottom - 8) <= 2, `下边界应留 8px：${stage.bottom - clamped.bottom}`)
+    const ballWidth = Math.round(clamped.right - clamped.x)
     assert.deepEqual(
       await page.evaluate(() => JSON.parse(localStorage.getItem('dsh-canvas:ball-pos'))),
-      { left: Math.round(stage.width - 48), bottom: 8 },
-      '夹取后的位置也应写盘',
+      { left: Math.round(stage.width) - ballWidth - 8, bottom: 8 },
+      '夹取后的位置也应写盘（宽度按胶囊实际外框算）',
     )
 
     // 15) 手抖 2px 仍算点击：不产生拖动位移，但能开合对话。

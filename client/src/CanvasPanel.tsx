@@ -23,7 +23,7 @@ import {
   type StageSize,
 } from './panelLayout.js'
 import { activeDesignForCwd, anyActiveDesign, setDesignView, subscribe, snapshot } from './store.js'
-import { Styles, ChatIcon, ExternalIcon, RefreshIcon } from './ui.js'
+import { Styles, ChatIcon, ChevronDownIcon, ExternalIcon, RefreshIcon } from './ui.js'
 import type { ClientContext, SelectorHook, SlotProps, Translate } from './types.js'
 
 /** 拖动判定阈值：小于它仍然算点击（开合对话），避免手抖拖不动却切了窗口。 */
@@ -332,8 +332,15 @@ export function CanvasPanel({ ctx, t, useSessions, useSessionStatus }: Props): R
               toggleChat()
             },
           },
-          React.createElement(ChatIcon, { size: 19 }),
-          React.createElement('span', { className: 'dshc-ball__dot', 'data-state': state, 'aria-hidden': true })),
+          // 胶囊：收起时是「对话」，展开后换向下箭头与「收起」，一眼看出再点即收起。
+          React.createElement(chatOpen ? ChevronDownIcon : ChatIcon, { size: 17 }),
+          React.createElement('span', { className: 'dshc-ball__label' },
+            chatOpen ? t('panel.ballCollapse') : t('panel.ballOpen')),
+          state !== 'idle' && React.createElement('span', {
+            className: 'dshc-ball__dot',
+            'data-state': state,
+            'aria-hidden': true,
+          })),
         chatOpen && stage.width > 0 && stage.height > 0 && React.createElement(CanvasChat, {
           ctx,
           t,

@@ -3,7 +3,7 @@
  *
  * 悬浮球打开一块**悬浮窗**（锚定左下角、覆盖画布、不挤压画布），视觉与交互对齐 DSH 对话：
  * 助手正文按 Markdown 排版、用户消息右对齐气泡、工具调用紧凑行、思考过程折叠，
- * 输入区是宿主风格的卡片式 composer（Enter 发送、Shift+Enter 换行、运行中可停止）。
+ * 输入区收成浮窗底栏（一条发丝线分隔，不再嵌套卡片；Enter 发送、Shift+Enter 换行、运行中可停止）。
  *
  * DSH 的实践禁止第三方插件加载宿主 Client 组件，因此这里按宿主对话的 markup / CSS / 行为
  * 重写（不 require 任何 `@deepseek-ai/*`），数据仍读真实会话的 Chat 快照。
@@ -40,7 +40,7 @@ import {
   type ChatSize,
   type StageSize,
 } from './panelLayout.js'
-import { ArrowUpIcon, CloseIcon, ExpandIcon, FileIcon, StopIcon, ToolIcon } from './ui.js'
+import { ArrowUpIcon, CloseIcon, ExpandIcon, FileIcon, ToolIcon } from './ui.js'
 import type { ClientContext, SelectorHook, Translate } from './types.js'
 
 interface Props {
@@ -325,11 +325,20 @@ export function CanvasChat({
   }, [])
 
   const last = rows.length > 0 ? rows[rows.length - 1] : undefined
+  const pendingCardKey = question?.callId ?? (approval ? 'approval' : '')
   React.useEffect(() => {
-    if (!follow.current) return
     const element = scroller.current
-    if (element) element.scrollTop = element.scrollHeight
-  }, [rows.length, last?.text, running])
+    if (!element) return
+    // 有提问/授权卡在等回答时，优先把卡片顶部（问题本身）滚进视野，而不是只把按钮怼到最下面。
+    const card = pendingCardKey.length > 0 ? element.querySelector('.dshc-question') : null
+    if (card) {
+      const top = card.getBoundingClientRect().top - element.getBoundingClientRect().top + element.scrollTop
+      element.scrollTop = Math.max(0, top - 8)
+      return
+    }
+    if (!follow.current) return
+    element.scrollTop = element.scrollHeight
+  }, [rows.length, last?.text, running, pendingCardKey])
 
   const submit = async (): Promise<void> => {
     if (busy) return
@@ -380,6 +389,15 @@ export function CanvasChat({
     ? t('chat.planTitle')
     : (questionItem?.header ?? t('chat.questionTitle'))
   const questionTool = approval?.toolName
+  // 标题栏状态：空闲时整条状态信息都不出现，只留标题与两个图标按钮。
+  const headState = approval || activeQuestion ? 'pending' : running ? 'running' : 'idle'
+  const headMeta = approval
+    ? t('chat.waitingApproval')
+    : activeQuestion
+      ? t('chat.waitingAnswer')
+      : running
+        ? t('chat.running')
+        : ''
 
   return React.createElement('section', {
     className: 'dshc-chat',
@@ -392,10 +410,13 @@ export function CanvasChat({
     style: { left: box.left, bottom: box.bottom, width: box.width, height: box.height },
   },
   React.createElement('header', { className: 'dshc-chat__head' },
-    React.createElement('span', { className: 'dshc-chat__dot', 'data-state': running ? 'running' : 'idle', 'aria-hidden': true }),
+    headState !== 'idle' && React.createElement('span', {
+      className: 'dshc-chat__dot',
+      'data-state': headState,
+      'aria-hidden': true,
+    }),
     React.createElement('span', { className: 'dshc-chat__title', title }, title),
-    React.createElement('span', { className: 'dshc-chat__meta' },
-      approval ? t('chat.waitingApproval') : activeQuestion ? t('chat.waitingAnswer') : running ? t('chat.running') : t('chat.idle')),
+    headMeta.length > 0 && React.createElement('span', { className: 'dshc-chat__meta' }, headMeta),
     React.createElement('div', { className: 'dshc-chat__actions' },
       React.createElement('button', {
         type: 'button',
@@ -423,7 +444,7 @@ export function CanvasChat({
   empty
     ? React.createElement('p', { className: 'dshc-chat__empty' }, emptyText)
     : rows.map((row) => React.createElement(ChatRowView, { key: row.key, row, t })),
-  running && !activeAssistant && !activeQuestion && !approval && React.createElement('div', { className: 'dshc-chat__thinking' }, t('chat.thinking'))),
+  running && !activeAssistant && !activeQuestion && !approval && React.createElement('div', { className: 'dshc-chat__thinking' }, t('chat.thinking')),
   resolved.binding && !resolved.target && React.createElement('p', { className: 'dshc-chat__note' }, t('chat.noTranscript')),
   error && React.createElement('p', { className: 'dshc-chat__error', role: 'alert' }, error),
   approval && React.createElement('section', {
@@ -502,51 +523,50 @@ export function CanvasChat({
         className: 'dshc-question__submit',
         disabled: answering || (selected === null && custom.trim().length === 0),
         onClick: () => { void answerQuestion() },
-      }, t('chat.questionSubmit')))),
+      }, t('chat.questionSubmit'))))),
   React.createElement('div', { className: 'dshc-chat__composer' },
-    React.createElement('div', { className: 'dshc-chat__card' },
-      React.createElement('textarea', {
-        ref: input,
-        className: 'dshc-chat__input',
-        value: draft,
-        rows: 1,
-        placeholder: resolved.binding ? t('chat.placeholder') : t('chat.notReadyPlaceholder'),
-        'aria-label': t('chat.placeholder'),
-        disabled: !resolved.binding,
-        onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => {
-          setDraft(event.target.value)
-          setError(null)
-        },
-        onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            onClose()
-            return
-          }
-          if (event.key !== 'Enter' || event.shiftKey) return
-          if ((event.nativeEvent as unknown as { isComposing?: boolean }).isComposing === true) return
+    React.createElement('textarea', {
+      ref: input,
+      className: 'dshc-chat__input',
+      value: draft,
+      rows: 1,
+      placeholder: resolved.binding ? t('chat.placeholder') : t('chat.notReadyPlaceholder'),
+      'aria-label': t('chat.placeholder'),
+      disabled: !resolved.binding,
+      onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+        setDraft(event.target.value)
+        setError(null)
+      },
+      onKeyDown: (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        if (event.key === 'Escape') {
           event.preventDefault()
-          void submit()
-        },
-      }),
-      React.createElement('div', { className: 'dshc-chat__tools' },
-        React.createElement('span', { className: 'dshc-chat__hint' }, t('chat.enterHint')),
-        running
-          ? React.createElement('button', {
-            type: 'button',
-            className: 'dshc-chat__send dshc-chat__send--stop',
-            title: t('chat.stop'),
-            'aria-label': t('chat.stop'),
-            onClick: () => { void stop() },
-          }, React.createElement(StopIcon, { size: 14 }))
-          : React.createElement('button', {
-            type: 'button',
-            className: 'dshc-chat__send',
-            title: t('chat.send'),
-            'aria-label': t('chat.send'),
-            disabled: busy || draft.trim().length === 0 || !resolved.binding,
-            onClick: () => { void submit() },
-          }, React.createElement(ArrowUpIcon, { size: 16 }))))),
+          onClose()
+          return
+        }
+        if (event.key !== 'Enter' || event.shiftKey) return
+        if ((event.nativeEvent as unknown as { isComposing?: boolean }).isComposing === true) return
+        event.preventDefault()
+        void submit()
+      },
+    }),
+    React.createElement('div', { className: 'dshc-chat__tools' },
+      React.createElement('span', { className: 'dshc-chat__hint' }, t('chat.enterHint')),
+      running
+        ? React.createElement('button', {
+          type: 'button',
+          className: 'dshc-chat__stop',
+          title: t('chat.stop'),
+          'aria-label': t('chat.stop'),
+          onClick: () => { void stop() },
+        }, t('chat.stop'))
+        : React.createElement('button', {
+          type: 'button',
+          className: 'dshc-chat__send',
+          title: t('chat.send'),
+          'aria-label': t('chat.send'),
+          disabled: busy || draft.trim().length === 0 || !resolved.binding,
+          onClick: () => { void submit() },
+        }, React.createElement(ArrowUpIcon, { size: 16 })))),
   // 四边 + 四角尺寸手柄：拖哪条边只动那条边，方向键同样可用，尺寸写 localStorage。
   ...CHAT_HANDLES.map((handle) => React.createElement('div', {
     key: handle,

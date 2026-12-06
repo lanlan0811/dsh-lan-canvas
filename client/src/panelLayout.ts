@@ -32,6 +32,8 @@ export interface ChatBox extends ChatSize {
 export type ChatSide = 'above' | 'right' | 'left' | 'below'
 
 export const BALL_SIZE = 40
+/** 胶囊悬浮球的外框宽度：CSS 里写死 88px，几何计算用同一常量，不受字体回退影响。 */
+export const BALL_WIDTH = 88
 export const BALL_MARGIN = 8
 export const CHAT_MARGIN = 14
 export const CHAT_GAP = 12
@@ -54,9 +56,9 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), upper)
 }
 
-/** 球必须完整留在画布内，距边 8px。 */
+/** 球必须完整留在画布内，距边 8px（宽按胶囊 88、高 40 算）。 */
 export function clampBall(ball: BallBox, stage: StageSize): BallBox {
-  const maxLeft = Math.max(BALL_MARGIN, stage.width - BALL_SIZE - BALL_MARGIN)
+  const maxLeft = Math.max(BALL_MARGIN, stage.width - BALL_WIDTH - BALL_MARGIN)
   const maxBottom = Math.max(BALL_MARGIN, stage.height - BALL_SIZE - BALL_MARGIN)
   return {
     left: Math.round(clamp(ball.left, BALL_MARGIN, maxLeft)),
@@ -100,7 +102,7 @@ export function chatSpace(stage: StageSize, ball: BallBox): Record<ChatSide, num
   const ballTop = stage.height - ball.bottom - BALL_SIZE
   return {
     above: ballTop - CHAT_GAP - CHAT_MARGIN,
-    right: stage.width - (ball.left + BALL_SIZE) - CHAT_GAP - CHAT_MARGIN,
+    right: stage.width - (ball.left + BALL_WIDTH) - CHAT_GAP - CHAT_MARGIN,
     left: ball.left - CHAT_GAP - CHAT_MARGIN,
     below: ball.bottom - BALL_SIZE - CHAT_GAP - CHAT_MARGIN,
   }
@@ -157,7 +159,7 @@ export function placeChat(stage: StageSize, ball: BallBox, size: ChatSize, side:
 
   switch (side) {
     case 'right': {
-      const left = ball.left + BALL_SIZE + CHAT_GAP
+      const left = ball.left + BALL_WIDTH + CHAT_GAP
       const maxWidth = Math.max(limits.minWidth, stage.width - CHAT_MARGIN - left)
       const finalWidth = Math.round(Math.min(width, maxWidth))
       const bottom = Math.round(clamp(ball.bottom, CHAT_MARGIN, stage.height - CHAT_MARGIN - height))
