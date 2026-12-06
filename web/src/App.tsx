@@ -528,7 +528,7 @@ function Canvas() {
       await fitView({ padding: FIT_VIEW_PADDING, maxZoom: 1, duration: 400 })
       // 交互排版没有可用连线时服务端回退成网格：说明白，别让人以为按钮没生效。
       if (mode === 'interaction' && usedMode === 'grid') {
-        showToast('页面之间还没有跳转连线，已按网格排布；连好页面内的跳转后再点「交互排版」。')
+        showToast('页面之间没有可分辨的交互流程（缺少跳转连线，或整张图都是菜单互链），已按网格排布。')
       }
     } catch (err) {
       setMutationError(err instanceof ApiRequestError ? err.message : '自动排布失败，请检查画布服务后重试。')

@@ -61490,6 +61490,7 @@ function savePageBrief(cwd, pageId, value, tx) {
 // src/layoutInteraction.ts
 var LAYOUT_GAP_X = 120;
 var LAYOUT_GAP_Y = 140;
+var LAYOUT_ZONE_GAP = 260;
 var MAX_COLS = 4;
 function safeSize(value) {
   return Number.isFinite(value) && value > 0 ? Math.round(value) : 1;
@@ -61497,90 +61498,7 @@ function safeSize(value) {
 function effectiveHeight(node) {
   return Math.max(safeSize(node.height), safeSize(node.measuredHeight ?? 0));
 }
-function layerNodes(ids, outgoing, incoming) {
-  const creation = /* @__PURE__ */ new Map();
-  ids.forEach((id, index) => creation.set(id, index));
-  const degree = new Map(ids.map((id) => [id, 0]));
-  const adjacency = new Map(ids.map((id) => [id, /* @__PURE__ */ new Set()]));
-  for (const [source2, targets] of outgoing) {
-    for (const target of targets) {
-      degree.set(source2, (degree.get(source2) ?? 0) + 1);
-      degree.set(target, (degree.get(target) ?? 0) + 1);
-      adjacency.get(source2).add(target);
-      adjacency.get(target).add(source2);
-    }
-  }
-  const visited = /* @__PURE__ */ new Set();
-  const components = [];
-  for (const id of ids) {
-    if ((degree.get(id) ?? 0) === 0 || visited.has(id)) continue;
-    const queue2 = [id];
-    visited.add(id);
-    const component = [];
-    for (let index = 0; index < queue2.length; index++) {
-      const node = queue2[index];
-      component.push(node);
-      for (const neighbor of adjacency.get(node) ?? []) {
-        if (visited.has(neighbor)) continue;
-        visited.add(neighbor);
-        queue2.push(neighbor);
-      }
-    }
-    components.push(component);
-  }
-  components.sort((left2, right2) => right2.length - left2.length || (creation.get(left2[0]) ?? 0) - (creation.get(right2[0]) ?? 0));
-  const layerOf = /* @__PURE__ */ new Map();
-  let maxLayer = -1;
-  for (const component of components) {
-    const inComponent = new Set(component);
-    const localIndegree = /* @__PURE__ */ new Map();
-    for (const id of component) {
-      localIndegree.set(id, (incoming.get(id) ?? []).filter((source2) => inComponent.has(source2)).length);
-    }
-    let roots = component.filter((id) => (localIndegree.get(id) ?? 0) === 0);
-    if (roots.length === 0) roots = [component[0]];
-    roots.sort((left2, right2) => (creation.get(left2) ?? 0) - (creation.get(right2) ?? 0));
-    const offset = maxLayer + 1;
-    const distance = /* @__PURE__ */ new Map();
-    const queue2 = [];
-    for (const root of roots) {
-      distance.set(root, 0);
-      queue2.push(root);
-    }
-    for (let index = 0; index < queue2.length; index++) {
-      const id = queue2[index];
-      const next = (distance.get(id) ?? 0) + 1;
-      for (const target of outgoing.get(id) ?? []) {
-        if (!inComponent.has(target)) continue;
-        const current = distance.get(target);
-        if (current !== void 0 && current <= next) continue;
-        distance.set(target, next);
-        queue2.push(target);
-      }
-    }
-    for (const id of component) {
-      const level = distance.get(id);
-      layerOf.set(id, level === void 0 ? maxLayer + 1 : offset + level);
-    }
-    maxLayer = Math.max(maxLayer, ...component.map((id) => layerOf.get(id) ?? maxLayer));
-  }
-  const isolated = ids.filter((id) => (degree.get(id) ?? 0) === 0);
-  if (isolated.length > 0) {
-    const layer = maxLayer + 1;
-    for (const id of isolated) layerOf.set(id, layer);
-    maxLayer = layer;
-  }
-  const layers = [];
-  for (const id of ids) {
-    const level = layerOf.get(id) ?? 0;
-    while (layers.length <= level) layers.push([]);
-    layers[level].push(id);
-  }
-  return layers.filter((layer) => layer.length > 0);
-}
-function orderLayers(layers, outgoing, incoming) {
-  const baseIndex = /* @__PURE__ */ new Map();
-  layers.forEach((layer) => layer.forEach((id, index) => baseIndex.set(id, index)));
+function orderLayers(layers, outgoing, incoming, creation) {
   const result = layers.map((layer) => [...layer]);
   const indexOf = /* @__PURE__ */ new Map();
   const reindex = () => {
@@ -61589,18 +61507,26 @@ function orderLayers(layers, outgoing, incoming) {
   };
   reindex();
   const barycenter = (id, neighbors) => {
-    const values = neighbors.map((neighbor) => indexOf.get(neighbor)).filter((value) => value !== void 0);
-    if (values.length === 0) return Number.POSITIVE_INFINITY;
-    return values.reduce((sum, value) => sum + value, 0) / values.length;
+    let sum = 0;
+    let count = 0;
+    for (const neighbor of neighbors) {
+      const position = indexOf.get(neighbor);
+      if (position === void 0) continue;
+      sum += position;
+      count += 1;
+    }
+    return count === 0 ? Number.POSITIVE_INFINITY : sum / count;
   };
   const sortLayer = (layer, neighborsOf) => {
-    const previous = new Map(layer.map((id, index) => [id, index]));
+    const previous = /* @__PURE__ */ new Map();
+    layer.forEach((id, index) => previous.set(id, index));
     return [...layer].sort((left2, right2) => {
-      const delta = barycenter(left2, neighborsOf(left2)) - barycenter(right2, neighborsOf(right2));
-      if (Number.isFinite(delta) && delta !== 0) return delta;
+      const leftKey = barycenter(left2, neighborsOf(left2));
+      const rightKey = barycenter(right2, neighborsOf(right2));
+      if (Number.isFinite(leftKey) && Number.isFinite(rightKey) && leftKey !== rightKey) return leftKey - rightKey;
       const previousDelta = (previous.get(left2) ?? 0) - (previous.get(right2) ?? 0);
       if (previousDelta !== 0) return previousDelta;
-      return (baseIndex.get(left2) ?? 0) - (baseIndex.get(right2) ?? 0);
+      return (creation.get(left2) ?? 0) - (creation.get(right2) ?? 0);
     });
   };
   for (let pass = 0; pass < 2; pass++) {
@@ -61639,44 +61565,129 @@ function placeLayer(layer, sizes) {
   });
   return { width, height, spots };
 }
+function hubThreshold(count) {
+  return Math.max(3, Math.ceil(count * 0.6));
+}
 function interactionLayout(nodes, links) {
   const ids = [];
+  const creation = /* @__PURE__ */ new Map();
   const sizes = /* @__PURE__ */ new Map();
   for (const node of nodes) {
     if (sizes.has(node.id)) continue;
+    creation.set(node.id, ids.length);
     ids.push(node.id);
     sizes.set(node.id, { width: safeSize(node.width), height: effectiveHeight(node) });
   }
   if (ids.length === 0) return null;
-  const outgoing = /* @__PURE__ */ new Map();
-  const incoming = /* @__PURE__ */ new Map();
-  const seen = /* @__PURE__ */ new Set();
-  let usable = 0;
+  const pairs = /* @__PURE__ */ new Set();
+  const edges = [];
   for (const link2 of links) {
     const { source: source2, target } = link2;
     if (!sizes.has(source2) || !sizes.has(target) || source2 === target) continue;
     const key = `${source2}\0${target}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    outgoing.set(source2, [...outgoing.get(source2) ?? [], target]);
-    incoming.set(target, [...incoming.get(target) ?? [], source2]);
-    usable++;
+    if (pairs.has(key)) continue;
+    pairs.add(key);
+    edges.push({ source: source2, target });
   }
-  if (usable === 0) return null;
-  let layers = layerNodes(ids, outgoing, incoming);
-  layers = orderLayers(layers, outgoing, incoming);
-  const shapes = layers.map((layer) => placeLayer(layer, sizes));
-  const totalWidth = Math.max(...shapes.map((shape) => shape.width));
-  const positions = /* @__PURE__ */ new Map();
-  let y = 0;
-  for (const shape of shapes) {
-    const offsetX = Math.round((totalWidth - shape.width) / 2);
-    for (const [id, spot] of shape.spots) {
-      positions.set(id, { x: offsetX + spot.x, y: y + spot.y });
+  if (edges.length === 0) return null;
+  let reciprocal = 0;
+  const foldedEdges = edges.filter((edge) => {
+    if (!pairs.has(`${edge.target}\0${edge.source}`)) return true;
+    const sourceFirst = (creation.get(edge.source) ?? 0) < (creation.get(edge.target) ?? 0);
+    if (!sourceFirst) reciprocal += 1;
+    return sourceFirst;
+  });
+  const sourceSets = /* @__PURE__ */ new Map();
+  for (const edge of foldedEdges) {
+    const set = sourceSets.get(edge.target) ?? /* @__PURE__ */ new Set();
+    set.add(edge.source);
+    sourceSets.set(edge.target, set);
+  }
+  const threshold = hubThreshold(ids.length);
+  const hubs = /* @__PURE__ */ new Set();
+  for (const [target, sources] of sourceSets) {
+    if (sources.size >= threshold) hubs.add(target);
+  }
+  let hubIncoming = 0;
+  const flowEdges = foldedEdges.filter((edge) => {
+    if (!hubs.has(edge.target)) return true;
+    hubIncoming += 1;
+    return false;
+  });
+  if (flowEdges.length === 0) return null;
+  const outgoing = /* @__PURE__ */ new Map();
+  const incoming = /* @__PURE__ */ new Map();
+  const touched = /* @__PURE__ */ new Set();
+  for (const edge of flowEdges) {
+    outgoing.set(edge.source, [...outgoing.get(edge.source) ?? [], edge.target]);
+    incoming.set(edge.target, [...incoming.get(edge.target) ?? [], edge.source]);
+    touched.add(edge.source);
+    touched.add(edge.target);
+  }
+  const owned = /* @__PURE__ */ new Map();
+  const zones = [];
+  const buildZone = (root) => {
+    if (owned.has(root)) return;
+    const zoneIndex = zones.length;
+    const depth = /* @__PURE__ */ new Map([[root, 0]]);
+    owned.set(root, zoneIndex);
+    const queue2 = [root];
+    for (let index = 0; index < queue2.length; index++) {
+      const id = queue2[index];
+      const next = (depth.get(id) ?? 0) + 1;
+      for (const target of outgoing.get(id) ?? []) {
+        if (!touched.has(target) || owned.has(target)) continue;
+        owned.set(target, zoneIndex);
+        depth.set(target, next);
+        queue2.push(target);
+      }
     }
-    y += shape.height + LAYOUT_GAP_Y;
+    const layers = [];
+    for (const id of ids) {
+      const level = depth.get(id);
+      if (level === void 0) continue;
+      while (layers.length <= level) layers.push([]);
+      layers[level].push(id);
+    }
+    zones.push({ root, layers: orderLayers(layers, outgoing, incoming, creation) });
+  };
+  for (const id of ids) {
+    if (touched.has(id) && !incoming.has(id)) buildZone(id);
   }
-  return { positions, layers };
+  for (const id of ids) {
+    if (touched.has(id) && !owned.has(id)) buildZone(id);
+  }
+  const zoneSize = (zone) => zone.layers.reduce((total, layer) => total + layer.length, 0);
+  zones.sort((left2, right2) => zoneSize(right2) - zoneSize(left2) || (creation.get(left2.root) ?? 0) - (creation.get(right2.root) ?? 0));
+  const positions = /* @__PURE__ */ new Map();
+  const shapes = zones.map((zone) => {
+    const placed = zone.layers.map((layer) => placeLayer(layer, sizes));
+    const width = Math.max(...placed.map((shape) => shape.width));
+    return { root: zone.root, layers: zone.layers, placed, width };
+  });
+  let cursorX = 0;
+  for (const shape of shapes) {
+    let y = 0;
+    for (const layer of shape.placed) {
+      const offsetX = Math.round((shape.width - layer.width) / 2);
+      for (const [id, spot] of layer.spots) {
+        positions.set(id, { x: cursorX + offsetX + spot.x, y: y + spot.y });
+      }
+      y += layer.height + LAYOUT_GAP_Y;
+    }
+    cursorX += shape.width + LAYOUT_ZONE_GAP;
+  }
+  const loose = ids.filter((id) => !owned.has(id));
+  if (loose.length > 0) {
+    const layer = placeLayer(loose, sizes);
+    for (const [id, spot] of layer.spots) positions.set(id, { x: cursorX + spot.x, y: spot.y });
+  }
+  return {
+    positions,
+    zones: shapes.map((shape) => ({ root: shape.root, layers: shape.layers })),
+    loose,
+    folded: { reciprocal, hubIncoming }
+  };
 }
 
 // src/project.ts

@@ -91,7 +91,7 @@ test('画布工具条：自动排布 / 单页预览 / 总预览', { skip: !brows
     await sleep(700)
     assert.deepEqual(positions(), after, '刷新后应恢复排布后的坐标')
 
-    // 3.5) 交互排版：按 A→B→C 的跳转关系竖向分层（y 严格递增），并落盘。
+    // 3.5) 交互排版：按 A→B→C 的跳转关系排成一个入口分区（y 严格递增），并落盘。
     await page.click('.topbar__btn[aria-label="交互排版"]')
     const layeredDeadline = Date.now() + 8000
     while (Date.now() < layeredDeadline && JSON.stringify(positions()) === JSON.stringify(after)) await sleep(100)

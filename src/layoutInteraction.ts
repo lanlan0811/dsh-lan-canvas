@@ -1,22 +1,31 @@
 /**
- * 交互排版：按页面之间的跳转关系（连线）做竖向分层流程布局。
+ * 交互排版：按页面之间的跳转关系，把页面排成「入口分区 + 逐层扩散」的流程图。
  *
- * 为什么需要独立算法：
- *  - 网格排布只看坐标，完全不看「谁跳到谁」，页面一多连线就会跨行乱穿；
- *  - 页面是 1440×900 这类宽屏，竖向分层（入口在上、一层层往下）比横向更省空间、更好读；
- *  - 用户会反复点按钮，布局必须完全确定：同一份输入逐字节产出同一结果。
+ * 为什么要分区（1.3.3）：
+ *  - 1.3.2 只做「全局分层」，多个入口的子页会在同一层里交错（X1｜Y1｜X2｜Y2），
+ *    看不出「这些页面属于哪个入口」；
+ *  - 现在每个入口（以及被降噪成入口的公共页）各占一个横向分区，区内从入口逐层往下扩散，
+ *    分区之间留出更大的间距，一眼就能看出「谁和谁交互」。
  *
- * 输入顺序使用 `project.nodes` 的数组顺序（创建序），不读当前坐标——
- * 因此「排布 → 再排布」不会因为坐标变化而抖动，第二次必然 moved=0。
+ * 降噪规则（都不改数据，只影响分层）：
+ *  1. 双向互链（A→B 且 B→A）折叠成一条：保留创建更早的一端作为方向。
+ *     侧边栏菜单天然互链，不折叠的话环会把所有页面压成一层。
+ *  2. 高入度公共页（入边来源 ≥ max(3, ⌈0.6 × 页面数⌉））的入边不参与分层：
+ *     这类边几乎都来自菜单，会让所有页面挤到第 1 层；公共页通常因此成为自己的分区入口。
+ *  3. 过滤后没有任何可用边时返回 null，由调用方回退网格并提示。
  *
- * 无任何可用连线时返回 null，由调用方回退到网格排布（避免把页面排成一长排）。
+ * 其余原则保持 1.3.2：只依赖创建序与连线（与当前坐标无关，重复点击幂等）、
+ * 层内按实测内容高度计算行高、层内做重心法降低交叉、同父页保持创建序。
  */
 
 /** 与网格排布共用的页间距：交互排版也用它，保证两种排布的呼吸感一致。 */
 export const LAYOUT_GAP_X = 120
 export const LAYOUT_GAP_Y = 140
+/** 分区之间的水平间距：明显大于层间距，让「多个入口」一眼分开。 */
+export const LAYOUT_ZONE_GAP = 260
 
-export interface LayoutNodeInput {  id: string
+export interface LayoutNodeInput {
+  id: string
   width: number
   height: number
   /** 浏览器实测的渲染高度；缺省按设计高度算。 */
@@ -28,10 +37,20 @@ export interface LayoutLinkInput {
   target: string
 }
 
+/** 一个入口分区：root 是入口页，layers[d] 是距离入口 d 跳的页面（按最终顺序）。 */
+export interface LayoutZone {
+  root: string
+  layers: string[][]
+}
+
 export interface InteractionLayout {
   positions: Map<string, { x: number; y: number }>
-  /** 分层结果（每层按最终顺序列出页面 id），供测试与日志核对。 */
-  layers: string[][]
+  /** 分区顺序即从左到右的摆放顺序。 */
+  zones: LayoutZone[]
+  /** 收进最后一个网格区的页面：没有任何连线，或过滤后没有流程连线。 */
+  loose: string[]
+  /** 诊断用：折叠的双向互链条数、被忽略的公共页入边条数。 */
+  folded: { reciprocal: number; hubIncoming: number }
 }
 
 /** 层内每行最多放几页（与网格排布的上限一致，避免单层过宽）。 */
@@ -46,109 +65,16 @@ function effectiveHeight(node: LayoutNodeInput): number {
 }
 
 /**
- * 分层：
- *  - 先按「弱连通分量」把页面分成若干片，片大小降序（主流程在上），同分按创建序；
- *  - 片内没有入边的页面是入口（第 0 层），从所有入口 BFS 取最小层号；
- *  - 整片都是环时以创建序第一个页面为入口，环不会把层号无限推高；
- *  - 完全没有任何连线的页面统一放在最深层之后（避免一页一层拉成长条）。
- */
-function layerNodes(ids: string[], outgoing: Map<string, string[]>, incoming: Map<string, string[]>): string[][] {
-  const creation = new Map<string, number>()
-  ids.forEach((id, index) => creation.set(id, index))
-
-  const degree = new Map<string, number>(ids.map((id) => [id, 0]))
-  const adjacency = new Map<string, Set<string>>(ids.map((id) => [id, new Set<string>()]))
-  for (const [source, targets] of outgoing) {
-    for (const target of targets) {
-      degree.set(source, (degree.get(source) ?? 0) + 1)
-      degree.set(target, (degree.get(target) ?? 0) + 1)
-      adjacency.get(source)!.add(target)
-      adjacency.get(target)!.add(source)
-    }
-  }
-
-  const visited = new Set<string>()
-  const components: string[][] = []
-  for (const id of ids) {
-    if ((degree.get(id) ?? 0) === 0 || visited.has(id)) continue
-    const queue = [id]
-    visited.add(id)
-    const component: string[] = []
-    for (let index = 0; index < queue.length; index++) {
-      const node = queue[index]!
-      component.push(node)
-      for (const neighbor of adjacency.get(node) ?? []) {
-        if (visited.has(neighbor)) continue
-        visited.add(neighbor)
-        queue.push(neighbor)
-      }
-    }
-    components.push(component)
-  }
-  components.sort((left, right) => right.length - left.length || (creation.get(left[0]!) ?? 0) - (creation.get(right[0]!) ?? 0))
-
-  const layerOf = new Map<string, number>()
-  let maxLayer = -1
-  for (const component of components) {
-    const inComponent = new Set(component)
-    const localIndegree = new Map<string, number>()
-    for (const id of component) {
-      localIndegree.set(id, (incoming.get(id) ?? []).filter((source) => inComponent.has(source)).length)
-    }
-    let roots = component.filter((id) => (localIndegree.get(id) ?? 0) === 0)
-    if (roots.length === 0) roots = [component[0]!]
-    roots.sort((left, right) => (creation.get(left) ?? 0) - (creation.get(right) ?? 0))
-
-    const offset = maxLayer + 1
-    const distance = new Map<string, number>()
-    const queue: string[] = []
-    for (const root of roots) {
-      distance.set(root, 0)
-      queue.push(root)
-    }
-    for (let index = 0; index < queue.length; index++) {
-      const id = queue[index]!
-      const next = (distance.get(id) ?? 0) + 1
-      for (const target of outgoing.get(id) ?? []) {
-        if (!inComponent.has(target)) continue
-        const current = distance.get(target)
-        if (current !== undefined && current <= next) continue
-        distance.set(target, next)
-        queue.push(target)
-      }
-    }
-    for (const id of component) {
-      const level = distance.get(id)
-      layerOf.set(id, level === undefined ? maxLayer + 1 : offset + level)
-    }
-    maxLayer = Math.max(maxLayer, ...component.map((id) => layerOf.get(id) ?? maxLayer))
-  }
-
-  const isolated = ids.filter((id) => (degree.get(id) ?? 0) === 0)
-  if (isolated.length > 0) {
-    const layer = maxLayer + 1
-    for (const id of isolated) layerOf.set(id, layer)
-    maxLayer = layer
-  }
-
-  const layers: string[][] = []
-  for (const id of ids) {
-    const level = layerOf.get(id) ?? 0
-    while (layers.length <= level) layers.push([])
-    layers[level]!.push(id)
-  }
-  return layers.filter((layer) => layer.length > 0)
-}
-
-
-/**
  * 交叉最小化：重心法来回扫两轮。
- * 每轮按前驱（正向）/后继（反向）在相邻层的平均位置排序；同分时保持上一层顺序，
- * 再相同则按创建序，保证确定性。
+ * 邻居都在同一区时按平均位置排序；分不出高低（同父页、无邻居）时保持上一轮顺序，
+ * 最后按创建序兜底——保证「同一个父页的子页」不会莫名其妙左右互换。
  */
-function orderLayers(layers: string[][], outgoing: Map<string, string[]>, incoming: Map<string, string[]>): string[][] {
-  const baseIndex = new Map<string, number>()
-  layers.forEach((layer) => layer.forEach((id, index) => baseIndex.set(id, index)))
+function orderLayers(
+  layers: string[][],
+  outgoing: Map<string, string[]>,
+  incoming: Map<string, string[]>,
+  creation: Map<string, number>,
+): string[][] {
   const result = layers.map((layer) => [...layer])
   const indexOf = new Map<string, number>()
   const reindex = (): void => {
@@ -157,20 +83,28 @@ function orderLayers(layers: string[][], outgoing: Map<string, string[]>, incomi
   }
   reindex()
 
-  const barycenter = (id: string, neighbors: string[]): number => {
-    const values = neighbors.map((neighbor) => indexOf.get(neighbor)).filter((value): value is number => value !== undefined)
-    if (values.length === 0) return Number.POSITIVE_INFINITY
-    return values.reduce((sum, value) => sum + value, 0) / values.length
+  const barycenter = (id: string, neighbors: readonly string[]): number => {
+    let sum = 0
+    let count = 0
+    for (const neighbor of neighbors) {
+      const position = indexOf.get(neighbor)
+      if (position === undefined) continue
+      sum += position
+      count += 1
+    }
+    return count === 0 ? Number.POSITIVE_INFINITY : sum / count
   }
 
-  const sortLayer = (layer: string[], neighborsOf: (id: string) => string[]): string[] => {
-    const previous = new Map(layer.map((id, index) => [id, index]))
+  const sortLayer = (layer: string[], neighborsOf: (id: string) => readonly string[]): string[] => {
+    const previous = new Map<string, number>()
+    layer.forEach((id, index) => previous.set(id, index))
     return [...layer].sort((left, right) => {
-      const delta = barycenter(left, neighborsOf(left)) - barycenter(right, neighborsOf(right))
-      if (Number.isFinite(delta) && delta !== 0) return delta
+      const leftKey = barycenter(left, neighborsOf(left))
+      const rightKey = barycenter(right, neighborsOf(right))
+      if (Number.isFinite(leftKey) && Number.isFinite(rightKey) && leftKey !== rightKey) return leftKey - rightKey
       const previousDelta = (previous.get(left) ?? 0) - (previous.get(right) ?? 0)
       if (previousDelta !== 0) return previousDelta
-      return (baseIndex.get(left) ?? 0) - (baseIndex.get(right) ?? 0)
+      return (creation.get(left) ?? 0) - (creation.get(right) ?? 0)
     })
   }
 
@@ -187,8 +121,8 @@ function orderLayers(layers: string[][], outgoing: Map<string, string[]>, incomi
   return result
 }
 
-/** 层内按 1–4 列的局部网格铺开，返回每层的高度与节点相对坐标。 */
-function placeLayer(layer: string[], sizes: Map<string, { width: number; height: number }>): {
+/** 一层按 1–4 列的局部网格铺开。 */
+function placeLayer(layer: readonly string[], sizes: Map<string, { width: number; height: number }>): {
   width: number
   height: number
   spots: Map<string, { x: number; y: number }>
@@ -217,48 +151,150 @@ function placeLayer(layer: string[], sizes: Map<string, { width: number; height:
   return { width, height, spots }
 }
 
-/**
- * 计算交互排版坐标；没有任何可用连线时返回 null。
- */
-export function interactionLayout(nodes: readonly LayoutNodeInput[], links: readonly LayoutLinkInput[]): InteractionLayout | null {
+/** 公共页阈值：入边来源数达到它就算「几乎所有页面都指向它」。 */
+function hubThreshold(count: number): number {
+  return Math.max(3, Math.ceil(count * 0.6))
+}
+
+export function interactionLayout(
+  nodes: readonly LayoutNodeInput[],
+  links: readonly LayoutLinkInput[],
+): InteractionLayout | null {
   const ids: string[] = []
+  const creation = new Map<string, number>()
   const sizes = new Map<string, { width: number; height: number }>()
   for (const node of nodes) {
     if (sizes.has(node.id)) continue
+    creation.set(node.id, ids.length)
     ids.push(node.id)
     sizes.set(node.id, { width: safeSize(node.width), height: effectiveHeight(node) })
   }
   if (ids.length === 0) return null
 
-  const outgoing = new Map<string, string[]>()
-  const incoming = new Map<string, string[]>()
-  const seen = new Set<string>()
-  let usable = 0
+  // 1) 去重、去自环、丢弃悬空端点。
+  const pairs = new Set<string>()
+  const edges: Array<{ source: string; target: string }> = []
   for (const link of links) {
     const { source, target } = link
     if (!sizes.has(source) || !sizes.has(target) || source === target) continue
     const key = `${source}\u0000${target}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    outgoing.set(source, [...(outgoing.get(source) ?? []), target])
-    incoming.set(target, [...(incoming.get(target) ?? []), source])
-    usable++
+    if (pairs.has(key)) continue
+    pairs.add(key)
+    edges.push({ source, target })
   }
-  if (usable === 0) return null
+  if (edges.length === 0) return null
 
-  let layers = layerNodes(ids, outgoing, incoming)
-  layers = orderLayers(layers, outgoing, incoming)
+  // 2) 双向互链折叠：保留创建序更早的一端作为方向，避免菜单环把分层打平。
+  let reciprocal = 0
+  const foldedEdges = edges.filter((edge) => {
+    if (!pairs.has(`${edge.target}\u0000${edge.source}`)) return true
+    const sourceFirst = (creation.get(edge.source) ?? 0) < (creation.get(edge.target) ?? 0)
+    if (!sourceFirst) reciprocal += 1
+    return sourceFirst
+  })
 
-  const shapes = layers.map((layer) => placeLayer(layer, sizes))
-  const totalWidth = Math.max(...shapes.map((shape) => shape.width))
-  const positions = new Map<string, { x: number; y: number }>()
-  let y = 0
-  for (const shape of shapes) {
-    const offsetX = Math.round((totalWidth - shape.width) / 2)
-    for (const [id, spot] of shape.spots) {
-      positions.set(id, { x: offsetX + spot.x, y: y + spot.y })
+  // 3) 公共页降噪：入边来源数达到阈值的页面，其入边不参与分层。
+  const sourceSets = new Map<string, Set<string>>()
+  for (const edge of foldedEdges) {
+    const set = sourceSets.get(edge.target) ?? new Set<string>()
+    set.add(edge.source)
+    sourceSets.set(edge.target, set)
+  }
+  const threshold = hubThreshold(ids.length)
+  const hubs = new Set<string>()
+  for (const [target, sources] of sourceSets) {
+    if (sources.size >= threshold) hubs.add(target)
+  }
+  let hubIncoming = 0
+  const flowEdges = foldedEdges.filter((edge) => {
+    if (!hubs.has(edge.target)) return true
+    hubIncoming += 1
+    return false
+  })
+  if (flowEdges.length === 0) return null
+
+  // 4) 分层图与分区。
+  const outgoing = new Map<string, string[]>()
+  const incoming = new Map<string, string[]>()
+  const touched = new Set<string>()
+  for (const edge of flowEdges) {
+    outgoing.set(edge.source, [...(outgoing.get(edge.source) ?? []), edge.target])
+    incoming.set(edge.target, [...(incoming.get(edge.target) ?? []), edge.source])
+    touched.add(edge.source)
+    touched.add(edge.target)
+  }
+
+  const owned = new Map<string, number>()
+  const zones: LayoutZone[] = []
+  const buildZone = (root: string): void => {
+    if (owned.has(root)) return
+    const zoneIndex = zones.length
+    const depth = new Map<string, number>([[root, 0]])
+    owned.set(root, zoneIndex)
+    const queue: string[] = [root]
+    for (let index = 0; index < queue.length; index++) {
+      const id = queue[index]!
+      const next = (depth.get(id) ?? 0) + 1
+      for (const target of outgoing.get(id) ?? []) {
+        if (!touched.has(target) || owned.has(target)) continue
+        owned.set(target, zoneIndex)
+        depth.set(target, next)
+        queue.push(target)
+      }
     }
-    y += shape.height + LAYOUT_GAP_Y
+    const layers: string[][] = []
+    for (const id of ids) {
+      const level = depth.get(id)
+      if (level === undefined) continue
+      while (layers.length <= level) layers.push([])
+      layers[level]!.push(id)
+    }
+    zones.push({ root, layers: orderLayers(layers, outgoing, incoming, creation) })
   }
-  return { positions, layers }
+
+  // 入口 = 没有（流程）入边的页面；按创建序各成一区。
+  for (const id of ids) {
+    if (touched.has(id) && !incoming.has(id)) buildZone(id)
+  }
+  // 残余（纯环等）：按创建序补成新区，保证每个有连线的页面都有归属。
+  for (const id of ids) {
+    if (touched.has(id) && !owned.has(id)) buildZone(id)
+  }
+  // 分区从左到右按「页面多的在前」排，同规模按入口创建序：主流程在左，附属流程在右。
+  const zoneSize = (zone: LayoutZone): number => zone.layers.reduce((total, layer) => total + layer.length, 0)
+  zones.sort((left, right) => zoneSize(right) - zoneSize(left) || (creation.get(left.root) ?? 0) - (creation.get(right.root) ?? 0))
+
+  // 5) 摆放：分区从左到右并排、入口对齐在顶部；区内在总宽里居中。
+  const positions = new Map<string, { x: number; y: number }>()
+  const shapes = zones.map((zone) => {
+    const placed = zone.layers.map((layer) => placeLayer(layer, sizes))
+    const width = Math.max(...placed.map((shape) => shape.width))
+    return { root: zone.root, layers: zone.layers, placed, width }
+  })
+  let cursorX = 0
+  for (const shape of shapes) {
+    let y = 0
+    for (const layer of shape.placed) {
+      const offsetX = Math.round((shape.width - layer.width) / 2)
+      for (const [id, spot] of layer.spots) {
+        positions.set(id, { x: cursorX + offsetX + spot.x, y: y + spot.y })
+      }
+      y += layer.height + LAYOUT_GAP_Y
+    }
+    cursorX += shape.width + LAYOUT_ZONE_GAP
+  }
+
+  // 6) 最后一区：没有连线 / 过滤后没有流程连线的页面按网格排开。
+  const loose = ids.filter((id) => !owned.has(id))
+  if (loose.length > 0) {
+    const layer = placeLayer(loose, sizes)
+    for (const [id, spot] of layer.spots) positions.set(id, { x: cursorX + spot.x, y: spot.y })
+  }
+
+  return {
+    positions,
+    zones: shapes.map((shape) => ({ root: shape.root, layers: shape.layers })),
+    loose,
+    folded: { reciprocal, hubIncoming },
+  }
 }
