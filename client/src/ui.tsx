@@ -41,7 +41,7 @@ export const CSS = `
 .dshc-ball:focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:2px}
 .dshc-ball[data-open="true"]{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-overlay);box-shadow:0 2px 4px rgba(0,0,0,.08),0 12px 24px -12px rgba(0,0,0,.45)}
 .dshc-ball[data-open="true"]:hover{opacity:.9}
-.dshc-ball[data-dragging="true"]{cursor:grabbing;transform:scale(1.03);box-shadow:0 2px 4px rgba(0,0,0,.08),0 18px 32px -14px rgba(0,0,0,.4);transition:none}
+.dshc-ball[data-dragging="true"]{cursor:grabbing;box-shadow:0 2px 4px rgba(0,0,0,.08),0 18px 32px -14px rgba(0,0,0,.4);transition:none}
 .dshc-ball svg{pointer-events:none}
 .dshc-ball__label{white-space:nowrap}
 /* 状态点：空闲不出现（保持安静），运行中轻微呼吸，待处理用琥珀色提醒。 */

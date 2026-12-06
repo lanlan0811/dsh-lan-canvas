@@ -77,4 +77,6 @@ jobs:
           path: .tmp/ci-prototypes
           include-hidden-files: true
           retention-days: 14
-          if-no-files-found: error
+          # 前面的测试失败时这一步没有产物可传（verify:prototypes 被跳过），
+          # 真正的问题已经由失败的步骤报出来，不要在这里再报一次「路径不存在」。
+          if-no-files-found: ignore

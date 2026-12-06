@@ -47,7 +47,7 @@ window.__ModuleLoader__.load({id:"dsh-lan-canvas",factory(require){var module={e
 .dshc-ball:focus-visible{outline:2px solid var(--dsw-alias-label-primary);outline-offset:2px}
 .dshc-ball[data-open="true"]{background:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-label-primary);color:var(--dsw-alias-bg-overlay);box-shadow:0 2px 4px rgba(0,0,0,.08),0 12px 24px -12px rgba(0,0,0,.45)}
 .dshc-ball[data-open="true"]:hover{opacity:.9}
-.dshc-ball[data-dragging="true"]{cursor:grabbing;transform:scale(1.03);box-shadow:0 2px 4px rgba(0,0,0,.08),0 18px 32px -14px rgba(0,0,0,.4);transition:none}
+.dshc-ball[data-dragging="true"]{cursor:grabbing;box-shadow:0 2px 4px rgba(0,0,0,.08),0 18px 32px -14px rgba(0,0,0,.4);transition:none}
 .dshc-ball svg{pointer-events:none}
 .dshc-ball__label{white-space:nowrap}
 /* \u72B6\u6001\u70B9\uFF1A\u7A7A\u95F2\u4E0D\u51FA\u73B0\uFF08\u4FDD\u6301\u5B89\u9759\uFF09\uFF0C\u8FD0\u884C\u4E2D\u8F7B\u5FAE\u547C\u5438\uFF0C\u5F85\u5904\u7406\u7528\u7425\u73C0\u8272\u63D0\u9192\u3002 */
