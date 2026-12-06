@@ -71,9 +71,12 @@ jobs:
             echo "::error::Test log was not produced"
             exit 0
           fi
-          grep -nE "✖|AssertionError|TimeoutError|Error:|not ok" .tmp/test.log | head -n 60 | while IFS= read -r line; do
-            printf '::error::%s\n' "$line"
-          done
+          # 只取「✖ 行 + 失败摘要」：日志里有大量业务 Error 噪声（例如故意缺少 dist/design 的负例测试），
+          # 它们不是失败原因，按 Error: 抓会把真正要看的断言挤出注解配额。
+          {
+            grep -nE "^✖ |^not ok " .tmp/test.log | head -n 6
+            awk '/failing tests:/{flag=1} flag' .tmp/test.log | head -n 30
+          } | while IFS= read -r line; do printf '::error::%s\n' "$line"; done
           exit 0
 
       - name: Verify codegen compiles (adapter stubs)
