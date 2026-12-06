@@ -16,7 +16,8 @@
     "url": "https://github.com/lanlan0811/dsh-lan-canvas/issues"
   },
   "engines": {
-    "node": ">=24.22.1 <27"
+    "node": ">=24.22.1 <27",
+    "dsh": ">=0.2.2-rc.5 <0.3.0-0"
   },
   "exports": {
     ".": "./dist/index.mjs",
