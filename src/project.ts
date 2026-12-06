@@ -702,8 +702,9 @@ export interface LayoutOptions {
 /**
  * 自动排布。
  *
- * 网格模式：按当前阅读顺序把页面重排成 1–4 列网格。
- * 交互模式：按页面跳转关系做竖向分层流程布局（见 layoutInteraction.ts）。
+ * 网格模式：**按左侧页面列表顺序**（= `project.nodes` 数组顺序 = 页面创建顺序）
+ * 从左到右、从上到下填 1–4 列网格；不再看当前坐标，避免交互排版后切回网格时散乱。
+ * 交互模式：按页面跳转关系做入口分区布局（见 layoutInteraction.ts）。
  *
  * 两种模式都用「实测渲染高度」：优先请求带来的浏览器实测值，其次
  * project.pageHeights 缓存，最后退回设计高度，保证长内容页不与下一行重叠。
@@ -753,7 +754,8 @@ export function layoutNodes(
       moved++
     }
   } else {
-    const nodes = [...project.nodes].sort((a, b) => a.y - b.y || a.x - b.x || a.id.localeCompare(b.id))
+    // 顺序 = 左侧页面列表顺序（project.nodes 数组顺序，即创建序）：行优先填格子。
+    const nodes = project.nodes
     const count = nodes.length
     const cols = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count))))
     const rows = Math.ceil(count / cols)

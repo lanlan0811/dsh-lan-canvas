@@ -85,6 +85,15 @@ test('画布工具条：自动排布 / 单页预览 / 总预览', { skip: !brows
       assert.ok(box.left >= -1 && box.top >= -1 && box.right <= 1601 && box.bottom <= 1001, `排布后节点应在视口内：${JSON.stringify(box)}`)
     }
 
+    // 2.5) 网格顺序 = 左侧页面列表顺序（创建序）：从左到右、从上到下。
+    const sidebarTitles = await page.$$eval('.sidebar__title', (els) => els.map((el) => el.textContent))
+    assert.deepEqual(sidebarTitles, ['A 页', 'B 页', 'C 页'], '左侧列表应按创建顺序列出页面')
+    const gridNodes = Object.fromEntries(JSON.parse(readFileSync(projectFile, 'utf8')).nodes.map((node) => [node.id, node]))
+    assert.ok(gridNodes['page-a'].x < gridNodes['page-b'].x, '列表顺序应决定左右顺序')
+    assert.equal(gridNodes['page-a'].y, gridNodes['page-b'].y, '前两个页面应在同一行（3 页排 2 列）')
+    assert.ok(gridNodes['page-c'].y > gridNodes['page-a'].y, '第三个页面应换到下一行')
+    assert.equal(gridNodes['page-c'].x, gridNodes['page-a'].x, '换行后从最左列开始')
+
     // 3) 刷新后位置保持（已落盘，不是只改前端）。
     await page.reload({ waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.page-node__header', { timeout: 15000 })

@@ -609,25 +609,96 @@ test('画布内对话：悬浮球可拖动、窗口可调大小，位置与尺�
     assert.ok(chat.height >= 240, `默认高度不应低于 240：${chat.height}`)
     assert.ok(chat.y >= stage.y && chat.right <= stage.right && chat.bottom <= stage.bottom, '窗口必须完整落在画布内')
 
-    // 3) 拖右下角手柄 +80 / +60：宽高变化并写盘。
-    const grip = await page.$eval('.dshc-chat__resize', (el) => {
-      const rect = el.getBoundingClientRect()
-      return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
-    })
-    await page.mouse.move(grip.x, grip.y)
-    await page.mouse.down()
-    await page.mouse.move(grip.x + 40, grip.y + 30, { steps: 4 })
-    await page.mouse.move(grip.x + 80, grip.y + 60, { steps: 4 })
-    await page.mouse.up()
-    await sleep(150)
-    const resized = await rectOf(page, CHAT)
-    assert.ok(Math.abs(resized.width - (chat.width + 80)) <= 2, `宽度应 +80：${resized.width - chat.width}`)
-    assert.ok(Math.abs(resized.height - (chat.height + 60)) <= 2, `高度应 +60：${resized.height - chat.height}`)
-    const storedSize = await page.evaluate(() => JSON.parse(localStorage.getItem('dsh-canvas:chat-size')))
-    assert.equal(storedSize.width, Math.round(chat.width + 80), '窗口宽度应写入 localStorage')
-    assert.equal(storedSize.height, Math.round(chat.height + 60), '窗口高度应写入 localStorage')
+    // 3) 四边 + 四角共 8 个缩放热区，aria-label 齐全。
+    const handles = await page.$$eval('.dshc-chat__handle', (els) =>
+      els.map((el) => ({ handle: el.getAttribute('data-handle'), label: el.getAttribute('aria-label') })))
+    assert.deepEqual(handles.map((entry) => entry.handle).sort(), ['e', 'n', 'ne', 'nw', 's', 'se', 'sw', 'w'], '应有 8 个缩放热区')
+    for (const entry of handles) assert.ok(entry.label && entry.label.length > 0, `手柄 ${entry.handle} 缺少 aria-label`)
 
-    // 4) 刷新：球位置与窗口尺寸都保留（对话打开状态也保留）。
+    const dragHandle = async (handle, dx, dy) => {
+      const grip = await page.$eval(`[data-handle="${handle}"]`, (el) => {
+        const rect = el.getBoundingClientRect()
+        return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+      })
+      await page.mouse.move(grip.x, grip.y)
+      await page.mouse.down()
+      await page.mouse.move(grip.x + dx / 2, grip.y + dy / 2, { steps: 4 })
+      await page.mouse.move(grip.x + dx, grip.y + dy, { steps: 4 })
+      await page.mouse.up()
+      await sleep(140)
+    }
+    const assertClose = (actual, expected, message) => {
+      assert.ok(Math.abs(actual - expected) <= 2, `${message}：${actual} vs ${expected}`)
+    }
+
+    // 4) 右下角 se：宽 +80、高 +60，左上角不动。
+    let previous = await rectOf(page, CHAT)
+    await dragHandle('se', 80, 60)
+    let current = await rectOf(page, CHAT)
+    assertClose(current.width, previous.width + 80, 'se 应加宽 80')
+    assertClose(current.height, previous.height + 60, 'se 应加高 60')
+    assertClose(current.x, previous.x, 'se 不应移动左边缘')
+    assertClose(current.y, previous.y, 'se 不应移动上边缘')
+    assertClose(current.fromBottom, previous.fromBottom - 60, 'se 下边缘应下移 60')
+
+    // 5) 左边缘 w 左拖 60：宽 +60，右边缘不动。
+    previous = current
+    await dragHandle('w', -60, 0)
+    current = await rectOf(page, CHAT)
+    assertClose(current.width, previous.width + 60, 'w 应加宽 60')
+    assertClose(current.x, previous.x - 60, 'w 左边缘应左移 60')
+    assertClose(current.right, previous.right, 'w 右边缘不应移动')
+
+    // 6) 上边缘 n 上拖 40：高 +40，下边缘不动。
+    previous = current
+    await dragHandle('n', 0, -40)
+    current = await rectOf(page, CHAT)
+    assertClose(current.height, previous.height + 40, 'n 应加高 40')
+    assertClose(current.y, previous.y - 40, 'n 上边缘应上移 40')
+    assertClose(current.fromBottom, previous.fromBottom, 'n 下边缘不应移动')
+
+    // 7) 右边缘 e 右拖 40：宽 +40，左边缘不动。
+    previous = current
+    await dragHandle('e', 40, 0)
+    current = await rectOf(page, CHAT)
+    assertClose(current.width, previous.width + 40, 'e 应加宽 40')
+    assertClose(current.x, previous.x, 'e 不应移动左边缘')
+
+    // 8) 最小尺寸：把右边缘拖回 2000px → 宽度停在 320，左边缘不动。
+    previous = current
+    await dragHandle('e', -2000, 0)
+    current = await rectOf(page, CHAT)
+    assertClose(current.width, 320, '宽度应被夹到最小 320')
+    assertClose(current.x, previous.x, '缩到最小时左边缘仍不动')
+
+    // 9) 键盘：左柄 ← 加宽 16（右边缘不动）；上柄 ↑ 加高 16（下边缘不动）。
+    previous = current
+    await page.focus('[data-handle="w"]')
+    await page.keyboard.press('ArrowLeft')
+    await sleep(120)
+    current = await rectOf(page, CHAT)
+    assertClose(current.width, previous.width + 16, '左柄 ArrowLeft 应加宽 16')
+    assertClose(current.right, previous.right, '左柄加宽时右边缘不动')
+
+    previous = current
+    await page.focus('[data-handle="n"]')
+    await page.keyboard.press('ArrowUp')
+    await sleep(120)
+    current = await rectOf(page, CHAT)
+    assertClose(current.height, previous.height + 16, '上柄 ArrowUp 应加高 16')
+    assertClose(current.fromBottom, previous.fromBottom, '上柄加高时下边缘不动')
+
+    // 10) 边界：上边缘向上拖 2000px → 顶边夹在画布顶部 14px，下边缘仍不动。
+    previous = current
+    await dragHandle('n', 0, -2000)
+    current = await rectOf(page, CHAT)
+    assertClose(current.y, stage.y + 14, '窗口顶边应夹在画布顶部 14px')
+    assertClose(current.fromBottom, previous.fromBottom, '顶边被夹住时下边缘仍不动')
+    assert.ok(current.width >= 320 && current.height >= 240, '窗口尺寸不应低于最小值')
+
+    // 11) 刷新：球位置与窗口尺寸都保留（对话打开状态也保留）。
+    const resizedSize = { width: Math.round(current.width), height: Math.round(current.height) }
+    const resizedBottom = current.fromBottom
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 20000 })
     await page.waitForSelector(BALL)
     await page.waitForSelector(CHAT)
@@ -636,22 +707,16 @@ test('画布内对话：悬浮球可拖动、窗口可调大小，位置与尺�
     assert.ok(Math.abs(reloadBall.x - movedBall.x) <= 2, `刷新后球位置应保持：${reloadBall.x}`)
     assert.ok(Math.abs(reloadBall.y - movedBall.y) <= 2, `刷新后球位置应保持：${reloadBall.y}`)
     const reloadChat = await rectOf(page, CHAT)
-    assert.ok(Math.abs(reloadChat.width - resized.width) <= 2, `刷新后窗口宽度应保持：${reloadChat.width}`)
-    assert.ok(Math.abs(reloadChat.height - resized.height) <= 2, `刷新后窗口高度应保持：${reloadChat.height}`)
-
-    // 5) 键盘调尺寸：方向键 16px 并写盘。
-    await page.focus('.dshc-chat__resize')
-    await page.keyboard.press('ArrowRight')
-    await sleep(100)
-    const keyboardChat = await rectOf(page, CHAT)
-    assert.ok(Math.abs(keyboardChat.width - (reloadChat.width + 16)) <= 2, `方向键应加宽 16px：${keyboardChat.width - reloadChat.width}`)
-    assert.equal(
-      await page.evaluate(() => JSON.parse(localStorage.getItem('dsh-canvas:chat-size')).width),
-      Math.round(reloadChat.width + 16),
-      '键盘调整后尺寸应写盘',
+    assertClose(reloadChat.width, resizedSize.width, '刷新后窗口宽度应保持')
+    assertClose(reloadChat.height, resizedSize.height, '刷新后窗口高度应保持')
+    assertClose(reloadChat.fromBottom, resizedBottom, '刷新后仍贴在球上方')
+    assert.deepEqual(
+      await page.evaluate(() => JSON.parse(localStorage.getItem('dsh-canvas:chat-size'))),
+      resizedSize,
+      '缩放后的尺寸应写入 localStorage',
     )
 
-    // 6) 把球拖到右上角：窗口重新选边，仍在画布内且不压住球。
+    // 12) 把球拖到右上角：窗口重新选边，仍在画布内且不压住球。
     const cornerTarget = { x: stage.right - 8 - 20, y: stage.y + 8 + 20 }
     await page.mouse.move(reloadBall.x + reloadBall.width / 2, reloadBall.y + reloadBall.height / 2)
     await page.mouse.down()
@@ -667,13 +732,13 @@ test('画布内对话：悬浮球可拖动、窗口可调大小，位置与尺�
     )
     assert.equal(overlaps(cornerBall, cornerChat), false, '窗口不得压住悬浮球')
 
-    // 7) 窗口仍可正常发送（拖动/调整尺寸后的回归）。
+    // 13) 窗口仍可正常发送（缩放后的回归）。
     await page.type('.dshc-chat__input', '继续把按钮改成主色')
     await page.keyboard.press('Enter')
     await page.waitForFunction(() => window.__state.sendCalls.length === 1)
     assert.match(await page.evaluate(() => window.__state.sendCalls[0].text), /继续把按钮改成主色/)
 
-    // 8) 拖出画布：球被夹在边界内，不会跑到画布外点不到。
+    // 14) 拖出画布：球被夹在边界内，不会跑到画布外点不到。
     const beforeOverflow = await rectOf(page, BALL)
     await page.mouse.move(beforeOverflow.x + beforeOverflow.width / 2, beforeOverflow.y + beforeOverflow.height / 2)
     await page.mouse.down()
@@ -689,7 +754,7 @@ test('画布内对话：悬浮球可拖动、窗口可调大小，位置与尺�
       '夹取后的位置也应写盘',
     )
 
-    // 9) 手抖 2px 仍算点击：不产生拖动位移，但能开合对话。
+    // 15) 手抖 2px 仍算点击：不产生拖动位移，但能开合对话。
     await page.click('[aria-label="收起对话"]')
     await page.waitForFunction(() => !document.querySelector('.dshc-chat'))
     const jitter = await rectOf(page, BALL)
@@ -703,7 +768,7 @@ test('画布内对话：悬浮球可拖动、窗口可调大小，位置与尺�
     assert.ok(Math.abs(jitterAfter.x - jitter.x) <= 1 && Math.abs(jitterAfter.y - jitter.y) <= 1, '抖动不应移动悬浮球')
 
     assert.deepEqual(errors, [], '页面不得出现未捕获错误或 console.error')
-    console.log('OK 画布内对话：悬浮球拖动 / 窗口尺寸拖动与键盘调整 / 刷新持久化 / 角落选边 / 边界夹取，全部通过')
+    console.log('OK 画布内对话：悬浮球拖动 / 四边四角八向缩放 / 键盘 / 最小与边界夹取 / 刷新持久化 / 角落选边，全部通过')
   } finally {
     await browser.close()
     await server.close()

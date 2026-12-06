@@ -26,13 +26,16 @@ import {
 } from './chatBridge.js'
 import { Markdown } from './markdown.js'
 import {
+  CHAT_HANDLES,
   CHAT_SIZE_STORAGE_KEY,
   chooseChatSide,
   placeChat,
   readStoredChatSize,
-  resizedChatSize,
+  resizeChatBox,
   writeStored,
   type BallBox,
+  type ChatBox,
+  type ChatHandle,
   type ChatSide,
   type ChatSize,
   type StageSize,
@@ -136,7 +139,7 @@ export function CanvasChat({
   const input = React.useRef<HTMLTextAreaElement | null>(null)
   const follow = React.useRef(true)
 
-  // 窗口尺寸：默认 440×300，用户拖动右下角后记在 localStorage；打开时夹进当前画布。
+  // 窗口尺寸：默认 440×300，用户缩放后记在 localStorage；打开时夹进当前画布。
   const initialSize = React.useRef<ChatSize | null>(null)
   if (initialSize.current === null) initialSize.current = readStoredChatSize(stage)
   const [size, setSize] = React.useState<ChatSize>(initialSize.current)
@@ -145,25 +148,35 @@ export function CanvasChat({
   // 选边：打开时按球的四向空间选；球被拖到别处或画布尺寸变化时重选，
   // 但「调整尺寸」不参与——不然调大窗口会突然换边跳走。
   const [side, setSide] = React.useState<ChatSide>(() => chooseChatSide(stage, ball, initialSize.current as ChatSize))
+  // 用户八向拖过之后的位置：位置优先用它，球移动/画布变化时清空并重新贴回球旁边。
+  const [manualBox, setManualBox] = React.useState<ChatBox | null>(null)
   const placementKey = `${ball.left}:${ball.bottom}:${stage.width}:${stage.height}`
   const lastPlacement = React.useRef(placementKey)
   if (lastPlacement.current !== placementKey) {
     lastPlacement.current = placementKey
     setSide(chooseChatSide(stage, ball, sizeLive.current))
+    setManualBox(null)
   }
-  const resize = React.useRef<{ pointerId: number; startX: number; startY: number; start: ChatSize } | null>(null)
+  const resize = React.useRef<{
+    pointerId: number
+    startX: number
+    startY: number
+    handle: ChatHandle
+    start: ChatBox
+  } | null>(null)
   const [resizing, setResizing] = React.useState(false)
 
-  const box = placeChat(stage, ball, size, side)
+  const box = manualBox ?? placeChat(stage, ball, size, side)
 
-  const onResizePointerDown = (event: React.PointerEvent<HTMLDivElement>): void => {
+  const startResize = (handle: ChatHandle, event: React.PointerEvent<HTMLDivElement>): void => {
     if (event.button !== 0) return
     event.preventDefault()
     resize.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      start: sizeLive.current,
+      handle,
+      start: box,
     }
     try {
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -176,9 +189,10 @@ export function CanvasChat({
   const onResizePointerMove = (event: React.PointerEvent<HTMLDivElement>): void => {
     const current = resize.current
     if (!current || current.pointerId !== event.pointerId) return
-    const next = resizedChatSize(current.start, event.clientX - current.startX, event.clientY - current.startY, stage)
-    sizeLive.current = next
-    setSize(next)
+    const next = resizeChatBox(current.start, current.handle, event.clientX - current.startX, event.clientY - current.startY, stage)
+    sizeLive.current = { width: next.width, height: next.height }
+    setManualBox(next)
+    setSize({ width: next.width, height: next.height })
   }
 
   const endResize = (event: React.PointerEvent<HTMLDivElement>): void => {
@@ -191,24 +205,30 @@ export function CanvasChat({
     } catch {
       /* 已释放 */
     }
-    writeStored(CHAT_SIZE_STORAGE_KEY, sizeLive.current)
+    writeStored(CHAT_SIZE_STORAGE_KEY, { width: sizeLive.current.width, height: sizeLive.current.height })
   }
 
-  /** 键盘调尺寸：方向键 16px，Shift 48px；语义是「右下角朝该方向移动」。 */
-  const onResizeKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+  /**
+   * 键盘缩放：方向键 16px、Shift 48px。
+   * 语义跟着手柄走——左右手柄吃 ←/→，上下手柄吃 ↑/↓，角手柄两个方向都吃；
+   * 按下的键就是「把这条边往那个方向推」。
+   */
+  const onResizeKeyDown = (handle: ChatHandle, event: React.KeyboardEvent<HTMLDivElement>): void => {
     const step = event.shiftKey ? 48 : 16
+    const horizontal = handle.includes('e') || handle.includes('w')
+    const vertical = handle.includes('n') || handle.includes('s')
     let dx = 0
     let dy = 0
-    if (event.key === 'ArrowLeft') dx = -step
-    else if (event.key === 'ArrowRight') dx = step
-    else if (event.key === 'ArrowUp') dy = -step
-    else if (event.key === 'ArrowDown') dy = step
+    if (horizontal && event.key === 'ArrowLeft') dx = -step
+    else if (horizontal && event.key === 'ArrowRight') dx = step
+    else if (vertical && event.key === 'ArrowUp') dy = -step
+    else if (vertical && event.key === 'ArrowDown') dy = step
     else return
     event.preventDefault()
-    const next = resizedChatSize(sizeLive.current, dx, dy, stage)
-    sizeLive.current = next
-    setSize(next)
-    writeStored(CHAT_SIZE_STORAGE_KEY, next)
+    const next = resizeChatBox(box, handle, dx, dy, stage)
+    setManualBox(next)
+    setSize({ width: next.width, height: next.height })
+    writeStored(CHAT_SIZE_STORAGE_KEY, { width: next.width, height: next.height })
   }
 
   const approval = approvalOf(status as { pendingInteraction?: unknown } | undefined)
@@ -527,19 +547,21 @@ export function CanvasChat({
             disabled: busy || draft.trim().length === 0 || !resolved.binding,
             onClick: () => { void submit() },
           }, React.createElement(ArrowUpIcon, { size: 16 }))))),
-  // 右下角尺寸手柄：拖拽/方向键调整大小，尺寸写 localStorage。
-  React.createElement('div', {
-    className: 'dshc-chat__resize',
+  // 四边 + 四角尺寸手柄：拖哪条边只动那条边，方向键同样可用，尺寸写 localStorage。
+  ...CHAT_HANDLES.map((handle) => React.createElement('div', {
+    key: handle,
+    className: 'dshc-chat__handle',
+    'data-handle': handle,
     role: 'separator',
     tabIndex: 0,
-    'aria-label': t('chat.resize'),
-    title: t('chat.resize'),
-    onPointerDown: onResizePointerDown,
+    'aria-label': t(`chat.resize.${handle}`),
+    title: t(`chat.resize.${handle}`),
+    onPointerDown: (event: React.PointerEvent<HTMLDivElement>) => startResize(handle, event),
     onPointerMove: onResizePointerMove,
     onPointerUp: endResize,
     onPointerCancel: endResize,
-    onKeyDown: onResizeKeyDown,
-  }))
+    onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => onResizeKeyDown(handle, event),
+  })))
 }
 
 function ChatRowView({ row, t }: { row: ChatRow; t: Translate }): React.ReactElement {

@@ -46,9 +46,22 @@ export const CSS = `
 .dshc-ball__dot[data-state="error"]{background:var(--dsw-alias-state-error-primary)}
 .dshc-chat{position:absolute;left:14px;bottom:66px;z-index:8;display:flex;flex-direction:column;width:min(440px,calc(100% - 28px));height:min(300px,calc(100% - 28px));min-height:0;max-height:none;border:1px solid var(--dsw-alias-border-l1);border-radius:14px;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);box-shadow:0 18px 48px rgba(0,0,0,.28);overflow:hidden}
 /* 位置与尺寸由脚本按悬浮球算好后内联写入；这里保留同名默认值只为首帧兜底。 */
-.dshc-chat__resize{position:absolute;right:4px;bottom:4px;width:14px;height:14px;border-radius:3px;color:var(--dsw-alias-label-secondary,#71717a);opacity:.6;cursor:nwse-resize;touch-action:none;background-image:linear-gradient(135deg,transparent 0 42%,currentColor 42% 52%,transparent 52%),linear-gradient(135deg,transparent 0 66%,currentColor 66% 76%,transparent 76%)}
-.dshc-chat__resize:hover,.dshc-chat__resize:focus-visible{opacity:1}
-.dshc-chat__resize:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:0}
+/* 四边 + 四角缩放热区：只贴边 6px / 角 14px，不遮标题栏按钮、输入区与发送键。 */
+.dshc-chat__handle{position:absolute;z-index:2;background:transparent;touch-action:none}
+.dshc-chat__handle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary,#3b82f6);outline-offset:-2px}
+.dshc-chat__handle[data-handle="n"]{top:0;left:14px;right:14px;height:6px;cursor:n-resize}
+.dshc-chat__handle[data-handle="s"]{bottom:0;left:14px;right:14px;height:6px;cursor:s-resize}
+.dshc-chat__handle[data-handle="w"]{left:0;top:14px;bottom:14px;width:6px;cursor:w-resize}
+.dshc-chat__handle[data-handle="e"]{right:0;top:14px;bottom:14px;width:6px;cursor:e-resize}
+.dshc-chat__handle[data-handle="nw"]{left:0;top:0;width:14px;height:14px;cursor:nwse-resize;border-top-left-radius:14px}
+.dshc-chat__handle[data-handle="ne"]{right:0;top:0;width:14px;height:14px;cursor:nesw-resize;border-top-right-radius:14px}
+.dshc-chat__handle[data-handle="sw"]{left:0;bottom:0;width:14px;height:14px;cursor:nesw-resize;border-bottom-left-radius:14px}
+.dshc-chat__handle[data-handle="se"]{right:0;bottom:0;width:14px;height:14px;cursor:nwse-resize;border-bottom-right-radius:14px}
+/* 右下 / 左上角保留斜纹提示，告诉用户窗口可以拖拽缩放。 */
+.dshc-chat__handle[data-handle="se"],.dshc-chat__handle[data-handle="nw"]{color:var(--dsw-alias-label-secondary,#71717a);opacity:.6;background-image:linear-gradient(135deg,transparent 0 42%,currentColor 42% 52%,transparent 52%),linear-gradient(135deg,transparent 0 66%,currentColor 66% 76%,transparent 76%)}
+.dshc-chat__handle[data-handle="se"]:hover,.dshc-chat__handle[data-handle="nw"]:hover,.dshc-chat__handle[data-handle="se"]:focus-visible,.dshc-chat__handle[data-handle="nw"]:focus-visible{opacity:1}
+/* 四条边 hover 时亮一条，方向一眼可见。 */
+.dshc-chat__handle[data-handle="n"]:hover,.dshc-chat__handle[data-handle="s"]:hover,.dshc-chat__handle[data-handle="w"]:hover,.dshc-chat__handle[data-handle="e"]:hover{background:var(--dsw-alias-brand-primary,#3b82f6);opacity:.35}
 .dshc-chat__head{display:flex;align-items:center;gap:8px;flex:0 0 44px;height:44px;padding:0 8px 0 14px;border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}
 .dshc-chat__dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--dsw-alias-state-idle-primary)}
 .dshc-chat__dot[data-state="running"]{background:var(--dsw-alias-state-success-primary)}

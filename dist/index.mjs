@@ -62200,7 +62200,7 @@ function layoutNodes(cwd, measured = {}, tx, options = {}) {
       moved++;
     }
   } else {
-    const nodes = [...project.nodes].sort((a2, b2) => a2.y - b2.y || a2.x - b2.x || a2.id.localeCompare(b2.id));
+    const nodes = project.nodes;
     const count = nodes.length;
     const cols = Math.min(4, Math.max(1, Math.ceil(Math.sqrt(count))));
     const rows = Math.ceil(count / cols);

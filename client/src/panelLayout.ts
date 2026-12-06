@@ -193,6 +193,59 @@ export function resizedChatSize(start: ChatSize, dx: number, dy: number, stage: 
   return clampChatSize({ width: start.width + dx, height: start.height + dy }, stage)
 }
 
+/** 八向缩放的手柄：四条边 + 四个角，像浏览器窗口一样拖哪条边动哪条边。 */
+export type ChatHandle = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw'
+
+export const CHAT_HANDLES: readonly ChatHandle[] = ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw']
+
+/**
+ * 八向缩放：拖哪条边只动那条边，对角边保持不动。
+ *
+ * 坐标是「left + 距底 bottom」，所以：
+ *  - `e` 只改宽；`w` 改宽并移动 left（右边缘固定）；
+ *  - `n` 改高（底边固定，顶边上移/下移）；`s` 改高并移动 bottom（顶边固定）；
+ *  - 角同时作用两个方向。
+ *
+ * 尺寸触到最小/最大或画布边界时该方向停住，对角边仍然不动；结果始终完整落在画布内。
+ */
+export function resizeChatBox(start: ChatBox, handle: ChatHandle, dx: number, dy: number, stage: StageSize): ChatBox {
+  const limits = chatSizeLimits(stage)
+  const horizontal = handle.includes('e') || handle.includes('w')
+  const vertical = handle.includes('n') || handle.includes('s')
+  const right = start.left + start.width
+  const top = stage.height - start.bottom - start.height
+
+  let width = start.width
+  let height = start.height
+  if (horizontal) {
+    if (handle.includes('e')) {
+      const room = Math.max(limits.minWidth, stage.width - CHAT_MARGIN - start.left)
+      width = clamp(start.width + dx, limits.minWidth, Math.min(limits.maxWidth, room))
+    } else {
+      const room = Math.max(limits.minWidth, right - CHAT_MARGIN)
+      width = clamp(start.width - dx, limits.minWidth, Math.min(limits.maxWidth, room))
+    }
+  }
+  if (vertical) {
+    if (handle.includes('s')) {
+      // 底边向下长：顶边固定，所以最多长到画布底部留白。
+      const room = Math.max(limits.minHeight, stage.height - CHAT_MARGIN - top)
+      height = clamp(start.height + dy, limits.minHeight, Math.min(limits.maxHeight, room))
+    } else {
+      // 顶边向上长：底边固定，所以最多长到画布顶部留白。
+      const room = Math.max(limits.minHeight, stage.height - CHAT_MARGIN - start.bottom)
+      height = clamp(start.height - dy, limits.minHeight, Math.min(limits.maxHeight, room))
+    }
+  }
+
+  return {
+    left: Math.round(handle.includes('w') ? right - width : start.left),
+    bottom: Math.round(handle.includes('s') ? stage.height - top - height : start.bottom),
+    width: Math.round(width),
+    height: Math.round(height),
+  }
+}
+
 /** localStorage 读 JSON：隐私模式/损坏数据一律当没有。 */
 export function readStored(key: string): unknown {
   try {
