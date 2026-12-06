@@ -89,16 +89,18 @@ jobs:
         run: npm run check:pack
 
       - name: Verify all original compositions
+        id: compose
         run: npm run verify:prototypes -- --out .tmp/ci-prototypes
 
       - name: Retain composition review evidence
-        if: always()
+        # 保留证据只在「产物步骤真的跑过」时上传：前面的测试失败时该步骤被跳过，
+        # 本来就没有截图可传，用 always() + error 会再报一次「路径不存在」的假失败。
+        # 反过来，构图校验自己失败时必须照常上传，方便看是哪一页坏了。
+        if: always() && steps.compose.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with:
           name: prototype-review-${{ github.sha }}
           path: .tmp/ci-prototypes
           include-hidden-files: true
           retention-days: 14
-          # 前面的测试失败时这一步没有产物可传（verify:prototypes 被跳过），
-          # 真正的问题已经由失败的步骤报出来，不要在这里再报一次「路径不存在」。
-          if-no-files-found: ignore
+          if-no-files-found: error

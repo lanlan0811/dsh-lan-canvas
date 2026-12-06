@@ -85,10 +85,11 @@ jobs:
         run: npm run check:pack
 
       - name: Verify all original compositions
+        id: compose
         run: npm run verify:prototypes -- --out .tmp/release-prototypes
 
       - name: Retain composition review evidence
-        if: always()
+        if: always() && steps.compose.outcome != 'skipped'
         uses: actions/upload-artifact@v4
         with:
           name: prototype-review-${{ github.ref_name }}
