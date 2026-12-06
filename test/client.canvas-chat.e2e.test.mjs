@@ -778,7 +778,10 @@ test('画布内对话：悬浮球可拖动、窗口可调大小，位置与尺�
     await page.waitForSelector(CHAT)
     assert.equal(await page.$eval(BALL, (el) => el.getAttribute('aria-expanded')), 'true', '2px 抖动仍应视为点击')
     const jitterAfter = await rectOf(page, BALL)
-    assert.ok(Math.abs(jitterAfter.x - jitter.x) <= 1 && Math.abs(jitterAfter.y - jitter.y) <= 1, '抖动不应移动悬浮球')
+    assert.ok(
+      Math.abs(jitterAfter.x - jitter.x) <= 1 && Math.abs(jitterAfter.y - jitter.y) <= 1,
+      `抖动不应移动悬浮球：dx=${(jitterAfter.x - jitter.x).toFixed(2)}, dy=${(jitterAfter.y - jitter.y).toFixed(2)}`,
+    )
 
     assert.deepEqual(errors, [], '页面不得出现未捕获错误或 console.error')
     console.log('OK 画布内对话：悬浮球拖动 / 四边四角八向缩放 / 键盘 / 最小与边界夹取 / 刷新持久化 / 角落选边，全部通过')

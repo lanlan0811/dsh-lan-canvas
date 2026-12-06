@@ -55,7 +55,26 @@ jobs:
           echo "DSH_CANVAS_REQUIRE_BROWSER=1" >> "$GITHUB_ENV"
 
       - name: Test
-        run: npm test
+        shell: bash
+        run: |
+          set -o pipefail
+          mkdir -p .tmp
+          npm test 2>&1 | tee .tmp/test.log
+
+      # 公开仓库的 Actions 原始日志需要登录才能读；失败断言抛成注解后可以匿名读取，
+      # 便于在没有本地 Linux 环境时定位跨平台失败（例如字体/时序造成的 1px 漂移）。
+      - name: Report failing assertions
+        if: failure()
+        shell: bash
+        run: |
+          if [ ! -f .tmp/test.log ]; then
+            echo "::error::Test log was not produced"
+            exit 0
+          fi
+          grep -nE "✖|AssertionError|TimeoutError|Error:|not ok" .tmp/test.log | head -n 60 | while IFS= read -r line; do
+            printf '::error::%s\n' "$line"
+          done
+          exit 0
 
       - name: Verify codegen compiles (adapter stubs)
         run: npm run verify:codegen
