@@ -12,6 +12,40 @@
 DSH 侧操作：**Plugins** > **Add plugin** 填上述目标；或让代理调用
 `plugin_manager` 的 `install_bundle`，`target` 为同一字符串。
 
+## npm 源：建议使用官方源
+
+`dsh-lan-canvas` 发布在 **<https://registry.npmjs.org/>**。中国大陆的公共镜像
+（npmmirror 等）**同步有延迟、最新版本可能还未同步**，用镜像源安装常见两种后果：
+
+- 装到旧版本（能装上，但没有最新修复/功能）；
+- 直接失败：`ETARGET`、`No matching version found for dsh-lan-canvas@<版本>`，
+  或 `404 Not Found - GET https://registry.npmmirror.com/dsh-lan-canvas`。
+
+因此**建议一律用官方源安装**；装完后想恢复镜像可以再改回去。
+
+安装前切回官方源：
+
+```bash
+npm config set registry https://registry.npmjs.org/
+# 装完想恢复镜像：npm config set registry https://registry.npmmirror.com/
+```
+
+只对本次安装指定官方源：
+
+```bash
+npm install dsh-lan-canvas --registry https://registry.npmjs.org/
+```
+
+让代理安装时显式传源（`plugin_manager` 的 `install_bundle`）：
+
+```json
+{ "action": "install_bundle", "target": "dsh-lan-canvas", "registry": "https://registry.npmjs.org/" }
+```
+
+DSH 的 **Plugins** > **Add plugin** 界面没有单独的源选项，它用的是本机 npm/pnpm
+配置里的源，所以需要先按上面改全局源再在界面里装。仓库 URL、Release tarball、
+本地目录三种方式不经过 npm 源，不受镜像同步影响。
+
 ## 不要安装旧的裸包名
 
 npm 公共仓库里有一个**他人保留的占位包**：
@@ -70,6 +104,15 @@ npm run migrate-profile -- --profile "C:\Users\Lenovo\.dsh\profiles\desktop"
   `docs/DETAIL.md`、`skills/SKILL.md`、`LICENSE`、`THIRD-PARTY-NOTICES.md`，
   且不得包含 `.map` 文件；
 - 版本以仓库 `package.json` 的 `version` 为准；Release 标签为 `v<version>`。
+
+## 常见安装报错速查
+
+| 现象 | 原因 | 处理 |
+|---|---|---|
+| `cordis.patch.yml: ENOENT` | 装到旧名 `dsh-canvas` 占位包 | 移除后改装 `dsh-lan-canvas`（见上文「不要安装旧的裸包名」） |
+| `ETARGET` / `No matching version found` | 国内镜像源未同步该版本 | 切官方源后重装（见上文「npm 源」） |
+| 装完版本比 Release 低 | 同上，镜像返回旧版本 | 同上；用 `npm view dsh-lan-canvas version --registry https://registry.npmjs.org/` 核对 |
+| 左侧栏「画布」消失、`/design` 不出现 | profile 里仍是旧依赖 key | 跑 `npm run migrate-profile` 并重启 DSH（见上文「从旧包名迁移」） |
 
 ## 命名对照
 
