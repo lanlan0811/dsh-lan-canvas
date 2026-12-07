@@ -5,7 +5,11 @@ on:
     branches: [main]
     paths:
       - 'official-website/**'
+      - 'release/**'
+      - 'scripts/build-official-site.mjs'
       - '.github/workflows/pages.yml'
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -28,17 +32,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # 构建期读取 GitHub Releases（令牌可读 100 条），生成更新日志与版本号；
+      # 没有网络或 API 失败时自动回退到仓库 release/ 目录。
+      - name: Build site from releases
+        run: node scripts/build-official-site.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
           # 首次运行时自动把仓库的 Pages 源切换为 GitHub Actions
           enablement: true
 
-      # 官网是纯静态站（无构建、无依赖），直接把目录作为站点根上传。
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: official-website
+          path: dist-site
 
       - name: Deploy to GitHub Pages
         id: deployment

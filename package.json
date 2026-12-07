@@ -58,7 +58,8 @@
     "verify:prototypes": "node scripts/verify-prototypes.mjs",
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:pack": "node scripts/check-pack.mjs",
-    "migrate-profile": "node scripts/migrate-profile.mjs"
+    "migrate-profile": "node scripts/migrate-profile.mjs",
+    "site:build": "node scripts/build-official-site.mjs"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

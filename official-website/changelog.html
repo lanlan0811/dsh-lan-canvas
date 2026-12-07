@@ -27,7 +27,7 @@
       </svg>
       <span class="brand__text">
         <span class="brand__name">dsh-lan-canvas</span>
-        <span class="brand__ver">v1.2.4</span>
+        <span class="brand__ver" data-site-version>v1.2.4</span>
       </span>
     </a>
     <nav class="nav" id="primary-nav" aria-label="主导航">
@@ -51,7 +51,7 @@
   <section class="page-hero">
     <div class="wrap">
       <p class="kicker"><span class="kicker__rule" aria-hidden="true"></span>更新日志</p>
-      <h1 class="page-hero__title">从移植到 1.2.4</h1>
+      <h1 class="page-hero__title">从移植到 <span data-site-version-short>1.2.4</span></h1>
       <p class="page-hero__desc">这里只写已经发布的内容。细节、验收记录与兼容性边界以仓库 <span class="mono">release/</span> 目录下的发布说明为准，标签是 <span class="mono">v&lt;版本&gt;</span>。</p>
     </div>
   </section>
@@ -59,6 +59,7 @@
   <section class="section section--plain" id="log">
     <div class="wrap">
       <div class="releases">
+        <!--AUTO:RELEASES:START-->
         <article class="release">
           <div class="release__head">
             <span class="release__ver">v1.2.4</span>
@@ -144,16 +145,19 @@
           </div>
           <p class="release__summary">画布前端 UI 同步 Tianshu-Canvas v1.1.1 的「极简风」重写。只移植前端 UI，9 个工具、4 条路由、技能与项目数据格式不变；DSH 专属能力（自动排布、总预览、派生跳转连线、设计模式）全部保留。</p>
         </article>
+        <!--AUTO:RELEASES:END-->
       </div>
 
       <div class="older">
         <p class="kicker"><span class="kicker__rule" aria-hidden="true"></span>更早的里程碑</p>
+        <!--AUTO:OLDER:START-->
         <div class="older__list">
           <div class="older__row"><span class="v">v1.1.0</span><span class="d">2026-11-23</span><span class="t">npm 包名从 dsh-canvas 迁移到 dsh-lan-canvas，内部稳定标识保持不变</span></div>
           <div class="older__row"><span class="v">v1.0.0</span><span class="d">2026-11-23</span><span class="t">首个 DeepSeek Harness 正式版：9 个工具 + 技能 + /design 设计模式，数据目录改为 .dsh-canvas/</span></div>
           <div class="older__row"><span class="v">v0.9.5</span><span class="d">2026-11-23</span><span class="t">Tianshu TPI 插件时期最后一版，之后完整移植为 DSH bundle</span></div>
         </div>
         <p class="muted" style="margin-top: var(--ts-space-5); font-size: var(--ts-fs-sm); line-height: var(--ts-lh-relaxed);">0.1.0 到 1.1.7 的逐条记录（2026-11-04 起）与每个版本的验收表，见 GitHub Release 与仓库 <span class="mono">release/</span> 目录，目前共 58 份发布说明。</p>
+        <!--AUTO:OLDER:END-->
         <div class="cta__buttons" style="margin-top: var(--ts-space-6);">
           <a class="ts-btn ts-btn--secondary" href="https://github.com/lanlan0811/dsh-lan-canvas/releases"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>在 GitHub 看全部 Release</a>
           <a class="ts-btn ts-btn--ghost" href="install.html"><svg class="ts-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M4 19h16"/></svg>安装最新版</a>
@@ -209,7 +213,7 @@
       </div>
     </div>
     <div class="foot__bottom">
-      <span>dsh-lan-canvas v1.2.4 · Apache-2.0 · 数据只写工作区 .dsh-canvas/</span>
+      <span>dsh-lan-canvas <span data-site-version>v1.2.4</span> · Apache-2.0 · 数据只写工作区 .dsh-canvas/</span>
       <span>本站不含 CDN、外链字体与第三方脚本</span>
     </div>
   </div>

@@ -237,6 +237,11 @@
     var instHint = installer.querySelector('[data-install-hint]');
     var instCopy = installer.querySelector('.installer__copy');
 
+    var versionEl = document.querySelector('[data-site-version]');
+    var siteVersion = versionEl ? versionEl.textContent.replace(/^v/, '').trim() : '';
+    var tarballName = installer.getAttribute('data-tarball') ||
+      (siteVersion ? 'dsh-lan-canvas-' + siteVersion + '.tgz' : 'dsh-lan-canvas.tgz');
+
     var installTargets = {
       npm: {
         code: 'dsh-lan-canvas',
@@ -247,7 +252,7 @@
         hint: '也可以填仓库 URL，pnpm 会以 git 依赖安装'
       },
       tgz: {
-        code: 'dsh-lan-canvas-1.2.4.tgz',
+        code: tarballName,
         hint: '下载 Release 资产后，填本地 tarball 路径'
       }
     };
