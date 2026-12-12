@@ -125,7 +125,11 @@ writeWorkspace(shadcnBadDir, {
   'app/page.tsx': shadcnFiles['app/page.tsx'].replace(/<Button variant="default"/, '<Button variant="nope"'),
 })
 const shadcnBad = tsc(shadcnBadDir)
-check('shadcn：非法 variant 必须编译失败（桩非 any）', !shadcnBad.ok, shadcnBad.output.split('\n').slice(0, 3).join('\n'))
+check(
+  'shadcn：非法 variant 必须编译失败（桩非 any）',
+  !shadcnBad.ok && /"nope"/.test(shadcnBad.output),
+  shadcnBad.output.split('\n').slice(0, 3).join('\n'),
+)
 
 const shadcnBadThemeDir = join(outRoot, 'shadcn-theme-negative')
 writeWorkspace(shadcnBadThemeDir, {
@@ -133,7 +137,11 @@ writeWorkspace(shadcnBadThemeDir, {
   'lib/theme.ts': shadcnFiles['lib/theme.ts'] + '\nexport const broken: number = "not-a-number"\n',
 })
 const shadcnThemeBad = tsc(shadcnBadThemeDir)
-check('shadcn：主题文件类型错误必须被捕获', !shadcnThemeBad.ok, shadcnThemeBad.output.split('\n').slice(0, 3).join('\n'))
+check(
+  'shadcn：主题文件类型错误必须被捕获',
+  !shadcnThemeBad.ok && /broken|not assignable/.test(shadcnThemeBad.output),
+  shadcnThemeBad.output.split('\n').slice(0, 3).join('\n'),
+)
 
 // ---- antd ----
 const antdFiles = await generate('antd')
@@ -148,7 +156,11 @@ writeWorkspace(antdBadDir, {
   'src/App.tsx': antdFiles['src/App.tsx'].replace(/<Button type="primary"/, '<Button type="nope"'),
 })
 const antdBad = tsc(antdBadDir)
-check('antd：非法 Button type 必须编译失败', !antdBad.ok, antdBad.output.split('\n').slice(0, 3).join('\n'))
+check(
+  'antd：非法 Button type 必须编译失败',
+  !antdBad.ok && /"nope"/.test(antdBad.output),
+  antdBad.output.split('\n').slice(0, 3).join('\n'),
+)
 
 const antdBadThemeDir = join(outRoot, 'antd-theme-negative')
 writeWorkspace(antdBadThemeDir, {
@@ -156,7 +168,11 @@ writeWorkspace(antdBadThemeDir, {
   'src/theme.ts': antdFiles['src/theme.ts'].replace(/borderRadius: (\d+)/, 'borderRadius: "large"'),
 })
 const antdThemeBad = tsc(antdBadThemeDir)
-check('antd：borderRadius 类型错误必须被捕获', !antdThemeBad.ok, antdThemeBad.output.split('\n').slice(0, 3).join('\n'))
+check(
+  'antd：borderRadius 类型错误必须被捕获',
+  !antdThemeBad.ok && /borderRadius|not assignable/.test(antdThemeBad.output),
+  antdThemeBad.output.split('\n').slice(0, 3).join('\n'),
+)
 
 console.log(report.join('\n'))
 if (failures > 0) {

@@ -37,8 +37,8 @@
 
 ## 环境要求
 
-- DeepSeek Harness（Desktop 或 Web），需要 Host 工具与 Web 客户端能力。
-- Node.js `>=24.22.1 <27`（见 `package.json` 的 `engines`）。
+- DeepSeek Harness（Desktop 或 Web），需要 Host 工具与 Web 客户端能力；支持 `0.2.2-rc.5` 起的 0.2.x 与 `0.3.0-rc.1` 起的 0.3.x（见 `package.json` 的 `engines.dsh`；0.4.0 起未验证）。
+- Node.js `^24.22.3 || >=26.13.1`（与 DSH 0.3.0 的要求一致，见 `package.json` 的 `engines`）。
 - 导出 PNG、审计截图、原型验证需要本机 Chrome/Edge；可用 `DSH_CANVAS_BROWSER` 指定浏览器路径。
 
 ## 安装

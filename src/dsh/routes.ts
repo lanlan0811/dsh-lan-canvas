@@ -8,8 +8,11 @@
  * | POST /dsh-canvas/design-mode | 开启/关闭设计模式，锁定项目风格 |
  * | GET  /dsh-canvas/design-state?sessionId= | 设计模式状态 + 消费 openRequested |
  *
- * 认证：`ctx.connection.requestRejection` 把 DSH 自己的 Host/Origin 检查与浏览器
- * 认证套到本插件的路由上；没有 connection 服务时退化为「仅回环 Host + 同源」。
+ * 认证：四条路由都显式声明 `auth: 'required'`，由 DSH 的 WebServer 路由准入与
+ * Connection 统一完成浏览器凭证与来源校验（未准入的请求在到达 handler 之前被拒绝）。
+ * 插件不再自己解析 Host/Origin，也不读取已在 DSH 0.2.2-rc.2 移除的
+ * `connection.requestRejection`：那种「仅回环 Host」的兜底会在受信任的非回环宿主
+ * （connection.allowsRemoteAuthorities）下误拒合法所有者。
  * 任何日志都不打印带 secret 的画布 URL。
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -34,7 +37,6 @@ import {
   takeOpenRequest,
 } from './designMode.js'
 import type {
-  ConnectionService,
   PluginContext,
   SessionsService,
   WebServerService,
@@ -73,33 +75,6 @@ function redirect(res: ServerResponse, location: string): void {
   if (res.headersSent) return
   res.writeHead(302, { Location: location, 'Cache-Control': 'no-store' })
   res.end()
-}
-
-/** 路由的 owner-only 认证；返回 undefined 表示放行。 */
-function rejectionOf(ctx: PluginContext, req: IncomingMessage): 401 | 403 | undefined {
-  const connection = ctx.get('connection') as ConnectionService | undefined
-  if (connection && typeof connection.requestRejection === 'function') {
-    try {
-      return connection.requestRejection({ headers: req.headers as Record<string, string | string[] | undefined> })
-    } catch (error) {
-      ctx.logger.warn(`dsh-canvas: 路由认证检查失败：${error instanceof Error ? error.message : String(error)}`)
-      return 403
-    }
-  }
-  // 降级：没有 connection 服务时只接受回环 Host 与同源请求。
-  const host = req.headers.host ?? ''
-  if (!/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(host)) return 403
-  const origin = req.headers.origin
-  if (origin !== undefined && origin !== `http://${host}` && origin !== `https://${host}`) return 403
-  return undefined
-}
-
-/** 认证失败时写响应并返回 false。 */
-function guarded(ctx: PluginContext, req: IncomingMessage, res: ServerResponse): boolean {
-  const rejection = rejectionOf(ctx, req)
-  if (rejection === undefined) return true
-  send(res, rejection, 'text/plain; charset=utf-8', rejection === 401 ? 'unauthorized' : 'forbidden')
-  return false
 }
 
 /** 解析请求体 JSON（带体积上限）。 */
@@ -176,10 +151,10 @@ export function registerRoutes(deps: RouteDeps): () => void {
   disposers.push(webServer.register({
     kind: 'exact',
     path: `${ROUTE_PREFIX}/launch`,
+    auth: 'required',
     handler: (rawReq, rawRes) => {
       const req = rawReq as IncomingMessage
       const res = rawRes as ServerResponse
-      if (!guarded(ctx, req, res)) return
       const url = new URL(req.url ?? '/', 'http://127.0.0.1')
       const cwd = queryCwd(url.searchParams.get('cwd')) ?? recentCwd() ?? defaultCwd(ctx)
       if (!cwd) {
@@ -206,10 +181,10 @@ export function registerRoutes(deps: RouteDeps): () => void {
   disposers.push(webServer.register({
     kind: 'exact',
     path: `${ROUTE_PREFIX}/styles`,
+    auth: 'required',
     handler: (rawReq, rawRes) => {
       const req = rawReq as IncomingMessage
       const res = rawRes as ServerResponse
-      if (!guarded(ctx, req, res)) return
       const url = new URL(req.url ?? '/', 'http://127.0.0.1')
       const cwd = queryCwd(url.searchParams.get('cwd')) ?? recentCwd() ?? defaultCwd(ctx)
       try {
@@ -232,10 +207,10 @@ export function registerRoutes(deps: RouteDeps): () => void {
   disposers.push(webServer.register({
     kind: 'exact',
     path: `${ROUTE_PREFIX}/design-mode`,
+    auth: 'required',
     handler: (rawReq, rawRes) => {
       const req = rawReq as IncomingMessage
       const res = rawRes as ServerResponse
-      if (!guarded(ctx, req, res)) return
       if (req.method !== 'POST') {
         send(res, 405, 'text/plain; charset=utf-8', 'method not allowed')
         return
@@ -285,10 +260,10 @@ export function registerRoutes(deps: RouteDeps): () => void {
   disposers.push(webServer.register({
     kind: 'exact',
     path: `${ROUTE_PREFIX}/design-state`,
+    auth: 'required',
     handler: (rawReq, rawRes) => {
       const req = rawReq as IncomingMessage
       const res = rawRes as ServerResponse
-      if (!guarded(ctx, req, res)) return
       const url = new URL(req.url ?? '/', 'http://127.0.0.1')
       const sessionId = url.searchParams.get('sessionId') ?? ''
       if (!sessionId) {

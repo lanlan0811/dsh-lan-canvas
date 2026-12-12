@@ -6,18 +6,21 @@
  *
  * 注意：JSX.Element 必须是带成员的对象类型——空接口会让 TS 报
  * “return type 'unknown' is not a valid JSX element”，组件统一返回 JSX.Element。
+ *
+ * React 19 的 @types/react 不再提供全局 JSX 命名空间（改为 React.JSX），
+ * 因此这里必须用顶层 `declare namespace JSX`（脚本内即全局）显式声明；
+ * 之前写在 `declare global` 里的版本在非模块 .d.ts 中是无效的，只是靠
+ * React 18 的全局 JSX 才没暴露。
  */
 
-declare global {
-  namespace JSX {
-    interface Element {
-      type: unknown
-      props: unknown
-      key: string | null
-    }
-    interface IntrinsicElements {
-      [name: string]: Record<string, unknown>
-    }
+declare namespace JSX {
+  interface Element {
+    type: unknown
+    props: unknown
+    key: string | null
+  }
+  interface IntrinsicElements {
+    [name: string]: Record<string, unknown>
   }
 }
 

@@ -8,7 +8,9 @@
  *    这里把 `parameters` 暴露成旧测试熟悉的 `inputSchema`，`execute({ args, cwd, sessionId })`
  *    转成 DSH 的 `execute(args, exec)`；
  *  - `ctx.effect` 的清理顺序（与插件真实卸载一致）；
- *  - `ctx.webServer.register` 直接登记路由，测试用 `harness.callRoute` 调用；
+ *  - `ctx.webServer.register` 直接登记路由（含 `auth`），测试用 `harness.callRoute` 调用；
+ *    未显式声明 `auth` 的路由按 DSH 的默认 `required` 处理，`callRoute({ admitted: false })`
+ *    在进入 handler 之前返回拒绝，与真实 WebServer 的准入顺序一致；
  *  - `ctx.skills.register` 登记技能；`ctx.sessions.get` / `ctx.agents.get` 提供
  *    设计模式测试所需的会话与活代理；
  *  - 画布 HTTP 客户端的 Bearer 注入垫片（旧测试用它访问 `/api/*`）。
@@ -102,7 +104,7 @@ function fakeExchange({ method = 'GET', url = '/', headers = {}, body = '' } = {
 
 /**
  * 创建一个假 Host。
- * @param {object} options - 可选服务覆盖：`sessions` / `agents` / `connection` / `config`。
+ * @param {object} options - 可选服务覆盖：`sessions` / `agents` / `config`。
  */
 export function createHarness(options = {}) {
   const toolDefinitions = new Map()
@@ -144,9 +146,6 @@ export function createHarness(options = {}) {
           if (index >= 0) skills.splice(index, 1)
         })
       },
-    },
-    connection: options.connection ?? {
-      requestRejection: () => undefined,
     },
     sessions: {
       get: (id) => sessions.get(id),
@@ -271,10 +270,25 @@ export function createHarness(options = {}) {
     for (const listener of listeners.get(name) ?? []) listener(...args)
   }
 
-  /** 调用一条已注册路由。 */
-  async function callRoute(method, path, { headers = {}, query = '', body = '' } = {}) {
+  /** 宿主路由准入拒绝：与 WebServer 的 `required` 拒绝一致，handler 不会看到请求。 */
+  function admittedRefusal(status = 403) {
+    return {
+      status,
+      headers: { 'cache-control': 'no-store' },
+      body: '',
+      headersSent: true,
+      writableEnded: true,
+    }
+  }
+
+  /**
+   * 调用一条已注册路由。
+   * @param {object} options - `admitted: false` 模拟宿主拒绝未准入（未认证/跨源）请求。
+   */
+  async function callRoute(method, path, { headers = {}, query = '', body = '', admitted = true } = {}) {
     const route = routes.get(path)
     if (!route) throw new Error(`route not registered: ${path}`)
+    if ((route.auth ?? 'required') !== 'anonymous' && admitted === false) return admittedRefusal()
     const { req, response, emit } = fakeExchange({ method, url: path + query, headers })
     const pending = route.handler(req, response)
     if (typeof body === 'string' && body.length > 0) emit(body)

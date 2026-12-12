@@ -36,15 +36,15 @@
 | mitt | 3.0.1 | MIT |
 | modern-tar | 0.8.6 | MIT |
 | puppeteer-core | 25.16.0 | Apache-2.0 |
-| react | 18.3.1 | MIT |
-| react-dom | 18.3.1 | MIT |
-| scheduler | 0.23.2 | MIT |
+| react | 19.3.1 | MIT |
+| react-dom | 19.3.1 | MIT |
+| scheduler | 0.28.0 | MIT |
 | string-width | 8.3.0 | MIT |
 | strip-ansi | 7.2.0 | MIT |
 | use-sync-external-store | 1.7.0 | MIT |
 | webdriver-bidi-protocol | 1.0.1 | Apache-2.0 |
 | wrap-ansi | 9.0.2 | MIT |
-| ws | 8.22.1 | MIT |
+| ws | 8.23.2 | MIT |
 | y18n | 5.0.8 | ISC |
 | yargs | 18.2.0 | MIT |
 | yargs-parser | 22.0.0 | ISC |
@@ -745,7 +745,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
-### ws@8.22.1
+### ws@8.23.2
 
 - 许可：MIT
 - 版权：Copyright (c) 2011 Einar Otto Stangvik <einaros@gmail.com>
@@ -1142,16 +1142,16 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 ```
 
-### react@18.3.1
+### react@19.3.1
 
 - 许可：MIT
-- 版权：Copyright (c) Facebook, Inc. and its affiliates.
-- 仓库：https://github.com/facebook/react
+- 版权：Copyright (c) Meta Platforms, Inc. and affiliates.
+- 仓库：https://github.com/react/react
 
 ```
 MIT License
 
-Copyright (c) Facebook, Inc. and its affiliates.
+Copyright (c) Meta Platforms, Inc. and affiliates.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -1172,16 +1172,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### react-dom@18.3.1
+### react-dom@19.3.1
 
 - 许可：MIT
-- 版权：Copyright (c) Facebook, Inc. and its affiliates.
-- 仓库：https://github.com/facebook/react
+- 版权：Copyright (c) Meta Platforms, Inc. and affiliates.
+- 仓库：https://github.com/react/react
 
 ```
 MIT License
 
-Copyright (c) Facebook, Inc. and its affiliates.
+Copyright (c) Meta Platforms, Inc. and affiliates.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -1202,16 +1202,16 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-### scheduler@0.23.2
+### scheduler@0.28.0
 
 - 许可：MIT
-- 版权：Copyright (c) Facebook, Inc. and its affiliates.
-- 仓库：https://github.com/facebook/react
+- 版权：Copyright (c) Meta Platforms, Inc. and affiliates.
+- 仓库：https://github.com/react/react
 
 ```
 MIT License
 
-Copyright (c) Facebook, Inc. and its affiliates.
+Copyright (c) Meta Platforms, Inc. and affiliates.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

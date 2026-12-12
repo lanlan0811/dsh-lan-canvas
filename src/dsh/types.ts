@@ -3,7 +3,8 @@
  *
  * 插件不 import 任何 `@deepseek-ai/*`（运行期零依赖，宿主升级不改锁文件），
  * 因此这里手写用到的宿主契约子集：只描述本插件真正调用的字段与方法。
- * 真实形状由 `cordis_inspect_query` 的 Service/Event 输出核对过。
+ * 真实形状已按运行中的 DSH 0.3.0-rc.1 的 Service/Event 契约核对（2026-12-12），
+ * 并按 v0.2.2-rc.5 → v0.3.0-alpha.1 的升级指南逐项检查过被移除的成员。
  */
 
 /** 宿主日志（Cordis logger 的子集）。 */
@@ -39,7 +40,8 @@ export interface HostToolDefinition {
 
 /** `ctx.tools` 的子集。 */
 export interface ToolsService {
-  register(definition: HostToolDefinition, options?: { when?: (context: unknown) => boolean | Promise<boolean> }): Disposer
+  /** `ctx.tools.register(tool)`：只有单参数；`{ when }` 已在 DSH 0.2.3-alpha.2 移除。 */
+  register(definition: HostToolDefinition): Disposer
 }
 
 /** `ctx.workingDirectory` 的子集。 */
@@ -62,18 +64,15 @@ export interface SkillsService {
 }
 
 /** `ctx.webServer` 的子集。 */
+export type WebAuthPolicy = 'anonymous' | 'required' | 'deny'
+
 export interface WebServerService {
   getOrigin(): string
+  /** 路由准入：省略 `auth` 时 DSH 按 `required` 处理（自 0.2.2-rc.2 起）。 */
   register(route:
-    | { kind: 'exact' | 'prefix'; path: string; handler: (req: unknown, res: unknown) => void | Promise<void> }
-    | { kind: 'exact' | 'prefix'; path: string; resource: (request: Request, peer?: unknown) => Promise<Response> }
+    | { kind: 'exact' | 'prefix'; path: string; auth?: WebAuthPolicy; handler: (req: unknown, res: unknown, peer?: unknown) => void | Promise<void> }
+    | { kind: 'exact' | 'prefix'; path: string; auth?: WebAuthPolicy; resource: (request: Request, peer?: unknown) => Promise<Response> }
   ): Disposer
-}
-
-/** `ctx.connection` 的子集：把宿主自己的 Host/Origin 检查与浏览器认证套用到插件路由。 */
-export interface ConnectionService {
-  requestRejection(request: { headers: Record<string, string | string[] | undefined> }): 401 | 403 | undefined
-  getAdvertisedUrl?(): string
 }
 
 /** `ctx.agents` 的子集（只读活代理，用于设计模式注入）。 */
@@ -115,7 +114,11 @@ export interface PluginContext {
   effect(callback: () => Disposer | void, label?: string): Disposer
   get(name: string): unknown
   on(name: string, listener: (...args: never[]) => void): Disposer
-  inject(deps: string[], callback: (scope: PluginContext) => void): Disposer
+  /**
+   * Cordis 的子 fiber 注入：返回的是 Fiber（由父上下文持有并随其卸载），
+   * 不是 disposer；回调的返回值作为该子 fiber 的 effect 清理。
+   */
+  inject(deps: string[], callback: (scope: PluginContext) => void): unknown
   readonly tools: ToolsService
   readonly workingDirectory: WorkingDirectoryService
 }

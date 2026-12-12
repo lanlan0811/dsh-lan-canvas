@@ -3,13 +3,15 @@
  *
  * 校验项都来自 DSH bundle 契约与本仓库的发布门禁：
  *  - package.json：name/version/exports/dsh.bundle.patch/dsh.client；
+ *  - package.json engines：dsh 范围必须接受 0.2.2-rc.5 与 0.3.0-rc.1、拒绝 0.4.0，
+ *    node 范围必须覆盖 DSH 0.3.0 要求的 24.22.3 / 26.13.1；
  *  - cordis.patch.yml：可解析（本仓库的最小 YAML 子集）、插入行 id/name 与包名一致、
  *    config 只含 port/openBrowser 且值合法；
  *  - locale/{zh,en}.json：meta.title / meta.description / meta.detail（文件必须存在）；
  *  - icon.svg：合法 SVG、≤256 KiB、不含 emoji；
  *  - skills/SKILL.md：frontmatter 只有 name/description/whenToUse，name 为 dsh-canvas；
  *  - 产物：dist/index.mjs、dist/client.js 存在；client 含 __ModuleLoader__ 工厂；
- *  - 假 ctx 握手：apply 恰好注册 9 个 dsh_canvas_* 工具 + 技能 + 4 条路由；
+ *  - 假 ctx 握手：apply 恰好注册 9 个 dsh_canvas_* 工具 + 技能 + 4 条 auth:'required' 路由；
  *  - 零运行期依赖：dist/index.mjs 不残留 @deepseek-ai/* import；
  *  - `node --check dist/client.js` 语法通过。
  */
@@ -17,6 +19,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import semver from 'semver'
 import { loadBundle } from '../test/helpers/dsh.mjs'
 
 const root = resolve(import.meta.dirname, '..')
@@ -62,6 +65,22 @@ if (pkg) {
   if (pkg.dsh?.client?.platform !== 'web') fail('package.json dsh.client.platform 必须是 web')
   for (const required of ['dist', 'cordis.patch.yml', 'locale', 'icon.svg', 'docs', 'skills']) {
     if (!(pkg.files ?? []).includes(required)) fail(`package.json files 必须包含 ${required}`)
+  }
+  const dshRange = pkg.engines?.dsh
+  if (typeof dshRange !== 'string' || dshRange.trim() === '') {
+    fail('package.json engines.dsh 必须是非空字符串')
+  } else {
+    const options = { includePrerelease: true }
+    for (const version of ['0.2.2-rc.5', '0.3.0-rc.1']) {
+      if (!semver.satisfies(version, dshRange, options)) fail(`engines.dsh 必须接受宿主 ${version}（当前 ${dshRange}）`)
+    }
+    for (const version of ['0.2.2-rc.4', '0.4.0-0', '0.4.0']) {
+      if (semver.satisfies(version, dshRange, options)) fail(`engines.dsh 不得接受宿主 ${version}（当前 ${dshRange}）`)
+    }
+  }
+  const nodeRange = pkg.engines?.node
+  if (typeof nodeRange !== 'string' || !semver.satisfies('24.22.3', nodeRange) || !semver.satisfies('26.13.1', nodeRange)) {
+    fail('package.json engines.node 必须覆盖 DSH 0.3.0 要求的 Node 24.22.3 与 26.13.1')
   }
 }
 
@@ -165,6 +184,9 @@ if (existsSync(hostPath) && errors.length === 0) {
     if (!harness.skills.some((skill) => skill.name === 'dsh-canvas')) fail('未注册 dsh-canvas 技能')
     const routes = [...harness.routes.keys()].sort()
     if (routes.join(',') !== [...ROUTES].sort().join(',')) fail(`路由握手失败：${routes.join(', ')}`)
+    for (const [path, route] of harness.routes) {
+      if (route.auth !== 'required') fail(`路由 ${path} 必须显式声明 auth:'required'（当前 ${String(route.auth)}）`)
+    }
     await api.dispose()
     if (globalThis.__dshCanvasDisposed !== undefined) fail('dispose 未清理全局状态')
   } catch (error) {

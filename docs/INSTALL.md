@@ -12,6 +12,22 @@
 DSH 侧操作：**Plugins** > **Add plugin** 填上述目标；或让代理调用
 `plugin_manager` 的 `install_bundle`，`target` 为同一字符串。
 
+## 宿主版本
+
+1.3.6 起声明：
+
+```json
+{ "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0" } }
+```
+
+- `0.2.2-rc.5` 起的 **0.2.x** 与 `0.3.0-rc.1` 起的 **0.3.x** 都可用；`0.4.0` 起未验证，DSH 会以
+  `incompatible-version` 拒绝安装/启动。
+- 从旧宿主升级后（例如升到 DSH `0.3.0-rc.1`）插件页可能仍显示旧版被拒：
+  `dsh-lan-canvas@1.3.5` 与 DSH `0.3.0-rc.1` 不兼容（要求 `engines.dsh >=0.2.2-rc.5 <0.3.0-0`）。
+  把 `dsh-lan-canvas` 升到 **1.3.6 或更高**，再在 Plugins 页禁用/启用一次即可。
+- 不要申请**版本豁免**：豁免只跳过校验，不会补上宿主 API 差异；本插件在 1.3.6 已按
+  DSH `0.3.0-rc.1` 的 Service/Event/Client 契约逐项核对并实测。
+
 ## npm 源：建议使用官方源
 
 `dsh-lan-canvas` 发布在 **<https://registry.npmjs.org/>**。中国大陆的公共镜像

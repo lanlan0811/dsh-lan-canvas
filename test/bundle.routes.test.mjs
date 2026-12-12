@@ -1,11 +1,12 @@
 /**
  * Host 路由与设计模式状态机（假 ctx，真 dist 产物）。
  *
- * 覆盖：4 条路由注册、owner-only 认证拒绝、styles 列表、design-mode 锁定项目风格、
- * design-state 的 openRequested 消费，以及 launch 的 302/400 分支。
+ * 覆盖：4 条路由注册与 `auth:'required'` 声明、宿主准入拒绝不进入 handler、
+ * styles 列表、design-mode 锁定项目风格、design-state 的 openRequested 消费，
+ * 以及 launch 的 302/400 分支。
  */
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -14,29 +15,28 @@ import { loadBundle } from './helpers/dsh.mjs'
 const root = resolve(import.meta.dirname, '..')
 const entry = pathToFileURL(join(root, 'dist', 'index.mjs')).href
 
-let rejectNext = undefined
-const connection = {
-  requestRejection: () => rejectNext,
-}
-
 const cwd = mkdtempSync(join(tmpdir(), 'dsh-canvas-routes-'))
 const sessionId = 'session-routes'
 const { api, harness } = await loadBundle(entry, {
-  connection,
   sessions: [[sessionId, { id: sessionId, header: { cwd } }]],
 })
 
 const designMode = `${cwd}/.dsh-canvas/project.json`
 
 try {
-  // ---- 认证 ----
-  rejectNext = 403
-  const forbidden = await harness.callRoute('GET', '/dsh-canvas/styles', { query: `?cwd=${encodeURIComponent(cwd)}` })
-  assert.equal(forbidden.status, 403, '认证失败必须 403')
-  rejectNext = 401
-  const unauthorized = await harness.callRoute('GET', '/dsh-canvas/design-state', { query: `?sessionId=${sessionId}` })
-  assert.equal(unauthorized.status, 401)
-  rejectNext = undefined
+  // ---- 路由准入：owner-only 由宿主的 auth:'required' 承担 ----
+  for (const [path, route] of harness.routes) {
+    assert.equal(route.auth, 'required', `${path} 必须显式声明 auth:'required'`)
+  }
+  // 宿主拒绝未准入请求时，handler 不得执行（不能产生任何副作用）
+  const refused = await harness.callRoute('POST', '/dsh-canvas/design-mode', {
+    admitted: false,
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sessionId, enabled: true, styleId: 'tianshu-original' }),
+  })
+  assert.equal(refused.status, 403, '宿主必须拒绝未准入的路由请求')
+  assert.equal(refused.headers['cache-control'], 'no-store', '准入拒绝必须禁止缓存')
+  assert.equal(existsSync(designMode), false, '被拒绝的请求不得写 project.json')
 
   // ---- styles ----
   const styles = await harness.callRoute('GET', '/dsh-canvas/styles', { query: `?cwd=${encodeURIComponent(cwd)}` })

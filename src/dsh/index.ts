@@ -158,7 +158,9 @@ export function apply(ctx: PluginContext, config: unknown): void {
       track(watchDesignSessions(ctx))
       // webServer 可能比本插件晚就绪；直接读取会静默跳过四条路由（画布 iframe 空白、
       // /design 404）。用 ctx.inject 等它就绪后再注册，工具/技能仍可立即使用。
-      track(ctx.inject(['webServer'], (scope) => {
+      // ctx.inject 返回的是 Cordis Fiber（由父上下文持有并随其卸载），不是 disposer；
+      // 路由 disposer 仍由本 effect 的 track 收集，卸载时按逆序释放。
+      ctx.inject(['webServer'], (scope) => {
         track(registerRoutes({
           ctx: scope,
           port: resolved.port,
@@ -166,7 +168,7 @@ export function apply(ctx: PluginContext, config: unknown): void {
           openExternal: openExternal,
         }))
         return () => {}
-      }))
+      })
     } catch (error) {
       // 注册失败必须让激活失败可见（Plugins 页），但先把已注册资源退干净。
       for (const dispose of disposers.reverse()) {
