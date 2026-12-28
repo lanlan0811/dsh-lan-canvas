@@ -28,36 +28,125 @@ function loadClient() {
   return plugin
 }
 
-function mount() {
+function mount({ withCommandUi = true } = {}) {
   const plugin = loadClient()
   const registrations = []
   const contributions = []
   const panelSelections = []
   const warnings = []
+  const rootCleanups = []
+  const injections = []
+  let commandUiService = withCommandUi ? createCommandUi() : undefined
+
+  function remove(list, value) {
+    const index = list.indexOf(value)
+    if (index >= 0) list.splice(index, 1)
+  }
+
+  function createCommandUi() {
+    return {
+      register(contribution) {
+        contributions.push(contribution)
+        return () => remove(contributions, contribution)
+      },
+    }
+  }
+
   const ctx = {
     logger: { debug() {}, warn(message) { warnings.push(String(message)) } },
     slots: {
-      inject(_key, callback) { callback(); return () => {} },
-      register(options, render) { registrations.push({ ...options, render }); return () => {} },
+      inject(_key, callback) { return callback() },
+      register(options, render) {
+        const entry = { ...options, render }
+        registrations.push(entry)
+        return () => remove(registrations, entry)
+      },
     },
     layout: { selectPanel(panelId) { panelSelections.push(panelId) } },
     locale: {
       register() { return () => {} },
       bind() { return (key) => key },
     },
-    effect(callback) { const cleanup = callback(); return typeof cleanup === 'function' ? cleanup : () => {} },
-    inject(deps, callback) {
-      callback({
-        logger: ctx.logger,
-        layout: ctx.layout,
-        get: (name) => name === 'commandUi' ? { register(contribution) { contributions.push(contribution); return () => {} } } : undefined,
-      })
-      return () => {}
+    effect(callback, label) {
+      const cleanup = callback()
+      if (cleanup !== undefined && typeof cleanup !== 'function') {
+        throw new TypeError(`Invalid effect: ${label ?? 'anonymous'}`)
+      }
+      if (typeof cleanup !== 'function') return () => {}
+      rootCleanups.push(cleanup)
+      return () => {
+        remove(rootCleanups, cleanup)
+        cleanup()
+      }
     },
-    get() { return undefined },
+    inject(deps, callback) {
+      const entry = { deps, callback, cleanups: [], disposed: false, active: false }
+      const fiber = {
+        dispose() {
+          if (entry.disposed) return
+          entry.disposed = true
+          remove(injections, entry)
+          for (const cleanup of entry.cleanups.splice(0).reverse()) cleanup()
+        },
+      }
+      entry.fiber = fiber
+      injections.push(entry)
+      if (deps.every((name) => serviceFor(name) !== undefined)) activate(entry)
+      return fiber
+    },
+    get(name) { return serviceFor(name) },
   }
+
+  function serviceFor(name) {
+    return name === 'commandUi' ? commandUiService : undefined
+  }
+
+  function activate(entry) {
+    if (entry.disposed || entry.active) return
+    entry.active = true
+    const scope = {
+      logger: ctx.logger,
+      effect(callback, label) {
+        const cleanup = callback()
+        if (cleanup !== undefined && typeof cleanup !== 'function') {
+          throw new TypeError(`Invalid effect: ${label ?? 'anonymous'}`)
+        }
+        if (typeof cleanup !== 'function') return () => {}
+        entry.cleanups.push(cleanup)
+        return () => {
+          remove(entry.cleanups, cleanup)
+          cleanup()
+        }
+      },
+      get(name) { return serviceFor(name) },
+    }
+    entry.callback(scope)
+  }
+
+  function provideCommandUi() {
+    if (commandUiService === undefined) commandUiService = createCommandUi()
+    for (const entry of [...injections]) {
+      if (!entry.disposed && entry.deps.every((name) => serviceFor(name) !== undefined)) activate(entry)
+    }
+    return commandUiService
+  }
+
+  function dispose() {
+    for (const entry of [...injections].reverse()) entry.fiber.dispose()
+    for (const cleanup of rootCleanups.splice(0).reverse()) cleanup()
+  }
+
   plugin.apply(ctx)
-  return { plugin, registrations, contributions, panelSelections, warnings }
+  return {
+    plugin,
+    ctx,
+    registrations,
+    contributions,
+    panelSelections,
+    warnings,
+    provideCommandUi,
+    dispose,
+  }
 }
 
 test('dist/client.js：模块表工厂、三个槽位与 /design 命令', () => {
@@ -110,6 +199,27 @@ test('/design 选中风格只进入设计模式，不提前切换到画布面板
   assert.equal(body.styleId, 'apple')
   assert.deepEqual(panelSelections, [], '选风格后不得抢切画布面板（否则输入框被藏起）')
   assert.deepEqual(warnings, [])
+})
+
+test('commandUi 晚到与卸载：注册在注入作用域内，不把 Fiber 当 disposer，也不重复注册', async () => {
+  const env = mount({ withCommandUi: false })
+  assert.equal(env.contributions.length, 0, 'commandUi 未就绪时不应注册 /design')
+  assert.ok(env.registrations.some((entry) => entry.id === 'dsh-canvas-design'), 'commandUi 缺失时设计 chip 仍应可用')
+
+  env.provideCommandUi()
+  assert.equal(env.contributions.length, 1, 'commandUi 就绪后应注册 /design')
+  env.provideCommandUi()
+  assert.equal(env.contributions.length, 1, '重复提供同一服务不得重复注册')
+
+  env.dispose()
+  assert.equal(env.contributions.length, 0, '插件卸载必须释放 /design 注册')
+  assert.equal(env.registrations.length, 0, '插件卸载必须释放三个槽位')
+
+  const cancelled = mount({ withCommandUi: false })
+  cancelled.dispose()
+  cancelled.provideCommandUi()
+  assert.equal(cancelled.contributions.length, 0, '卸载后才就绪的服务不得复活 /design 注册')
+  assert.deepEqual(cancelled.warnings, [])
 })
 
 test('设计 chip 常驻输入区：未进入设计模式时是入口，不显示激活态', async () => {

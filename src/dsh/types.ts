@@ -3,8 +3,8 @@
  *
  * 插件不 import 任何 `@deepseek-ai/*`（运行期零依赖，宿主升级不改锁文件），
  * 因此这里手写用到的宿主契约子集：只描述本插件真正调用的字段与方法。
- * 真实形状已按运行中的 DSH 0.3.0-rc.1 的 Service/Event 契约核对（2026-12-12），
- * 并按 v0.2.2-rc.5 → v0.3.0-alpha.1 的升级指南逐项检查过被移除的成员。
+ * 真实形状已按运行中的 DSH 0.4.0-rc.1 的 Service/Event 契约核对（2026-12-28），
+ * 并按 v0.2.2-rc.5 → v0.4.0-rc.1 的升级指南逐项检查过被移除的成员。
  */
 
 /** 宿主日志（Cordis logger 的子集）。 */
@@ -47,6 +47,11 @@ export interface ToolsService {
 /** `ctx.workingDirectory` 的子集。 */
 export interface WorkingDirectoryService {
   readonly defaultDirectory: string
+  /**
+   * 当前会话目录的权威读取面（已按 DSH 0.4.0-rc.1 核对）。
+   * 旧宿主可能没有此方法，调用点必须回退 `session.header.cwd`。
+   */
+  get?(session: SessionLike): string
   ensure(agent: { readonly id: string }, signal?: AbortSignal): Promise<string>
 }
 
@@ -94,9 +99,15 @@ export interface UserMessageLike {
   source: { kind: 'user' }
 }
 
+/** 会话对象里目录解析所需的字段。 */
+export interface SessionLike {
+  readonly id: string
+  readonly header?: { readonly cwd?: string }
+}
+
 /** `ctx.sessions` 的子集（宿主内存会话表）。 */
 export interface SessionsService {
-  get(id: string): { readonly header?: { readonly cwd?: string } } | undefined
+  get(id: string): SessionLike | undefined
 }
 
 /** `ctx.commands`（可选；仅在需要 Host 命令回退时使用）。 */

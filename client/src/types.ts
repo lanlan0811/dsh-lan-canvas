@@ -60,6 +60,7 @@ export interface ClientContext {
   readonly layout: ClientLayout
   readonly locale: ClientLocale
   effect(callback: () => void | (() => void), label?: string): void
-  inject(deps: string[], callback: (scope: ClientContext) => void): () => void
+  /** Cordis 的注入返回 Fiber（由父上下文持有），不是 disposer。 */
+  inject(deps: string[], callback: (scope: ClientContext) => void): unknown
   get(name: string): unknown
 }

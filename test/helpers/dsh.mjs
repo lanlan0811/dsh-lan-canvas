@@ -158,6 +158,14 @@ export function createHarness(options = {}) {
     },
     workingDirectory: {
       defaultDirectory: options.defaultDirectory ?? process.cwd(),
+      ...(options.legacyWorkingDirectory === true ? {} : {
+        get(session) {
+          if (!session || typeof session.id !== 'string') return undefined
+          const current = options.currentDirectories?.[session.id]
+          if (typeof current === 'string' && current.length > 0) return current
+          return session.header?.cwd
+        },
+      }),
       async ensure(agent) {
         return agent?.cwd ?? options.defaultDirectory ?? process.cwd()
       },

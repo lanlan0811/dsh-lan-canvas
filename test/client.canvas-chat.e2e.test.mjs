@@ -256,7 +256,15 @@ const ctx = {
     bind() { return (key) => dict[key] ?? key },
   },
   effect(callback) { const cleanup = callback(); return typeof cleanup === 'function' ? cleanup : () => {} },
-  inject(_deps, callback) { callback({ logger: ctx.logger, layout: ctx.layout, get: () => undefined }); return () => {} },
+  inject(_deps, callback) {
+    callback({
+      logger: ctx.logger,
+      layout: ctx.layout,
+      effect(callback) { const cleanup = callback(); return typeof cleanup === 'function' ? cleanup : () => {} },
+      get: () => undefined,
+    })
+    return () => {}
+  },
   get(name) {
     if (name === 'sessions') return sessions
     if (name === 'uiConversation') return uiConversation

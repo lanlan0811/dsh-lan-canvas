@@ -36,9 +36,9 @@ import {
   stateOf,
   takeOpenRequest,
 } from './designMode.js'
+import { sessionWorkingDirectoryById } from './sessionDirectory.js'
 import type {
   PluginContext,
-  SessionsService,
   WebServerService,
 } from './types.js'
 
@@ -108,13 +108,6 @@ function readJson(req: IncomingMessage): Promise<Record<string, unknown>> {
   })
 }
 
-/** 由 sessionId 推导会话工作目录（DSH 的会话表是进程内唯一权威来源）。 */
-function sessionCwd(ctx: PluginContext, sessionId: string): string | undefined {
-  const sessions = ctx.get('sessions') as SessionsService | undefined
-  const cwd = sessions?.get(sessionId)?.header?.cwd
-  return typeof cwd === 'string' && cwd.length > 0 ? cwd : undefined
-}
-
 /** 请求体 cwd（必须是存在目录的绝对路径）→ 会话目录；都不可用时 undefined。 */
 function pickCwd(ctx: PluginContext, body: { cwd?: unknown; sessionId?: unknown }): string | undefined {
   if (typeof body.cwd === 'string' && isAbsolute(body.cwd)) {
@@ -124,7 +117,9 @@ function pickCwd(ctx: PluginContext, body: { cwd?: unknown; sessionId?: unknown 
       /* 不存在就当没给 */
     }
   }
-  if (typeof body.sessionId === 'string' && body.sessionId.length > 0) return sessionCwd(ctx, body.sessionId)
+  if (typeof body.sessionId === 'string' && body.sessionId.length > 0) {
+    return sessionWorkingDirectoryById(ctx, body.sessionId)
+  }
   return undefined
 }
 

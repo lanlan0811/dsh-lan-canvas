@@ -3,8 +3,8 @@
  *
  * 校验项都来自 DSH bundle 契约与本仓库的发布门禁：
  *  - package.json：name/version/exports/dsh.bundle.patch/dsh.client；
- *  - package.json engines：dsh 范围必须接受 0.2.2-rc.5 与 0.3.0-rc.1、拒绝 0.4.0，
- *    node 范围必须覆盖 DSH 0.3.0 要求的 24.22.3 / 26.13.1；
+ *  - package.json engines：dsh 范围必须接受 0.2.2-rc.5、0.3.0-rc.1 与 0.4.0-rc.1、拒绝 0.5.0，
+ *    node 范围必须覆盖 DSH 0.4.0-rc.1 要求的 24.22.3 / 26.13.1；
  *  - cordis.patch.yml：可解析（本仓库的最小 YAML 子集）、插入行 id/name 与包名一致、
  *    config 只含 port/openBrowser 且值合法；
  *  - locale/{zh,en}.json：meta.title / meta.description / meta.detail（文件必须存在）；
@@ -71,16 +71,16 @@ if (pkg) {
     fail('package.json engines.dsh 必须是非空字符串')
   } else {
     const options = { includePrerelease: true }
-    for (const version of ['0.2.2-rc.5', '0.3.0-rc.1']) {
+    for (const version of ['0.2.2-rc.5', '0.3.0-rc.1', '0.4.0-rc.1']) {
       if (!semver.satisfies(version, dshRange, options)) fail(`engines.dsh 必须接受宿主 ${version}（当前 ${dshRange}）`)
     }
-    for (const version of ['0.2.2-rc.4', '0.4.0-0', '0.4.0']) {
+    for (const version of ['0.2.2-rc.4', '0.4.0-rc.0', '0.5.0-0', '0.5.0']) {
       if (semver.satisfies(version, dshRange, options)) fail(`engines.dsh 不得接受宿主 ${version}（当前 ${dshRange}）`)
     }
   }
   const nodeRange = pkg.engines?.node
   if (typeof nodeRange !== 'string' || !semver.satisfies('24.22.3', nodeRange) || !semver.satisfies('26.13.1', nodeRange)) {
-    fail('package.json engines.node 必须覆盖 DSH 0.3.0 要求的 Node 24.22.3 与 26.13.1')
+    fail('package.json engines.node 必须覆盖 DSH 0.4.0-rc.1 要求的 Node 24.22.3 与 26.13.1')
   }
 }
 

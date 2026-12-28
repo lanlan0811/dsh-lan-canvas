@@ -58,9 +58,10 @@ PNG/ZIP 导出与生产代码生成。
 
 ## 宿主兼容性
 
-- `engines.dsh = ">=0.2.2-rc.5 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"`：0.2.2-rc.5 起的 0.2.x 与 0.3.0-rc.1 起的 0.3.x 可用；0.4.0 起未验证，宿主会以 `incompatible-version` 拒绝。
-- 1.3.6 在 DSH 0.3.0-rc.1 上实测：9 个工具、`dsh-canvas` 技能、4 条 owner-only 路由、三个客户端槽位（主面板 / 左侧栏 / 设计 chip）与 `/design` 命令。
-- 客户端半只 `require('react')`，由宿主的浏览器模块表提供（0.3.0-rc.1 为 React 19.3.1）；不打包第二份 React，也不加载任何宿主 Client 包。
+- `engines.dsh = ">=0.2.2-rc.5 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0 || >=0.4.0-rc.1 <0.5.0-0"`：0.2.2-rc.5 起的 0.2.x、0.3.0-rc.1 起的 0.3.x 与 0.4.0-rc.1 起的 0.4.x 可用；0.5.0 起未验证，宿主会以 `incompatible-version` 拒绝。
+- 1.3.7 在 DSH 0.4.0-rc.1 上实测：9 个工具、`dsh-canvas` 技能、4 条 owner-only 路由、三个客户端槽位（主面板 / 左侧栏 / 设计 chip）与 `/design` 命令。
+- 会话当前目录优先从 `workingDirectory.get(session)` 读取，兼容 DSH 0.4 的多目录工作区语义；旧宿主没有该方法时回退 `session.header.cwd`。
+- 客户端半只 `require('react')`，由宿主的浏览器模块表提供（0.4.0-rc.1 为 React 19.3.1）；不打包第二份 React，也不加载任何宿主 Client 包。
 
 ## 数据与安全
 

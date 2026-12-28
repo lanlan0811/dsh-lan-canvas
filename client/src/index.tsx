@@ -57,70 +57,74 @@ export function apply(ctx: ClientContext): void {
   }, (props: SlotProps) => React.createElement(ComposerChip, { ...props, ctx, t }))), 'dsh-canvas: 设计 chip')
 
   // `/design` 命令：客户端自有命令（不产生模型消息），弹出风格选择器。
-  ctx.effect(() => ctx.inject(['commandUi'], (scope) => {
-    const commandUi = scope.get('commandUi') as { register(contribution: Record<string, unknown>): () => void } | undefined
-    if (!commandUi) {
-      scope.logger.warn('dsh-canvas: 没有 commandUi 服务，/design 未注册；可改用 dsh_canvas_style 工具锁定风格')
-      return
-    }
-    try {
-      commandUi.register({
-        name: 'design',
-        label: () => t('design.command'),
-        description: () => t('design.commandDesc'),
-        available: () => true,
-        ui: {
-          kind: 'popupSelect',
-          searchLabels: () => ({
-            placeholder: t('design.command'),
-            empty: t('design.failed'),
-            noResults: t('design.failed'),
-          }),
-          options: async (session: { sessionId: string }, signal: AbortSignal): Promise<SelectOption[]> => {
-            const response = await fetchStyles({ sessionId: session.sessionId }, signal)
-            return [
-              {
-                id: 'free',
-                label: t('design.free'),
-                detail: t('design.freeHint'),
-                active: response.current === null,
-              },
-              ...response.styles.filter((style: StyleOption) => style.id !== 'free').map((style: StyleOption): SelectOption => ({
-                id: style.id,
-                label: style.name,
-                badge: style.builtin ? undefined : 'custom',
-                detail: [style.tagline, style.swatches.slice(0, 5).join(' ')].filter(Boolean).join(' · '),
-                active: response.current === style.id,
-              })),
-            ]
+  // ctx.inject 返回由父 fiber 持有的 Fiber，不能当成 disposer 交给 ctx.effect。
+  // 注册与清理放进注入后的子作用域，服务晚到、卸载和热重载时都不会泄漏或重复。
+  ctx.inject(['commandUi'], (scope) => {
+    scope.effect(() => {
+      const commandUi = scope.get('commandUi') as { register(contribution: Record<string, unknown>): () => void } | undefined
+      if (!commandUi) {
+        scope.logger.warn('dsh-canvas: 没有 commandUi 服务，/design 未注册；可改用 dsh_canvas_style 工具锁定风格')
+        return
+      }
+      try {
+        return commandUi.register({
+          name: 'design',
+          label: () => t('design.command'),
+          description: () => t('design.commandDesc'),
+          available: () => true,
+          ui: {
+            kind: 'popupSelect',
+            searchLabels: () => ({
+              placeholder: t('design.command'),
+              empty: t('design.failed'),
+              noResults: t('design.failed'),
+            }),
+            options: async (session: { sessionId: string }, signal: AbortSignal): Promise<SelectOption[]> => {
+              const response = await fetchStyles({ sessionId: session.sessionId }, signal)
+              return [
+                {
+                  id: 'free',
+                  label: t('design.free'),
+                  detail: t('design.freeHint'),
+                  active: response.current === null,
+                },
+                ...response.styles.filter((style: StyleOption) => style.id !== 'free').map((style: StyleOption): SelectOption => ({
+                  id: style.id,
+                  label: style.name,
+                  badge: style.builtin ? undefined : 'custom',
+                  detail: [style.tagline, style.swatches.slice(0, 5).join(' ')].filter(Boolean).join(' · '),
+                  active: response.current === style.id,
+                })),
+              ]
+            },
+            onSelect: async (option: SelectOption, session: { sessionId: string }): Promise<void> => {
+              try {
+                const result = await postDesignMode({
+                  sessionId: session.sessionId,
+                  enabled: true,
+                  styleId: option.id,
+                })
+                setDesignView({
+                  sessionId: session.sessionId,
+                  cwd: null,
+                  active: result.active,
+                  styleId: result.styleId,
+                  styleName: result.styleName,
+                })
+                // 不在这里切面板：用户要先在对话里发需求，Host 才会置 openRequested，
+                // 由 chip 的轮询把画布打开（计划 4.4.3）。提前切换会藏起输入框。
+              } catch (err) {
+                scope.logger.warn(`dsh-canvas: 开启设计模式失败：${String(err)}`)
+              }
+            },
           },
-          onSelect: async (option: SelectOption, session: { sessionId: string }): Promise<void> => {
-            try {
-              const result = await postDesignMode({
-                sessionId: session.sessionId,
-                enabled: true,
-                styleId: option.id,
-              })
-              setDesignView({
-                sessionId: session.sessionId,
-                cwd: null,
-                active: result.active,
-                styleId: result.styleId,
-                styleName: result.styleName,
-              })
-              // 不在这里切面板：用户要先在对话里发需求，Host 才会置 openRequested，
-              // 由 chip 的轮询把画布打开（计划 4.4.3）。提前切换会藏起输入框。
-            } catch (err) {
-              scope.logger.warn(`dsh-canvas: 开启设计模式失败：${String(err)}`)
-            }
-          },
-        },
-      })
-    } catch (err) {
-      // 与宿主命令重名时 fail loud；此时 chip 仍提供等价的选择器。
-      scope.logger.warn(`dsh-canvas: /design 命令注册失败：${String(err)}`)
-    }
-  }), 'dsh-canvas: /design 命令')
+        })
+      } catch (err) {
+        // 与宿主命令重名时 fail loud；此时 chip 仍提供等价的选择器。
+        scope.logger.warn(`dsh-canvas: /design 命令注册失败：${String(err)}`)
+      }
+    }, 'dsh-canvas: /design 命令')
+  })
 }
 
 export type { Translate }

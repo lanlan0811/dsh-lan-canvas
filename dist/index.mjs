@@ -72172,6 +72172,28 @@ function designContextText(state2) {
 // src/dsh/routes.ts
 import { existsSync as existsSync17, statSync as statSync4 } from "node:fs";
 import { isAbsolute as isAbsolute5, resolve as resolve14 } from "node:path";
+
+// src/dsh/sessionDirectory.ts
+function sessionWorkingDirectory(ctx, session) {
+  if (!session) return void 0;
+  if (typeof ctx.workingDirectory.get === "function") {
+    try {
+      const current = ctx.workingDirectory.get(session);
+      if (typeof current === "string" && current.length > 0) return current;
+    } catch (error) {
+      ctx.logger.debug(`dsh-canvas: \u8BFB\u53D6\u5F53\u524D\u4F1A\u8BDD\u5DE5\u4F5C\u76EE\u5F55\u5931\u8D25\uFF0C\u56DE\u9000 header.cwd\uFF1A${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  const recorded = session.header?.cwd;
+  return typeof recorded === "string" && recorded.length > 0 ? recorded : void 0;
+}
+function sessionWorkingDirectoryById(ctx, sessionId) {
+  const sessions = ctx.get("sessions");
+  if (typeof sessions?.get !== "function") return void 0;
+  return sessionWorkingDirectory(ctx, sessions.get(sessionId));
+}
+
+// src/dsh/routes.ts
 var ROUTE_PREFIX = "/dsh-canvas";
 var MAX_BODY2 = 64 * 1024;
 function send2(res, status, type, body) {
@@ -72220,11 +72242,6 @@ function readJson4(req) {
     });
   });
 }
-function sessionCwd(ctx, sessionId) {
-  const sessions = ctx.get("sessions");
-  const cwd = sessions?.get(sessionId)?.header?.cwd;
-  return typeof cwd === "string" && cwd.length > 0 ? cwd : void 0;
-}
 function pickCwd(ctx, body) {
   if (typeof body.cwd === "string" && isAbsolute5(body.cwd)) {
     try {
@@ -72232,7 +72249,9 @@ function pickCwd(ctx, body) {
     } catch {
     }
   }
-  if (typeof body.sessionId === "string" && body.sessionId.length > 0) return sessionCwd(ctx, body.sessionId);
+  if (typeof body.sessionId === "string" && body.sessionId.length > 0) {
+    return sessionWorkingDirectoryById(ctx, body.sessionId);
+  }
   return void 0;
 }
 function queryCwd(value) {
@@ -72531,8 +72550,8 @@ function watchDesignSessions(ctx) {
   const off = ctx.on("session/event", (...args) => {
     const [session, event] = args;
     if (event?.type !== "user/message" || typeof session?.id !== "string") return;
-    const cwd = session.header?.cwd;
-    if (typeof cwd === "string" && cwd.length > 0) rememberCwd(cwd);
+    const cwd = sessionWorkingDirectory(ctx, session);
+    if (cwd) rememberCwd(cwd);
     if (!noteUserMessage(session.id)) return;
     const state2 = stateOf(session.id);
     if (!state2) return;

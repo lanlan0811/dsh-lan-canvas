@@ -22,6 +22,7 @@ import { shutdownCanvasServer, configurePort } from '../server.js'
 import { resolveConfig } from './config.js'
 import { designContextText, noteUserMessage, rememberCwd, stateOf } from './designMode.js'
 import { registerRoutes } from './routes.js'
+import { sessionWorkingDirectory } from './sessionDirectory.js'
 import { toHostTool } from './toolAdapter.js'
 import type {
   AgentLike,
@@ -29,6 +30,7 @@ import type {
   Disposer,
   HostToolDefinition,
   PluginContext,
+  SessionLike,
   SkillsService,
 } from './types.js'
 
@@ -104,12 +106,12 @@ function registerSkill(ctx: PluginContext): Disposer {
 function watchDesignSessions(ctx: PluginContext): Disposer {
   const off = ctx.on('session/event', (...args: never[]) => {
     const [session, event] = args as unknown as [
-      { id: string; header?: { cwd?: string } },
-      { type?: string },
+      SessionLike | undefined,
+      { type?: string } | undefined,
     ]
     if (event?.type !== 'user/message' || typeof session?.id !== 'string') return
-    const cwd = session.header?.cwd
-    if (typeof cwd === 'string' && cwd.length > 0) rememberCwd(cwd)
+    const cwd = sessionWorkingDirectory(ctx, session)
+    if (cwd) rememberCwd(cwd)
     if (!noteUserMessage(session.id)) return
     const state = stateOf(session.id)
     if (!state) return

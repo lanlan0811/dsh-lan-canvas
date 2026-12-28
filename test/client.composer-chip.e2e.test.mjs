@@ -74,6 +74,7 @@ const ctx = {
     callback({
       logger: ctx.logger,
       layout: ctx.layout,
+      effect(callback) { const cleanup = callback(); return typeof cleanup === 'function' ? cleanup : () => {} },
       get: (name) => name === 'commandUi' ? { register() { return () => {} } } : undefined,
     })
     return () => {}
